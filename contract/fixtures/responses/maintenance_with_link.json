@@ -1,0 +1,21 @@
+{
+  "status": "maintenance",
+  "revision": 42,
+  "rule_id": "rul_01JD3K8Q7M2X9V4B6N5C1H0TZC",
+  "prompt_key": "rul_01JD3K8Q7M2X9V4B6N5C1H0TZC:",
+  "update": null,
+  "maintenance": {
+    "title": "Down for maintenance",
+    "message": "We will be back shortly.",
+    "ends_at": "2026-11-11T12:00:00Z",
+    "link": {
+      "label": "Status page",
+      "url": "https://status.example.com"
+    }
+  },
+  "cache": {
+    "ttl_seconds": 60,
+    "stale_if_error_seconds": 900
+  },
+  "server_time": "2026-11-11T10:00:00Z"
+}

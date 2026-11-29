@@ -1,0 +1,13 @@
+{
+  "status": "ok",
+  "revision": 42,
+  "rule_id": null,
+  "prompt_key": null,
+  "update": null,
+  "maintenance": null,
+  "cache": {
+    "ttl_seconds": 3600,
+    "stale_if_error_seconds": 0
+  },
+  "server_time": "2026-11-11T10:00:00Z"
+}

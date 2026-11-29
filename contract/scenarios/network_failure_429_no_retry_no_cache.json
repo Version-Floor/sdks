@@ -1,0 +1,31 @@
+{
+  "id": "network_failure_429_no_retry_no_cache",
+  "group": "network_failure",
+  "description": "A 429 is not retried and without a cache resolves to ok.",
+  "request_key": {
+    "app_key": "vg_pub_a1B2c3D4e5F6g7H8i9J0k1L2",
+    "platform": "ios",
+    "version": "1.0.0",
+    "build": "100"
+  },
+  "os_version": "17.4",
+  "steps": [
+    {
+      "at_ms": 1800000000000,
+      "event": {
+        "type": "check"
+      },
+      "network": [
+        {
+          "type": "http",
+          "status": 429
+        }
+      ],
+      "expect": {
+        "status": "ok",
+        "source": "fallback",
+        "shouldPrompt": false
+      }
+    }
+  ]
+}

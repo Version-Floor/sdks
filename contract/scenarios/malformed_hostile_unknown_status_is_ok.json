@@ -1,0 +1,44 @@
+{
+  "id": "malformed_hostile_unknown_status_is_ok",
+  "group": "malformed_hostile",
+  "description": "An unknown status resolves to ok and is stored.",
+  "request_key": {
+    "app_key": "vg_pub_a1B2c3D4e5F6g7H8i9J0k1L2",
+    "platform": "ios",
+    "version": "1.0.0",
+    "build": "100"
+  },
+  "os_version": "17.4",
+  "steps": [
+    {
+      "at_ms": 1800000000000,
+      "event": {
+        "type": "check"
+      },
+      "network": [
+        {
+          "type": "response",
+          "fixture": "unknown_status.json",
+          "status": 200
+        }
+      ],
+      "expect": {
+        "status": "ok",
+        "source": "network",
+        "shouldPrompt": false
+      }
+    },
+    {
+      "at_ms": 1800000001000,
+      "event": {
+        "type": "check"
+      },
+      "network": [],
+      "expect": {
+        "status": "ok",
+        "source": "cache",
+        "shouldPrompt": false
+      }
+    }
+  ]
+}

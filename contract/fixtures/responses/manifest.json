@@ -1,0 +1,109 @@
+{
+  "fixtures": [
+    {
+      "file": "ok.json",
+      "server_valid": true,
+      "client_result": "ok"
+    },
+    {
+      "file": "soft_update.json",
+      "server_valid": true,
+      "client_result": "soft_update"
+    },
+    {
+      "file": "soft_update_new_key.json",
+      "server_valid": true,
+      "client_result": "soft_update"
+    },
+    {
+      "file": "force_update.json",
+      "server_valid": true,
+      "client_result": "force_update"
+    },
+    {
+      "file": "maintenance.json",
+      "server_valid": true,
+      "client_result": "maintenance"
+    },
+    {
+      "file": "maintenance_with_link.json",
+      "server_valid": true,
+      "client_result": "maintenance"
+    },
+    {
+      "file": "force_update_no_build.json",
+      "server_valid": true,
+      "client_result": "force_update"
+    },
+    {
+      "file": "soft_update_tr.json",
+      "server_valid": true,
+      "client_result": "soft_update"
+    },
+    {
+      "file": "force_update_custom_store_host.json",
+      "server_valid": true,
+      "client_result": "force_update"
+    },
+    {
+      "file": "unknown_fields.json",
+      "server_valid": false,
+      "client_result": "soft_update"
+    },
+    {
+      "file": "unknown_status.json",
+      "server_valid": false,
+      "client_result": "ok"
+    },
+    {
+      "file": "missing_optional_fields.json",
+      "server_valid": false,
+      "client_result": "force_update"
+    },
+    {
+      "file": "missing_required_title.json",
+      "server_valid": false,
+      "client_result": "failure"
+    },
+    {
+      "file": "missing_update_object.json",
+      "server_valid": false,
+      "client_result": "failure"
+    },
+    {
+      "file": "wrong_types.json",
+      "server_valid": false,
+      "client_result": "failure"
+    },
+    {
+      "file": "empty_body.json",
+      "server_valid": false,
+      "client_result": "failure"
+    },
+    {
+      "file": "non_json.json",
+      "server_valid": false,
+      "client_result": "failure"
+    },
+    {
+      "file": "oversized_strings.json",
+      "server_valid": false,
+      "client_result": "failure"
+    },
+    {
+      "file": "hostile_url_javascript.json",
+      "server_valid": true,
+      "client_result": "failure"
+    },
+    {
+      "file": "hostile_url_intent.json",
+      "server_valid": true,
+      "client_result": "failure"
+    },
+    {
+      "file": "hostile_url_file.json",
+      "server_valid": true,
+      "client_result": "failure"
+    }
+  ]
+}

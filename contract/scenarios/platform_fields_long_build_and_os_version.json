@@ -1,0 +1,32 @@
+{
+  "id": "platform_fields_long_build_and_os_version",
+  "group": "platform_fields",
+  "description": "A 15 digit timestamp build and a 32 char os_version are sent unchanged as strings.",
+  "request_key": {
+    "app_key": "vg_pub_a1B2c3D4e5F6g7H8i9J0k1L2",
+    "platform": "android",
+    "version": "3.2.1",
+    "build": "202611291200123"
+  },
+  "os_version": "Linux 6.1.0-android14-0-g1234567",
+  "steps": [
+    {
+      "at_ms": 1800000000000,
+      "event": {
+        "type": "check"
+      },
+      "network": [
+        {
+          "type": "response",
+          "fixture": "ok.json",
+          "status": 200
+        }
+      ],
+      "expect": {
+        "status": "ok",
+        "source": "network",
+        "shouldPrompt": false
+      }
+    }
+  ]
+}

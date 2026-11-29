@@ -1,0 +1,11 @@
+{
+  "status": 42,
+  "revision": "42",
+  "update": "yes",
+  "maintenance": [],
+  "cache": {
+    "ttl_seconds": "300",
+    "stale_if_error_seconds": null
+  },
+  "server_time": 1
+}

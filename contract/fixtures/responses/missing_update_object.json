@@ -1,0 +1,13 @@
+{
+  "status": "force_update",
+  "revision": 42,
+  "rule_id": "rul_01JD3K8Q7M2X9V4B6N5C1H0TZB",
+  "prompt_key": "rul_01JD3K8Q7M2X9V4B6N5C1H0TZB:2.1.0",
+  "update": null,
+  "maintenance": null,
+  "cache": {
+    "ttl_seconds": 300,
+    "stale_if_error_seconds": 86400
+  },
+  "server_time": "2026-11-11T10:00:00Z"
+}

@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://versiongate.invalid/sdks/contract/scenario.schema.json",
+  "title": "VersionGate SDK scenario",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "group", "description", "request_key", "os_version", "steps"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$", "maxLength": 80 },
+    "group": {
+      "enum": [
+        "normal",
+        "version_boundary",
+        "schedule_transition",
+        "maintenance_lifecycle",
+        "maintenance_force_pending",
+        "network_failure",
+        "stale_window",
+        "cache_expiry",
+        "version_change",
+        "clock_rollback",
+        "malformed_hostile",
+        "soft_dismissal",
+        "localization",
+        "platform_fields"
+      ]
+    },
+    "description": { "type": "string", "minLength": 1 },
+    "request_key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["app_key", "platform", "version"],
+      "properties": {
+        "app_key": { "type": "string", "pattern": "^vg_pub_[0-9A-Za-z]{24}$" },
+        "platform": { "enum": ["ios", "android"] },
+        "version": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "build": { "type": "string", "minLength": 1, "maxLength": 32 }
+      }
+    },
+    "os_version": { "type": "string", "minLength": 1, "maxLength": 32 },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [{ "$ref": "#/$defs/clockStep" }, { "$ref": "#/$defs/actionStep" }]
+      }
+    }
+  },
+  "$defs": {
+    "atMs": { "type": "integer", "minimum": 0 },
+    "clockStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at_ms", "event"],
+      "properties": {
+        "at_ms": { "$ref": "#/$defs/atMs" },
+        "event": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": { "type": { "const": "clock_set" } }
+        }
+      }
+    },
+    "actionStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at_ms", "event", "network", "expect"],
+      "properties": {
+        "at_ms": { "$ref": "#/$defs/atMs" },
+        "event": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type"],
+              "properties": { "type": { "const": "check" }, "force": { "type": "boolean" } }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type"],
+              "properties": { "type": { "const": "foreground" } }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type"],
+              "properties": { "type": { "const": "dismiss_soft" } }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "version"],
+              "properties": {
+                "type": { "const": "version_changed" },
+                "version": { "type": "string", "minLength": 1, "maxLength": 64 },
+                "build": { "type": "string", "minLength": 1, "maxLength": 32 }
+              }
+            }
+          ]
+        },
+        "network": { "type": "array", "items": { "$ref": "#/$defs/outcome" } },
+        "expect": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "source", "shouldPrompt"],
+          "properties": {
+            "status": { "enum": ["ok", "soft_update", "force_update", "maintenance"] },
+            "source": { "enum": ["network", "cache", "stale_cache", "fallback"] },
+            "shouldPrompt": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "outcome": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "fixture", "status"],
+          "properties": {
+            "type": { "const": "response" },
+            "fixture": { "type": "string", "pattern": "^[a-z0-9_]+\\.json$" },
+            "status": { "type": "integer", "minimum": 100, "maximum": 599 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": { "type": { "const": "timeout" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": { "type": { "const": "network_error" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "status"],
+          "properties": {
+            "type": { "const": "http" },
+            "status": { "type": "integer", "minimum": 100, "maximum": 599 }
+          }
+        }
+      ]
+    }
+  }
+}

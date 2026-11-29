@@ -1,0 +1,110 @@
+{
+  "id": "maintenance_lifecycle_polling_until_recovery",
+  "group": "maintenance_lifecycle",
+  "description": "Maintenance is polled by check events every TTL until an ok response arrives.",
+  "request_key": {
+    "app_key": "vg_pub_a1B2c3D4e5F6g7H8i9J0k1L2",
+    "platform": "ios",
+    "version": "1.0.0",
+    "build": "100"
+  },
+  "os_version": "17.4",
+  "steps": [
+    {
+      "at_ms": 1800000000000,
+      "event": {
+        "type": "check"
+      },
+      "network": [
+        {
+          "type": "response",
+          "fixture": "maintenance.json",
+          "status": 200
+        }
+      ],
+      "expect": {
+        "status": "maintenance",
+        "source": "network",
+        "shouldPrompt": true
+      }
+    },
+    {
+      "at_ms": 1800000030000,
+      "event": {
+        "type": "check"
+      },
+      "network": [],
+      "expect": {
+        "status": "maintenance",
+        "source": "cache",
+        "shouldPrompt": true
+      }
+    },
+    {
+      "at_ms": 1800000060000,
+      "event": {
+        "type": "check"
+      },
+      "network": [
+        {
+          "type": "response",
+          "fixture": "maintenance_with_link.json",
+          "status": 200
+        }
+      ],
+      "expect": {
+        "status": "maintenance",
+        "source": "network",
+        "shouldPrompt": true
+      }
+    },
+    {
+      "at_ms": 1800000120000,
+      "event": {
+        "type": "check"
+      },
+      "network": [
+        {
+          "type": "response",
+          "fixture": "maintenance.json",
+          "status": 200
+        }
+      ],
+      "expect": {
+        "status": "maintenance",
+        "source": "network",
+        "shouldPrompt": true
+      }
+    },
+    {
+      "at_ms": 1800000180000,
+      "event": {
+        "type": "check"
+      },
+      "network": [
+        {
+          "type": "response",
+          "fixture": "ok.json",
+          "status": 200
+        }
+      ],
+      "expect": {
+        "status": "ok",
+        "source": "network",
+        "shouldPrompt": false
+      }
+    },
+    {
+      "at_ms": 1800000181000,
+      "event": {
+        "type": "check"
+      },
+      "network": [],
+      "expect": {
+        "status": "ok",
+        "source": "cache",
+        "shouldPrompt": false
+      }
+    }
+  ]
+}

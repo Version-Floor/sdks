@@ -1,0 +1,35 @@
+{
+  "id": "network_failure_5xx_retries_once_then_fallback",
+  "group": "network_failure",
+  "description": "Two 5xx answers end in ok; there is no third attempt.",
+  "request_key": {
+    "app_key": "vg_pub_a1B2c3D4e5F6g7H8i9J0k1L2",
+    "platform": "ios",
+    "version": "1.0.0",
+    "build": "100"
+  },
+  "os_version": "17.4",
+  "steps": [
+    {
+      "at_ms": 1800000000000,
+      "event": {
+        "type": "check"
+      },
+      "network": [
+        {
+          "type": "http",
+          "status": 503
+        },
+        {
+          "type": "http",
+          "status": 500
+        }
+      ],
+      "expect": {
+        "status": "ok",
+        "source": "fallback",
+        "shouldPrompt": false
+      }
+    }
+  ]
+}

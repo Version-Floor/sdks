@@ -1,0 +1,14 @@
+{
+  "status": "force_update",
+  "update": {
+    "store_url": "https://apps.apple.com/app/id123456789",
+    "title": "Update required",
+    "message": "Please update to continue.",
+    "primary_label": "Update"
+  },
+  "maintenance": null,
+  "cache": {
+    "ttl_seconds": 300,
+    "stale_if_error_seconds": 86400
+  }
+}

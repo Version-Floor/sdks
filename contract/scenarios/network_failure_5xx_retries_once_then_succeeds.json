@@ -1,0 +1,36 @@
+{
+  "id": "network_failure_5xx_retries_once_then_succeeds",
+  "group": "network_failure",
+  "description": "A 5xx is retried exactly once and the retry result is used.",
+  "request_key": {
+    "app_key": "vg_pub_a1B2c3D4e5F6g7H8i9J0k1L2",
+    "platform": "ios",
+    "version": "1.0.0",
+    "build": "100"
+  },
+  "os_version": "17.4",
+  "steps": [
+    {
+      "at_ms": 1800000000000,
+      "event": {
+        "type": "check"
+      },
+      "network": [
+        {
+          "type": "http",
+          "status": 500
+        },
+        {
+          "type": "response",
+          "fixture": "soft_update.json",
+          "status": 200
+        }
+      ],
+      "expect": {
+        "status": "soft_update",
+        "source": "network",
+        "shouldPrompt": true
+      }
+    }
+  ]
+}

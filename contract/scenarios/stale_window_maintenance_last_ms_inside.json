@@ -1,0 +1,51 @@
+{
+  "id": "stale_window_maintenance_last_ms_inside",
+  "group": "stale_window",
+  "description": "Maintenance is kept at ttl + stale - 1 ms.",
+  "request_key": {
+    "app_key": "vg_pub_a1B2c3D4e5F6g7H8i9J0k1L2",
+    "platform": "ios",
+    "version": "1.0.0",
+    "build": "100"
+  },
+  "os_version": "17.4",
+  "steps": [
+    {
+      "at_ms": 1800000000000,
+      "event": {
+        "type": "check"
+      },
+      "network": [
+        {
+          "type": "response",
+          "fixture": "maintenance.json",
+          "status": 200
+        }
+      ],
+      "expect": {
+        "status": "maintenance",
+        "source": "network",
+        "shouldPrompt": true
+      }
+    },
+    {
+      "at_ms": 1800000959999,
+      "event": {
+        "type": "check"
+      },
+      "network": [
+        {
+          "type": "network_error"
+        },
+        {
+          "type": "network_error"
+        }
+      ],
+      "expect": {
+        "status": "maintenance",
+        "source": "stale_cache",
+        "shouldPrompt": true
+      }
+    }
+  ]
+}

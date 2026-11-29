@@ -1,0 +1,22 @@
+{
+  "name": "@versiongate/sdk-contract",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "format": "prettier --write . --ignore-path ../../.gitignore --ignore-path .prettierignore",
+    "format:check": "prettier --check . --ignore-path ../../.gitignore --ignore-path .prettierignore"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@versiongate/tooling": "workspace:*",
+    "ajv": "8.20.0",
+    "eslint": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

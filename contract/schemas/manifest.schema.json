@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://versiongate.invalid/sdks/contract/manifest.schema.json",
+  "title": "VersionGate response fixture manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["fixtures"],
+  "properties": {
+    "fixtures": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "server_valid", "client_result"],
+        "properties": {
+          "file": { "type": "string", "pattern": "^[a-z0-9_]+\\.json$" },
+          "server_valid": { "type": "boolean" },
+          "client_result": {
+            "enum": ["ok", "soft_update", "force_update", "maintenance", "failure"]
+          }
+        }
+      }
+    }
+  }
+}

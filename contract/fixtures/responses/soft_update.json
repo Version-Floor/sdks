@@ -1,0 +1,21 @@
+{
+  "status": "soft_update",
+  "revision": 42,
+  "rule_id": "rul_01JD3K8Q7M2X9V4B6N5C1H0TZA",
+  "prompt_key": "rul_01JD3K8Q7M2X9V4B6N5C1H0TZA:2.1.0",
+  "update": {
+    "store_url": "https://apps.apple.com/app/id123456789",
+    "latest_version": "2.1.0",
+    "title": "Update available",
+    "message": "A new version is ready.",
+    "primary_label": "Update",
+    "secondary_label": "Later",
+    "reprompt_after_seconds": 86400
+  },
+  "maintenance": null,
+  "cache": {
+    "ttl_seconds": 600,
+    "stale_if_error_seconds": 0
+  },
+  "server_time": "2026-11-11T10:00:00Z"
+}

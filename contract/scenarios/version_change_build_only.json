@@ -1,0 +1,52 @@
+{
+  "id": "version_change_build_only",
+  "group": "version_change",
+  "description": "A change of build alone also discards the cache.",
+  "request_key": {
+    "app_key": "vg_pub_a1B2c3D4e5F6g7H8i9J0k1L2",
+    "platform": "ios",
+    "version": "1.0.0",
+    "build": "100"
+  },
+  "os_version": "17.4",
+  "steps": [
+    {
+      "at_ms": 1800000000000,
+      "event": {
+        "type": "check"
+      },
+      "network": [
+        {
+          "type": "response",
+          "fixture": "soft_update.json",
+          "status": 200
+        }
+      ],
+      "expect": {
+        "status": "soft_update",
+        "source": "network",
+        "shouldPrompt": true
+      }
+    },
+    {
+      "at_ms": 1800000001000,
+      "event": {
+        "type": "version_changed",
+        "version": "1.0.0",
+        "build": "101"
+      },
+      "network": [
+        {
+          "type": "response",
+          "fixture": "ok.json",
+          "status": 200
+        }
+      ],
+      "expect": {
+        "status": "ok",
+        "source": "network",
+        "shouldPrompt": false
+      }
+    }
+  ]
+}
