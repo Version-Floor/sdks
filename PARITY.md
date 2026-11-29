@@ -25,9 +25,9 @@ Cell values: `todo`, `done` or `n/a` with a reason. An SDK is at parity when eve
 | Action dismissSoftUpdate | done | todo | todo | todo |
 | Action openMaintenanceLink | done | todo | todo | todo |
 | Action reset | done | todo | todo | todo |
-| Gate component | todo | todo | todo | todo |
-| Theming | todo | todo | todo | todo |
-| Per-state custom builders | todo | todo | todo | todo |
+| Gate component | done | todo | todo | todo |
+| Theming | done | todo | todo | todo |
+| Per-state custom builders | done | todo | todo | todo |
 | Decision field status | done | todo | todo | todo |
 | Decision field source | done | todo | todo | todo |
 | Decision field shouldPrompt | done | todo | todo | todo |
@@ -42,11 +42,11 @@ Cell values: `todo`, `done` or `n/a` with a reason. An SDK is at parity when eve
 | Row | Flutter | React Native | iOS | Android |
 | --- | --- | --- | --- | --- |
 | Trigger: on configure when autoCheck | done | todo | todo | todo |
-| Trigger: every transition to foreground | todo | todo | todo | todo |
-| Trigger: timer of ttl_seconds while a maintenance screen is visible | todo | todo | todo | todo |
+| Trigger: every transition to foreground | done | todo | todo | todo |
+| Trigger: timer of ttl_seconds while a maintenance screen is visible | done | todo | todo | todo |
 | Exactly one retry after 500 ms on network error, timeout or 5xx, none on 4xx or 429 | done | todo | todo | todo |
 | Initial decision ok with source fallback | done | todo | todo | todo |
-| holdUntilFirstDecision in the gate component with its 2 second cap | todo | todo | todo | todo |
+| holdUntilFirstDecision in the gate component with its 2 second cap | done | todo | todo | todo |
 | reset() clears the record including dismissals | done | todo | todo | todo |
 | HTTP cache bypass | done | todo | todo | todo |
 | X-VersionGate-SDK header | done | todo | todo | todo |
@@ -54,13 +54,13 @@ Cell values: `todo`, `done` or `n/a` with a reason. An SDK is at parity when eve
 | Main-thread delivery | done | todo | todo | todo |
 | Never throws | done | todo | todo | todo |
 | URL scheme allowlist (https, itms-apps, market) | done | todo | todo | todo |
-| Default screen: force update | todo | todo | todo | todo |
-| Default screen: maintenance | todo | todo | todo | todo |
-| Default screen: soft update | todo | todo | todo | todo |
-| Screen reader labels | todo | todo | todo | todo |
-| Dynamic text size | todo | todo | todo | todo |
-| Right-to-left layout | todo | todo | todo | todo |
-| Touch target minimum (44 pt, 48 dp) | todo | todo | todo | todo |
+| Default screen: force update | done | todo | todo | todo |
+| Default screen: maintenance | done | todo | todo | todo |
+| Default screen: soft update | done | todo | todo | todo |
+| Screen reader labels | done | todo | todo | todo |
+| Dynamic text size | done | todo | todo | todo |
+| Right-to-left layout | done | todo | todo | todo |
+| Touch target minimum (44 pt, 48 dp) | done | todo | todo | todo |
 
 ## Scenario groups (06 section 6.2)
 
@@ -92,9 +92,11 @@ Cell values: `todo`, `done` or `n/a` with a reason. An SDK is at parity when eve
 
 ## Flutter notes
 
-- `os_version`: the SDK sends the first 32 characters of the trimmed `Platform.operatingSystemVersion`, read behind an injectable reader. The strings below come from the Dart runtime source (`runtime/bin/platform_macos.cc` and `platform_linux.cc` on `main`), not from a device run; the example app of TASK-060 must confirm them on a simulator and an emulator.
-  - iOS: `NSProcessInfo operatingSystemVersionString`, for example `Version 17.4 (Build 21E213)` (27 characters).
-  - Android: the system property `ro.build.display.id` (a build id such as `UP1A.231005.007`, not the `14` of the native SDK); the runtime returns null when the property is empty, which the SDK treats as omitted.
+- `os_version`: the SDK sends the first 32 characters of the trimmed `Platform.operatingSystemVersion`, read behind an injectable reader. Confirmed on 2026-11-29 from the example app of TASK-060, read from the request query received by a local capture server:
+  - iOS (simulator, iOS 26.0): `NSProcessInfo operatingSystemVersionString`, sent as `os_version=Version 26.0 (Build 23A343)` (27 characters).
+  - Android (emulator, API 35 `google_apis_playstore` arm64): the system property `ro.build.display.id`, sent as `os_version=AP31.240517.022`, the same value as `adb shell getprop ro.build.display.id`; `ro.build.version.release` on that image is `15`, which is not what is sent. The runtime returns null when the property is empty, which the SDK treats as omitted.
 - Response size rule: a body over 65,536 bytes is invalid (contract kit rule). It is not in 06 section 4 yet; the owner decision is open.
 - Runtime dependencies use caret ranges, as a library must: `shared_preferences` `^2.5.4` keeps the Flutter 3.38 floor (2.5.6 needs Flutter 3.41).
-- Rows still `todo` for Flutter belong to TASK-060 (gate, screens, lifecycle, polling), TASK-061 (size and publishing) or need a measurement (configure under 5 ms).
+- Rows still `todo` for Flutter belong to TASK-061 (size and publishing) or need a measurement (configure under 5 ms).
+- Back handling: the scope sits above the `Navigator`, where `PopScope` has no route to register with, so it consumes Android back through a `WidgetsBindingObserver` and tells the platform it handles back with `NavigationNotification`. `WidgetsApp` runs first, so with a host route stack deeper than one, back still pops a host route under the blocking screen (invisible, the screen stays). Checked on the API 35 emulator: back leaves the force update screen in the foreground.
+- `VersionGate.instance.cacheTtl` and `firstResolved` are extra getters the scope needs (TTL of the last response, first check finished); they are not part of the cross-SDK surface.

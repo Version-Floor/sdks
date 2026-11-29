@@ -1,3 +1,5 @@
 # Example apps
 
-Empty skeleton. Example apps are added by TASK-061, TASK-064, TASK-067 and TASK-070.
+- [`flutter`](flutter/README.md): added by TASK-060.
+
+The React Native, iOS and Android examples are added by TASK-064, TASK-067 and TASK-070.

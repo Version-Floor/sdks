@@ -1,0 +1,40 @@
+# VersionGate Flutter example
+
+Shows the force update, soft update and maintenance screens of the `versiongate` SDK
+(`dependency path: ../../flutter`) against the local decision Worker.
+
+## Run against the local Worker
+
+1. From the repository root: `pnpm db:up`, `pnpm seed:dev` and `pnpm dev`. The seed prints an app
+   key (`vg_pub_DevSeedProductionKey0001`) and the Worker listens on port 8788.
+2. Start the example with the key and the Worker URL for your target:
+
+| Target | `VG_BASE_URL` |
+| --- | --- |
+| Android emulator | `http://10.0.2.2:8788` |
+| iOS simulator | `http://127.0.0.1:8788` |
+
+```sh
+flutter run \
+  --dart-define=VG_BASE_URL=http://10.0.2.2:8788 \
+  --dart-define=VG_APP_KEY=vg_pub_DevSeedProductionKey0001
+```
+
+The seeded rule force-updates every version below 2.0.0, so the example (version 1.0.0) shows the
+force update screen. Add `--dart-define=VG_APP_VERSION=2.0.0` to override the version the SDK
+sends and see the normal home page instead. If `VG_BASE_URL` or `VG_APP_KEY` is empty the app
+shows a hint instead of starting the SDK.
+
+Cleartext HTTP is for local development only: the Android debug manifest sets
+`usesCleartextTraffic` (release builds do not), and `Info.plist` sets `NSAllowsLocalNetworking`,
+which exempts only local network hosts.
+
+## Integration test
+
+`integration_test/force_update_test.dart` starts a `dart:io` HTTP server on loopback that serves
+the force update fixture, launches the app against it and checks the screen and that back does not
+remove it. It needs no Worker.
+
+```sh
+flutter test integration_test -d <emulator or simulator id>
+```

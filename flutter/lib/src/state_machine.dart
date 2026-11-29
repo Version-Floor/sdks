@@ -33,6 +33,9 @@ class VgStateMachine {
 
   final ValueNotifier<VgDecision> decision = ValueNotifier(VgDecision.fallback);
 
+  /// `cache.ttl_seconds` of the last response behind [decision]; null before one exists.
+  int? ttlSeconds;
+
   Future<VgDecision>? _inFlight;
   Future<void> _tail = Future.value();
   int _generation = 0;
@@ -151,6 +154,7 @@ class VgStateMachine {
 
   VgDecision _decide(VgCacheRecord rec, VgSource source, int now) {
     final r = rec.response!;
+    ttlSeconds = r.ttlSeconds;
     var shouldPrompt = r.status != VgStatus.ok;
     if (r.status == VgStatus.softUpdate) {
       final at = rec.dismissals[r.promptKey];

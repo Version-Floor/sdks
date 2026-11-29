@@ -8,15 +8,9 @@ import 'models.dart';
 import 'platform/environment.dart';
 import 'platform/http_transport.dart';
 import 'platform/shared_preferences_storage.dart';
+import 'platform/url_launcher_opener.dart';
 import 'response.dart';
 import 'state_machine.dart';
-
-class _NoUrlOpener implements VgUrlOpener {
-  const _NoUrlOpener();
-
-  @override
-  Future<bool> open(Uri url) async => false;
-}
 
 /// Entry point of the SDK. Public methods never throw.
 class VersionGate {
@@ -28,8 +22,9 @@ class VersionGate {
   VgReporter _reporter = VgReporter(VgLogLevel.warning, null);
   VgOptions _options = const VgOptions();
   VgEnvironment? _environment;
-  VgUrlOpener _urlOpener = const _NoUrlOpener();
+  VgUrlOpener _urlOpener = const UrlLauncherOpener();
   Future<void>? _prepared;
+  final ValueNotifier<bool> _firstResolved = ValueNotifier(false);
   final ValueNotifier<VgDecision> _decision = ValueNotifier(VgDecision.fallback);
 
   /// Call once at app start. A second call is ignored and logged. No IO before it returns.
@@ -51,6 +46,7 @@ class VersionGate {
     instance._decision.value = VgDecision.fallback;
     instance._machine = null;
     instance._prepared = null;
+    instance._firstResolved.value = false;
   }
 
   void _configure(String appKey, VgOptions options, VgDependencies deps) {
@@ -62,7 +58,7 @@ class VersionGate {
       _options = options;
       _reporter = VgReporter(options.logLevel, options.onError);
       _environment = deps.environment ?? PlatformEnvironment();
-      _urlOpener = deps.urlOpener ?? const _NoUrlOpener();
+      _urlOpener = deps.urlOpener ?? const UrlLauncherOpener();
       final clock = deps.clock ?? const SystemClock();
       final machine = VgStateMachine(
         appKey: appKey,
@@ -94,6 +90,15 @@ class VersionGate {
   /// Whether the gate widget should hold host content until the first decision.
   bool get holdUntilFirstDecision => _options.holdUntilFirstDecision;
 
+  /// Turns true when the first check finishes, whatever its outcome.
+  ValueListenable<bool> get firstResolved => _firstResolved;
+
+  /// TTL of the last response in the decision; null before the first one.
+  Duration? get cacheTtl {
+    final seconds = _machine?.ttlSeconds;
+    return seconds == null ? null : Duration(seconds: seconds);
+  }
+
   Future<VgDecision> check({bool force = false}) async {
     final machine = _machine;
     if (machine == null) {
@@ -106,6 +111,8 @@ class VersionGate {
     } catch (e, s) {
       _reporter.report(e, s);
       return VgDecision.fallback;
+    } finally {
+      if (identical(_machine, machine)) _firstResolved.value = true;
     }
   }
 
