@@ -1,0 +1,34 @@
+# VersionGate SDKs
+
+"VersionGate" is a codename. Package names, the npm scope and the Maven group below are placeholders until the brand decision.
+
+| SDK | Package (placeholder) | Registry | Platform floors | Directory | Status |
+| --- | --- | --- | --- | --- | --- |
+| Flutter | `versiongate` | pub.dev | Flutter 3.38, Dart 3.10, iOS and Android | `flutter/` | unreleased |
+| React Native and Expo | `@versiongate/react-native` | npm | React Native 0.77, Expo SDK 54 | `react-native/` | unreleased |
+| Native iOS | `VersionGate` | Swift Package Manager (git tags) | iOS 15 | `ios/`, `Package.swift` | unreleased |
+| Native Android | `dev.versiongate:versiongate`, `dev.versiongate:versiongate-compose` | Maven Central | minSdk 23 | `android/` | unreleased |
+
+## Contract kit
+
+`contract/` holds the OpenAPI document, response fixtures and state machine scenarios. Every SDK parses the fixtures and runs every scenario through injected clock, transport and storage. Do not edit it by hand in an SDK change.
+
+## Tests
+
+| SDK | Command |
+| --- | --- |
+| Flutter | filled by TASK-059 |
+| React Native | filled by TASK-062 |
+| iOS | filled by TASK-065 |
+| Android | filled by TASK-068 |
+| Stub server | `node --test tools/` |
+
+`tools/stub-server.mjs` serves a fixture for smoke tests: `node tools/stub-server.mjs --port 8787 --fixture ok [--print-headers]`. `GET /__set?fixture=<name>` or `?http=<status>` switches the answer, `GET /__requests` returns the decision request count.
+
+## Parity and privacy
+
+[PARITY.md](PARITY.md) defines "done" for every SDK. [PRIVACY.md](PRIVACY.md) states what a check sends and stores. The hosted service is governed by the Terms (https://example.invalid/terms, placeholder URL).
+
+## Mirror model
+
+This repository is a one-way mirror of the `sdks/` directory of a private monorepo. External pull requests are ported by hand, and issues live on the public repository. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).

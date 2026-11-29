@@ -1,0 +1,25 @@
+# Contributing
+
+## Mirror model
+
+This repository is a one-way mirror of the `sdks/` directory of a private
+monorepo. Pull requests opened here are not merged directly: a maintainer
+ports accepted changes into the monorepo by hand, and the next mirror run
+brings them back. Issues live on this repository.
+
+## Test commands
+
+| SDK | Command |
+| --- | --- |
+| Flutter | filled by TASK-059 |
+| React Native | filled by TASK-062 |
+| iOS | filled by TASK-065 |
+| Android | filled by TASK-068 |
+| Stub server | `node --test tools/` |
+
+## Parity rule
+
+A capability ships in the same minor version for all four SDKs. An SDK release
+is at parity when every row of [PARITY.md](PARITY.md) is `done` or `n/a` with a
+reason and it passes every shared scenario and fixture of the contract version
+it targets. Patch versions are independent.

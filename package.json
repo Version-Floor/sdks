@@ -1,0 +1,6 @@
+{
+  "name": "versiongate-sdks",
+  "private": true,
+  "packageManager": "pnpm@12.23.0",
+  "description": "Workspace of the mirrored SDK repository (codename placeholder)."
+}
