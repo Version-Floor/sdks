@@ -1,0 +1,588 @@
+{
+  "parse": [
+    {
+      "category": "groups",
+      "input": "1",
+      "parseable": true,
+      "components": [
+        1
+      ]
+    },
+    {
+      "category": "groups",
+      "input": "1.2",
+      "parseable": true,
+      "components": [
+        1,
+        2
+      ]
+    },
+    {
+      "category": "groups",
+      "input": "1.2.3",
+      "parseable": true,
+      "components": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "category": "groups",
+      "input": "1.2.3.4",
+      "parseable": true,
+      "components": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "category": "groups",
+      "input": "1.2.3.4.5",
+      "parseable": true,
+      "components": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "category": "groups",
+      "input": "1.2.3.4.5.6",
+      "parseable": true,
+      "components": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "category": "groups",
+      "input": "1.2.3.4.5.6.7",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "groups",
+      "input": "1.2.3.4.5.6.7.8",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "digit-limit",
+      "input": "999999999999999",
+      "parseable": true,
+      "components": [
+        999999999999999
+      ]
+    },
+    {
+      "category": "digit-limit",
+      "input": "1.999999999999999",
+      "parseable": true,
+      "components": [
+        1,
+        999999999999999
+      ]
+    },
+    {
+      "category": "digit-limit",
+      "input": "9999999999999999",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "digit-limit",
+      "input": "1.0000000000000000",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "digit-limit",
+      "input": "000000000000001",
+      "parseable": true,
+      "components": [
+        1
+      ]
+    },
+    {
+      "category": "prefix",
+      "input": "v1.2.3",
+      "parseable": true,
+      "components": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "category": "prefix",
+      "input": "V1.2.3",
+      "parseable": true,
+      "components": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "category": "prefix",
+      "input": "vv1.2",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "prefix",
+      "input": "v",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "prefix",
+      "input": "V",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "prefix",
+      "input": "v 1.2",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "suffix",
+      "input": "1.2.3-beta",
+      "parseable": true,
+      "components": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "category": "suffix",
+      "input": "1.2.3+45",
+      "parseable": true,
+      "components": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "category": "suffix",
+      "input": "1.2.3 (57)",
+      "parseable": true,
+      "components": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "category": "suffix",
+      "input": "1.2.3-rc.1+build",
+      "parseable": true,
+      "components": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "category": "suffix",
+      "input": "-1.2",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "suffix",
+      "input": "+1",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "suffix",
+      "input": "1.2.3-",
+      "parseable": true,
+      "components": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "category": "suffix",
+      "input": "1.-2",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "suffix",
+      "input": "1.2.3-é",
+      "parseable": true,
+      "components": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "category": "whitespace",
+      "input": " 1.2.3 ",
+      "parseable": true,
+      "components": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "category": "whitespace",
+      "input": "\t1.2\n",
+      "parseable": true,
+      "components": [
+        1,
+        2
+      ]
+    },
+    {
+      "category": "whitespace",
+      "input": "1.2\tbeta",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "whitespace",
+      "input": "\n v1.0 \t",
+      "parseable": true,
+      "components": [
+        1,
+        0
+      ]
+    },
+    {
+      "category": "garbage",
+      "input": "",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "garbage",
+      "input": "   ",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "garbage",
+      "input": "1..2",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "garbage",
+      "input": ".1",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "garbage",
+      "input": "1.",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "garbage",
+      "input": "1,2",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "garbage",
+      "input": "1.a",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "garbage",
+      "input": "abc",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "garbage",
+      "input": "1.2.x",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "garbage",
+      "input": "١.٢",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "garbage",
+      "input": "１.２",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "garbage",
+      "input": "1e3",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "garbage",
+      "input": "0x10",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "garbage",
+      "input": "١َ٢",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "garbage",
+      "input": "1_000",
+      "parseable": false,
+      "components": null
+    },
+    {
+      "category": "garbage",
+      "input": "1.2 .3",
+      "parseable": true,
+      "components": [
+        1,
+        2
+      ]
+    },
+    {
+      "category": "garbage",
+      "input": "1 .2",
+      "parseable": true,
+      "components": [
+        1
+      ]
+    },
+    {
+      "category": "ordering",
+      "input": "01.002",
+      "parseable": true,
+      "components": [
+        1,
+        2
+      ]
+    },
+    {
+      "category": "ordering",
+      "input": "0.0.0",
+      "parseable": true,
+      "components": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "category": "build",
+      "input": "57",
+      "parseable": true,
+      "components": [
+        57
+      ]
+    },
+    {
+      "category": "build",
+      "input": "210",
+      "parseable": true,
+      "components": [
+        210
+      ]
+    },
+    {
+      "category": "build",
+      "input": "2024111101",
+      "parseable": true,
+      "components": [
+        2024111101
+      ]
+    },
+    {
+      "category": "build",
+      "input": "20241111093000",
+      "parseable": true,
+      "components": [
+        20241111093000
+      ]
+    }
+  ],
+  "compare": [
+    {
+      "category": "fr4",
+      "a": "1.10.0",
+      "b": "1.9.0",
+      "expected": 1
+    },
+    {
+      "category": "fr4",
+      "a": "1.9.0",
+      "b": "1.10.0",
+      "expected": -1
+    },
+    {
+      "category": "fr4",
+      "a": "2.0",
+      "b": "2.0.0",
+      "expected": 0
+    },
+    {
+      "category": "limit",
+      "a": "999999999999999",
+      "b": "999999999999998",
+      "expected": 1
+    },
+    {
+      "category": "limit",
+      "a": "999999999999998",
+      "b": "999999999999999",
+      "expected": -1
+    },
+    {
+      "category": "limit",
+      "a": "999999999999999",
+      "b": "999999999999999",
+      "expected": 0
+    },
+    {
+      "category": "ordering",
+      "a": "1.2",
+      "b": "1.2.1",
+      "expected": -1
+    },
+    {
+      "category": "ordering",
+      "a": "1.0.0.0.0.1",
+      "b": "1",
+      "expected": 1
+    },
+    {
+      "category": "ordering",
+      "a": "10",
+      "b": "9",
+      "expected": 1
+    },
+    {
+      "category": "ordering",
+      "a": "1.02",
+      "b": "1.2",
+      "expected": 0
+    },
+    {
+      "category": "ordering",
+      "a": "0",
+      "b": "0.0.0",
+      "expected": 0
+    },
+    {
+      "category": "ordering",
+      "a": "1.2.3",
+      "b": "1.2.4",
+      "expected": -1
+    },
+    {
+      "category": "ordering",
+      "a": "2",
+      "b": "1.99.99",
+      "expected": 1
+    },
+    {
+      "category": "ordering",
+      "a": "0.9",
+      "b": "0.10",
+      "expected": -1
+    },
+    {
+      "category": "ordering",
+      "a": "1.0.0.0.0.0",
+      "b": "1",
+      "expected": 0
+    },
+    {
+      "category": "prefix",
+      "a": "v1.2.3",
+      "b": "1.2.3",
+      "expected": 0
+    },
+    {
+      "category": "prefix",
+      "a": "V2.0",
+      "b": "1.9",
+      "expected": 1
+    },
+    {
+      "category": "suffix",
+      "a": "1.2.3-beta",
+      "b": "1.2.3",
+      "expected": 0
+    },
+    {
+      "category": "suffix",
+      "a": "1.2.3+45",
+      "b": "1.2.3",
+      "expected": 0
+    },
+    {
+      "category": "suffix",
+      "a": "1.2.3 (57)",
+      "b": "1.2.3",
+      "expected": 0
+    },
+    {
+      "category": "suffix",
+      "a": "1.2.3-rc.1+build",
+      "b": "1.2.3",
+      "expected": 0
+    },
+    {
+      "category": "suffix",
+      "a": "1.2.4-alpha",
+      "b": "1.2.3",
+      "expected": 1
+    },
+    {
+      "category": "build",
+      "a": "57",
+      "b": "210",
+      "expected": -1
+    },
+    {
+      "category": "build",
+      "a": "2024111101",
+      "b": "210",
+      "expected": 1
+    },
+    {
+      "category": "build",
+      "a": "20241111093000",
+      "b": "2024111101",
+      "expected": 1
+    },
+    {
+      "category": "build",
+      "a": "20241111093000",
+      "b": "20241111093001",
+      "expected": -1
+    }
+  ]
+}
