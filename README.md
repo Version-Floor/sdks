@@ -17,7 +17,7 @@
 
 | SDK | Command |
 | --- | --- |
-| Flutter | filled by TASK-059 |
+| Flutter | `cd flutter && flutter pub get && dart format --output=none --set-exit-if-changed . && flutter analyze && flutter test` |
 | React Native | filled by TASK-062 |
 | iOS | filled by TASK-065 |
 | Android | filled by TASK-068 |

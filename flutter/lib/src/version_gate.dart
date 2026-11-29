@@ -1,0 +1,181 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import 'decision_client.dart';
+import 'interfaces.dart';
+import 'models.dart';
+import 'platform/environment.dart';
+import 'platform/http_transport.dart';
+import 'platform/shared_preferences_storage.dart';
+import 'response.dart';
+import 'state_machine.dart';
+
+class _NoUrlOpener implements VgUrlOpener {
+  const _NoUrlOpener();
+
+  @override
+  Future<bool> open(Uri url) async => false;
+}
+
+/// Entry point of the SDK. Public methods never throw.
+class VersionGate {
+  VersionGate._();
+
+  static final VersionGate instance = VersionGate._();
+
+  VgStateMachine? _machine;
+  VgReporter _reporter = VgReporter(VgLogLevel.warning, null);
+  VgOptions _options = const VgOptions();
+  VgEnvironment? _environment;
+  VgUrlOpener _urlOpener = const _NoUrlOpener();
+  Future<void>? _prepared;
+  final ValueNotifier<VgDecision> _decision = ValueNotifier(VgDecision.fallback);
+
+  /// Call once at app start. A second call is ignored and logged. No IO before it returns.
+  static void configure(String appKey, {VgOptions options = const VgOptions()}) {
+    instance._configure(appKey, options, const VgDependencies());
+  }
+
+  @visibleForTesting
+  static void configureForTesting(
+    String appKey, {
+    VgOptions options = const VgOptions(),
+    VgDependencies dependencies = const VgDependencies(),
+  }) {
+    instance._configure(appKey, options, dependencies);
+  }
+
+  @visibleForTesting
+  static void resetForTesting() {
+    instance._decision.value = VgDecision.fallback;
+    instance._machine = null;
+    instance._prepared = null;
+  }
+
+  void _configure(String appKey, VgOptions options, VgDependencies deps) {
+    if (_machine != null) {
+      _reporter.log(VgLogLevel.warning, 'configure() was already called; ignoring this call');
+      return;
+    }
+    try {
+      _options = options;
+      _reporter = VgReporter(options.logLevel, options.onError);
+      _environment = deps.environment ?? PlatformEnvironment();
+      _urlOpener = deps.urlOpener ?? const _NoUrlOpener();
+      final clock = deps.clock ?? const SystemClock();
+      final machine = VgStateMachine(
+        appKey: appKey,
+        clock: clock,
+        storage: deps.storage ?? SharedPreferencesStorage(),
+        client: VgDecisionClient(
+          transport: deps.transport ?? HttpVgTransport(),
+          clock: clock,
+          baseUrl: options.baseUrl,
+          timeout: options.requestTimeout,
+        ),
+        reporter: _reporter,
+        enabled: options.enabled,
+      );
+      machine.decision.addListener(() {
+        if (identical(_machine, machine)) _decision.value = machine.decision.value;
+      });
+      _machine = machine;
+      _decision.value = VgDecision.fallback;
+      if (options.autoCheck) unawaited(Future<void>.microtask(check));
+    } catch (e, s) {
+      _reporter.report(e, s);
+    }
+  }
+
+  /// Current decision. `ok` with source `fallback` until the first check resolves.
+  ValueListenable<VgDecision> get decision => _decision;
+
+  /// Whether the gate widget should hold host content until the first decision.
+  bool get holdUntilFirstDecision => _options.holdUntilFirstDecision;
+
+  Future<VgDecision> check({bool force = false}) async {
+    final machine = _machine;
+    if (machine == null) {
+      _reporter.log(VgLogLevel.warning, 'check() called before configure()');
+      return VgDecision.fallback;
+    }
+    try {
+      await _prepare(machine);
+      return await machine.check(force: force);
+    } catch (e, s) {
+      _reporter.report(e, s);
+      return VgDecision.fallback;
+    }
+  }
+
+  /// Opens the store page of the current update decision.
+  Future<bool> openStore() async {
+    final update = decision.value.update;
+    if (update == null) return false;
+    return _open(update.storeUrl);
+  }
+
+  Future<bool> openMaintenanceLink() async {
+    final link = decision.value.maintenance?.link;
+    if (link == null) return false;
+    return _open(link.url);
+  }
+
+  Future<void> dismissSoftUpdate() async {
+    await _machine?.dismissSoft();
+  }
+
+  /// Deletes the persisted record including dismissals. The next check fetches.
+  Future<void> reset() async {
+    await _machine?.reset();
+  }
+
+  Future<bool> _open(String url) async {
+    try {
+      final uri = allowedUri(url);
+      if (uri == null) {
+        _reporter.report(VgException('Refused to open a URL with a disallowed scheme'));
+        return false;
+      }
+      return await _urlOpener.open(uri);
+    } catch (e, s) {
+      _reporter.report(e, s);
+      return false;
+    }
+  }
+
+  /// Detects platform, version, build, locale and OS version once; retried after a failure.
+  Future<void> _prepare(VgStateMachine machine) {
+    return _prepared ??= _detect(machine).catchError((Object e, StackTrace s) {
+      _prepared = null;
+      _reporter.report(e, s);
+    });
+  }
+
+  Future<void> _detect(VgStateMachine machine) async {
+    final env = _environment!;
+    final platform = env.platform;
+    if (platform == null) {
+      _reporter.log(VgLogLevel.info, 'Unsupported platform; the SDK stays at ok');
+      return;
+    }
+    var version = _options.appVersion;
+    var build = _options.buildNumber;
+    if (version == null || build == null) {
+      final info = await env.packageInfo();
+      version ??= info.version;
+      build ??= info.build;
+    }
+    if (version.isEmpty) throw const VgException('App version is empty');
+    machine
+      ..locale = _options.locale ?? env.locale
+      ..osVersion = env.osVersion
+      ..requestKey = VgRequestKey(
+        appKey: machine.appKey,
+        platform: platform,
+        version: version,
+        build: build.isEmpty ? null : build,
+      );
+  }
+}

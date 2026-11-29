@@ -1,0 +1,21 @@
+name: versiongate
+description: Force update, soft update and maintenance mode for Flutter apps. Placeholder name until the brand decision.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.10.0 <4.0.0"
+  flutter: ">=3.38.1"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.6.0
+  package_info_plus: ^10.2.2
+  shared_preferences: ^2.5.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  shared_preferences_platform_interface: ^2.4.1

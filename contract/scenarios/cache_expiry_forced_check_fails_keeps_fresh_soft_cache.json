@@ -1,0 +1,62 @@
+{
+  "id": "cache_expiry_forced_check_fails_keeps_fresh_soft_cache",
+  "group": "cache_expiry",
+  "description": "A forced check that fails returns ok but keeps a fresh soft update cache; the next check inside the TTL uses it.",
+  "request_key": {
+    "app_key": "vg_pub_a1B2c3D4e5F6g7H8i9J0k1L2",
+    "platform": "ios",
+    "version": "1.0.0",
+    "build": "100"
+  },
+  "os_version": "17.4",
+  "steps": [
+    {
+      "at_ms": 1800000000000,
+      "event": {
+        "type": "check"
+      },
+      "network": [
+        {
+          "type": "response",
+          "fixture": "soft_update.json",
+          "status": 200
+        }
+      ],
+      "expect": {
+        "status": "soft_update",
+        "source": "network",
+        "shouldPrompt": true
+      }
+    },
+    {
+      "at_ms": 1800000001000,
+      "event": {
+        "type": "check",
+        "force": true
+      },
+      "network": [
+        {
+          "type": "http",
+          "status": 404
+        }
+      ],
+      "expect": {
+        "status": "ok",
+        "source": "fallback",
+        "shouldPrompt": false
+      }
+    },
+    {
+      "at_ms": 1800000002000,
+      "event": {
+        "type": "check"
+      },
+      "network": [],
+      "expect": {
+        "status": "soft_update",
+        "source": "cache",
+        "shouldPrompt": true
+      }
+    }
+  ]
+}
