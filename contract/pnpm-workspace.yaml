@@ -1,0 +1,2 @@
+# Only stops pnpm from treating sdks/pnpm-workspace.yaml as the root when scripts run here; installs must run from the repo root.
+verifyDepsBeforeRun: false
