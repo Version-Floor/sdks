@@ -20,8 +20,12 @@ export function startStub({ port = 0, fixture = 'ok', printHeaders = false, log 
     if (url.pathname === '/__set') {
       const f = url.searchParams.get('fixture');
       const h = url.searchParams.get('http');
+      const code = h === null ? null : Number(h);
+      if (h !== null && !(Number.isInteger(code) && code >= 100 && code <= 599)) {
+        return send(400, 'http must be an integer from 100 to 599');
+      }
       if (f !== null) current = { fixture: f, http: null };
-      if (h !== null) current = { ...current, http: Number(h) };
+      if (code !== null) current = { ...current, http: code };
       return send(200, 'ok');
     }
     if (url.pathname === '/__requests') return send(200, String(count));
