@@ -5,15 +5,15 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:versiongate/src/decision_client.dart';
-import 'package:versiongate/src/models.dart';
-import 'package:versiongate/src/platform/http_transport.dart';
-import 'package:versiongate/src/version.dart';
+import 'package:versionfloor/src/decision_client.dart';
+import 'package:versionfloor/src/models.dart';
+import 'package:versionfloor/src/platform/http_transport.dart';
+import 'package:versionfloor/src/version.dart';
 
 import 'support/fakes.dart';
 
-const _key = VgRequestKey(
-  appKey: 'vg_pub_a1B2c3D4e5F6g7H8i9J0k1L2',
+const _key = VfRequestKey(
+  appKey: 'vf_pub_a1B2c3D4e5F6g7H8i9J0k1L2',
   platform: 'ios',
   version: '2.0.1',
   build: '57',
@@ -21,14 +21,14 @@ const _key = VgRequestKey(
 
 final _ok = File('${contractDir.path}/fixtures/responses/force_update.json').readAsStringSync();
 
-({VgDecisionClient client, List<http.BaseRequest> seen, VirtualClock clock}) build(
+({VfDecisionClient client, List<http.BaseRequest> seen, VirtualClock clock}) build(
   Future<http.StreamedResponse> Function(http.BaseRequest) handler, {
   Duration timeout = const Duration(seconds: 5),
 }) {
   final seen = <http.BaseRequest>[];
   final clock = VirtualClock();
-  final client = VgDecisionClient(
-    transport: HttpVgTransport(
+  final client = VfDecisionClient(
+    transport: HttpVfTransport(
       MockClient.streaming((request, body) {
         seen.add(request);
         return handler(request);
@@ -59,13 +59,13 @@ void main() {
       'locale': 'tr-TR',
       'os_version': '17.4',
     });
-    expect(req.headers, {'X-VersionGate-SDK': 'flutter/$vgSdkVersion'});
+    expect(req.headers, {'X-VersionFloor-SDK': 'flutter/$vfSdkVersion'});
   });
 
   test('the header version equals pubspec.yaml', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
     final version = RegExp(r'^version: (\S+)$', multiLine: true).firstMatch(pubspec)!.group(1);
-    expect(vgSdkVersion, version);
+    expect(vfSdkVersion, version);
   });
 
   test('values are URL-encoded raw strings, spaces as %20', () async {
@@ -118,7 +118,7 @@ void main() {
       return reply(200, _ok);
     });
     final outcome = await t.client.fetch(_key);
-    expect(outcome.response?.status, VgStatus.forceUpdate);
+    expect(outcome.response?.status, VfStatus.forceUpdate);
     expect(t.seen.length, 2);
     expect(t.clock.delays, [const Duration(milliseconds: 500)]);
   });
@@ -130,7 +130,7 @@ void main() {
     );
     final outcome = await t.client.fetch(_key);
     expect(outcome.response, isNull);
-    expect(outcome.error, isA<VgException>());
+    expect(outcome.error, isA<VfException>());
     expect(t.seen.length, 2);
     expect(t.clock.delays, [const Duration(milliseconds: 500)]);
   });
@@ -151,7 +151,7 @@ void main() {
 
   test('a transport that throws is treated as a network error', () async {
     final transport = ScriptedTransport();
-    final client = VgDecisionClient(
+    final client = VfDecisionClient(
       transport: transport,
       clock: VirtualClock(),
       baseUrl: 'https://check.example.test/',

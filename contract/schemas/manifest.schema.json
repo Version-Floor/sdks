@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://versiongate.invalid/sdks/contract/manifest.schema.json",
-  "title": "VersionGate response fixture manifest",
+  "$id": "https://versionfloor.invalid/sdks/contract/manifest.schema.json",
+  "title": "VersionFloor response fixture manifest",
   "type": "object",
   "additionalProperties": false,
   "required": ["fixtures"],

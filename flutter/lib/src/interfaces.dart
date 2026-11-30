@@ -2,58 +2,58 @@ import 'dart:typed_data';
 
 import 'models.dart';
 
-abstract interface class VgClock {
+abstract interface class VfClock {
   int nowMs();
 
   /// Used only for the 500 ms retry backoff.
   Future<void> delay(Duration duration);
 }
 
-class VgRequest {
-  const VgRequest({required this.uri, required this.headers, required this.timeout});
+class VfRequest {
+  const VfRequest({required this.uri, required this.headers, required this.timeout});
 
   final Uri uri;
   final Map<String, String> headers;
   final Duration timeout;
 }
 
-sealed class VgTransportResult {
-  const VgTransportResult();
+sealed class VfTransportResult {
+  const VfTransportResult();
 }
 
-final class VgTransportResponse extends VgTransportResult {
-  const VgTransportResponse(this.status, this.body);
+final class VfTransportResponse extends VfTransportResult {
+  const VfTransportResponse(this.status, this.body);
 
   final int status;
   final Uint8List body;
 }
 
-final class VgTransportTimeout extends VgTransportResult {
-  const VgTransportTimeout();
+final class VfTransportTimeout extends VfTransportResult {
+  const VfTransportTimeout();
 }
 
-final class VgTransportNetworkError extends VgTransportResult {
-  const VgTransportNetworkError([this.cause]);
+final class VfTransportNetworkError extends VfTransportResult {
+  const VfTransportNetworkError([this.cause]);
 
   final Object? cause;
 }
 
-abstract interface class VgTransport {
+abstract interface class VfTransport {
   /// Never throws for a failed request: failures are returned as results.
-  Future<VgTransportResult> get(VgRequest request);
+  Future<VfTransportResult> get(VfRequest request);
 }
 
-abstract interface class VgStorage {
+abstract interface class VfStorage {
   Future<String?> read(String key);
   Future<void> write(String key, String value);
   Future<void> remove(String key);
 }
 
-abstract interface class VgUrlOpener {
+abstract interface class VfUrlOpener {
   Future<bool> open(Uri url);
 }
 
-abstract interface class VgEnvironment {
+abstract interface class VfEnvironment {
   /// `ios`, `android` or null on any other platform.
   String? get platform;
   String? get locale;
@@ -66,8 +66,8 @@ abstract interface class VgEnvironment {
 }
 
 /// Replaceable parts of the SDK. Anything left null uses the platform implementation.
-class VgDependencies {
-  const VgDependencies({
+class VfDependencies {
+  const VfDependencies({
     this.clock,
     this.transport,
     this.storage,
@@ -75,30 +75,30 @@ class VgDependencies {
     this.environment,
   });
 
-  final VgClock? clock;
-  final VgTransport? transport;
-  final VgStorage? storage;
-  final VgUrlOpener? urlOpener;
-  final VgEnvironment? environment;
+  final VfClock? clock;
+  final VfTransport? transport;
+  final VfStorage? storage;
+  final VfUrlOpener? urlOpener;
+  final VfEnvironment? environment;
 }
 
 /// Logs by level and forwards errors to `onError`; never throws.
-class VgReporter {
-  VgReporter(this.level, this.onError, {void Function(String message)? sink}) : _sink = sink;
+class VfReporter {
+  VfReporter(this.level, this.onError, {void Function(String message)? sink}) : _sink = sink;
 
-  VgLogLevel level;
-  final VgErrorHandler? onError;
+  VfLogLevel level;
+  final VfErrorHandler? onError;
   final void Function(String message)? _sink;
 
-  void log(VgLogLevel at, String message) {
-    if (level == VgLogLevel.none || at.index > level.index) return;
+  void log(VfLogLevel at, String message) {
+    if (level == VfLogLevel.none || at.index > level.index) return;
     try {
-      (_sink ?? _defaultSink)('[versiongate] $message');
+      (_sink ?? _defaultSink)('[versionfloor] $message');
     } catch (_) {}
   }
 
   void report(Object error, [StackTrace? stackTrace]) {
-    log(VgLogLevel.error, '$error');
+    log(VfLogLevel.error, '$error');
     final handler = onError;
     if (handler == null) return;
     try {

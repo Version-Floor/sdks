@@ -3,26 +3,26 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:versiongate/src/cache_record.dart';
-import 'package:versiongate/src/decision_client.dart';
-import 'package:versiongate/src/interfaces.dart';
-import 'package:versiongate/src/models.dart';
-import 'package:versiongate/src/state_machine.dart';
+import 'package:versionfloor/src/cache_record.dart';
+import 'package:versionfloor/src/decision_client.dart';
+import 'package:versionfloor/src/interfaces.dart';
+import 'package:versionfloor/src/models.dart';
+import 'package:versionfloor/src/state_machine.dart';
 
 import 'fakes.dart';
 
 const _status = {
-  'ok': VgStatus.ok,
-  'soft_update': VgStatus.softUpdate,
-  'force_update': VgStatus.forceUpdate,
-  'maintenance': VgStatus.maintenance,
+  'ok': VfStatus.ok,
+  'soft_update': VfStatus.softUpdate,
+  'force_update': VfStatus.forceUpdate,
+  'maintenance': VfStatus.maintenance,
 };
 
 const _source = {
-  'network': VgSource.network,
-  'cache': VgSource.cache,
-  'stale_cache': VgSource.staleCache,
-  'fallback': VgSource.fallback,
+  'network': VfSource.network,
+  'cache': VfSource.cache,
+  'stale_cache': VfSource.staleCache,
+  'fallback': VfSource.fallback,
 };
 
 /// Loads every scenario file; an empty directory is an error.
@@ -37,7 +37,7 @@ List<Map<String, Object?>> loadScenarios(Directory dir) {
 
 Future<void> runScenario(Map<String, Object?> scenario, Directory fixtures) async {
   final raw = scenario['request_key']! as Map<String, Object?>;
-  final key = VgRequestKey(
+  final key = VfRequestKey(
     appKey: raw['app_key']! as String,
     platform: raw['platform']! as String,
     version: raw['version']! as String,
@@ -47,22 +47,22 @@ Future<void> runScenario(Map<String, Object?> scenario, Directory fixtures) asyn
   final transport = ScriptedTransport();
   final storage = MemoryStorage();
   final errors = <Object>[];
-  final machine = VgStateMachine(
+  final machine = VfStateMachine(
     appKey: key.appKey,
     clock: clock,
     storage: storage,
-    client: VgDecisionClient(
+    client: VfDecisionClient(
       transport: transport,
       clock: clock,
       baseUrl: 'https://check.example.test',
       timeout: const Duration(seconds: 5),
     ),
-    reporter: VgReporter(VgLogLevel.none, (e, s) => errors.add(e)),
+    reporter: VfReporter(VfLogLevel.none, (e, s) => errors.add(e)),
     requestKey: key,
     osVersion: scenario['os_version']! as String,
   );
-  expect(machine.decision.value.status, VgStatus.ok);
-  expect(machine.decision.value.source, VgSource.fallback);
+  expect(machine.decision.value.status, VfStatus.ok);
+  expect(machine.decision.value.source, VfSource.fallback);
 
   var current = key;
   for (final step in (scenario['steps']! as List<Object?>).cast<Map<String, Object?>>()) {
@@ -79,21 +79,21 @@ Future<void> runScenario(Map<String, Object?> scenario, Directory fixtures) asyn
       switch (o['type']) {
         case 'response':
           final bytes = File('${fixtures.path}/${o['fixture']}').readAsBytesSync();
-          transport.script.add(VgTransportResponse(o['status']! as int, Uint8List.fromList(bytes)));
+          transport.script.add(VfTransportResponse(o['status']! as int, Uint8List.fromList(bytes)));
           servedBodies.add(_tryJson(bytes));
         case 'http':
-          transport.script.add(VgTransportResponse(o['status']! as int, Uint8List(0)));
+          transport.script.add(VfTransportResponse(o['status']! as int, Uint8List(0)));
         case 'timeout':
-          transport.script.add(const VgTransportTimeout());
+          transport.script.add(const VfTransportTimeout());
         case 'network_error':
-          transport.script.add(const VgTransportNetworkError());
+          transport.script.add(const VfTransportNetworkError());
         default:
           throw StateError('Unknown network outcome type: ${o['type']}');
       }
     }
     final scripted = transport.script.length;
 
-    final VgDecision decision;
+    final VfDecision decision;
     switch (type) {
       case 'check':
         decision = await machine.check(force: event['force'] == true);
@@ -139,8 +139,8 @@ Future<void> runScenario(Map<String, Object?> scenario, Directory fixtures) asyn
     }
 
     if (type != 'dismiss_soft' &&
-        decision.source == VgSource.network &&
-        decision.status != VgStatus.ok) {
+        decision.source == VfSource.network &&
+        decision.status != VfStatus.ok) {
       final body = servedBodies.last!;
       final texts = decision.update != null
           ? (body['update']! as Map<String, Object?>)

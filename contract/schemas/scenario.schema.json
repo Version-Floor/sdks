@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://versiongate.invalid/sdks/contract/scenario.schema.json",
-  "title": "VersionGate SDK scenario",
+  "$id": "https://versionfloor.invalid/sdks/contract/scenario.schema.json",
+  "title": "VersionFloor SDK scenario",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "group", "description", "request_key", "os_version", "steps"],
@@ -31,7 +31,7 @@
       "additionalProperties": false,
       "required": ["app_key", "platform", "version"],
       "properties": {
-        "app_key": { "type": "string", "pattern": "^vg_pub_[0-9A-Za-z]{24}$" },
+        "app_key": { "type": "string", "pattern": "^vf_pub_[0-9A-Za-z]{24}$" },
         "platform": { "enum": ["ios", "android"] },
         "version": { "type": "string", "minLength": 1, "maxLength": 64 },
         "build": { "type": "string", "minLength": 1, "maxLength": 32 }

@@ -49,7 +49,7 @@ Cell values: `todo`, `done` or `n/a` with a reason. An SDK is at parity when eve
 | holdUntilFirstDecision in the gate component with its 2 second cap | done | todo | todo | todo |
 | reset() clears the record including dismissals | done | todo | todo | todo |
 | HTTP cache bypass | done | todo | todo | todo |
-| X-VersionGate-SDK header | done | todo | todo | todo |
+| X-VersionFloor-SDK header | done | todo | todo | todo |
 | os_version request parameter (sent on every check, platform OS version string, not in the cache request key, no override option) | done | todo | todo | todo |
 | Main-thread delivery | done | todo | todo | todo |
 | Never throws | done | todo | todo | todo |
@@ -99,4 +99,4 @@ Cell values: `todo`, `done` or `n/a` with a reason. An SDK is at parity when eve
 - Runtime dependencies use caret ranges, as a library must: `shared_preferences` `^2.5.4` keeps the Flutter 3.38 floor (2.5.6 needs Flutter 3.41).
 - Rows still `todo` for Flutter belong to TASK-061 (size and publishing) or need a measurement (configure under 5 ms).
 - Back handling: the scope sits above the `Navigator`, where `PopScope` has no route to register with, so it consumes Android back through a `WidgetsBindingObserver` and tells the platform it handles back with `NavigationNotification`. `WidgetsApp` runs first, so with a host route stack deeper than one, back still pops a host route under the blocking screen (invisible, the screen stays). Checked on the API 35 emulator: back leaves the force update screen in the foreground.
-- `VersionGate.instance.cacheTtl` and `firstResolved` are extra getters the scope needs (TTL of the last response, first check finished); they are not part of the cross-SDK surface.
+- `VersionFloor.instance.cacheTtl` and `firstResolved` are extra getters the scope needs (TTL of the last response, first check finished); they are not part of the cross-SDK surface.

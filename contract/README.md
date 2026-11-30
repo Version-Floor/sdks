@@ -50,6 +50,6 @@ At least one scenario per group of 06 section 6.2: `normal`, `version_boundary`,
 
 ```sh
 pnpm contract:generate   # rewrite openapi.json
-pnpm --filter @versiongate/sdk-contract test
-pnpm --filter @versiongate/contract test   # fixtures against the Zod schemas, openapi drift
+pnpm --filter @versionfloor/sdk-contract test
+pnpm --filter @versionfloor/contract test   # fixtures against the Zod schemas, openapi drift
 ```

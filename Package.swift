@@ -3,6 +3,6 @@
 import PackageDescription
 
 let package = Package(
-    name: "VersionGate",
+    name: "VersionFloor",
     platforms: [.iOS(.v15)]
 )

@@ -1,4 +1,4 @@
-name: versiongate
+name: versionfloor
 description: Force update, soft update and maintenance mode for Flutter apps. Placeholder name until the brand decision.
 version: 0.1.0
 publish_to: none

@@ -3,7 +3,7 @@
   "group": "cache_expiry",
   "description": "A check with force requests inside the TTL.",
   "request_key": {
-    "app_key": "vg_pub_a1B2c3D4e5F6g7H8i9J0k1L2",
+    "app_key": "vf_pub_a1B2c3D4e5F6g7H8i9J0k1L2",
     "platform": "ios",
     "version": "1.0.0",
     "build": "100"

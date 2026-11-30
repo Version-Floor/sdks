@@ -1,5 +1,5 @@
 {
-  "extends": "@versiongate/tooling/tsconfig.base.json",
+  "extends": "@versionfloor/tooling/tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
     "types": ["node"]

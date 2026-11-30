@@ -5,7 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../interfaces.dart';
 
-class SystemClock implements VgClock {
+class SystemClock implements VfClock {
   const SystemClock();
 
   @override
@@ -16,7 +16,7 @@ class SystemClock implements VgClock {
 }
 
 /// Detection through `package_info_plus`, `dart:ui` and `dart:io`; no other plugin.
-class PlatformEnvironment implements VgEnvironment {
+class PlatformEnvironment implements VfEnvironment {
   PlatformEnvironment({String Function()? osVersionReader})
     : _osVersionReader = osVersionReader ?? _readOsVersion;
 

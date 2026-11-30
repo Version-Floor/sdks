@@ -2,16 +2,16 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:versiongate/src/models.dart';
-import 'package:versiongate/src/response.dart';
+import 'package:versionfloor/src/models.dart';
+import 'package:versionfloor/src/response.dart';
 
 import 'support/fakes.dart';
 
 const _wire = {
-  'ok': VgStatus.ok,
-  'soft_update': VgStatus.softUpdate,
-  'force_update': VgStatus.forceUpdate,
-  'maintenance': VgStatus.maintenance,
+  'ok': VfStatus.ok,
+  'soft_update': VfStatus.softUpdate,
+  'force_update': VfStatus.forceUpdate,
+  'maintenance': VfStatus.maintenance,
 };
 
 void main() {
@@ -37,7 +37,7 @@ void main() {
     final file = entry['file']! as String;
     final expected = entry['client_result']! as String;
     test('fixture $file parses as $expected', () {
-      final parsed = VgResponse.tryParseBody(File('${dir.path}/$file').readAsBytesSync());
+      final parsed = VfResponse.tryParseBody(File('${dir.path}/$file').readAsBytesSync());
       if (expected == 'failure') {
         expect(parsed, isNull);
       } else {
@@ -49,7 +49,7 @@ void main() {
   test('javascript, intent and file store URLs are never accepted', () {
     for (final name in ['javascript', 'intent', 'file']) {
       final bytes = File('${dir.path}/hostile_url_$name.json').readAsBytesSync();
-      expect(VgResponse.tryParseBody(bytes), isNull, reason: name);
+      expect(VfResponse.tryParseBody(bytes), isNull, reason: name);
     }
   });
 
@@ -63,16 +63,16 @@ void main() {
       return base.replaceFirst('"pad":""', '"pad":"${'x' * (total - base.length)}"');
     }
 
-    expect(VgResponse.tryParseBody(respond(200, padded(65536)).body), isNotNull);
-    expect(VgResponse.tryParseBody(respond(200, padded(65537)).body), isNull);
+    expect(VfResponse.tryParseBody(respond(200, padded(65536)).body), isNotNull);
+    expect(VfResponse.tryParseBody(respond(200, padded(65537)).body), isNull);
   });
 
   test('cache numbers must be non-negative integers', () {
     String body(Object ttl, Object stale) =>
         '{"status":"ok","cache":{"ttl_seconds":$ttl,"stale_if_error_seconds":$stale}}';
     for (final bad in [('-1', '0'), ('1.5', '0'), ('"1"', '0'), ('1', 'null')]) {
-      expect(VgResponse.tryParseBody(respond(200, body(bad.$1, bad.$2)).body), isNull);
+      expect(VfResponse.tryParseBody(respond(200, body(bad.$1, bad.$2)).body), isNull);
     }
-    expect(VgResponse.tryParseBody(respond(200, body('60.0', '0')).body)?.ttlSeconds, 60);
+    expect(VfResponse.tryParseBody(respond(200, body('60.0', '0')).body)?.ttlSeconds, 60);
   });
 }

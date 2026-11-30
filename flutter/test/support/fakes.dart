@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:versiongate/src/interfaces.dart';
+import 'package:versionfloor/src/interfaces.dart';
 
 /// Directory of the shared contract kit, relative to the package root.
 final Directory contractDir = Directory('../contract');
 
-class VirtualClock implements VgClock {
+class VirtualClock implements VfClock {
   int now = 0;
   final List<Duration> delays = [];
 
@@ -18,7 +18,7 @@ class VirtualClock implements VgClock {
   Future<void> delay(Duration duration) async => delays.add(duration);
 }
 
-class MemoryStorage implements VgStorage {
+class MemoryStorage implements VfStorage {
   final Map<String, String> data = {};
   final List<String> calls = [];
   bool failReads = false;
@@ -47,13 +47,13 @@ class MemoryStorage implements VgStorage {
 }
 
 /// Serves scripted results in order; an unscripted call fails the test.
-class ScriptedTransport implements VgTransport {
-  final List<VgTransportResult> script = [];
-  final List<VgRequest> requests = [];
+class ScriptedTransport implements VfTransport {
+  final List<VfTransportResult> script = [];
+  final List<VfRequest> requests = [];
   Completer<void>? gate;
 
   @override
-  Future<VgTransportResult> get(VgRequest request) async {
+  Future<VfTransportResult> get(VfRequest request) async {
     requests.add(request);
     await gate?.future;
     if (script.isEmpty) throw StateError('Transport call without a scripted outcome');
@@ -61,10 +61,10 @@ class ScriptedTransport implements VgTransport {
   }
 }
 
-VgTransportResponse respond(int status, [String body = '']) =>
-    VgTransportResponse(status, Uint8List.fromList(body.codeUnits));
+VfTransportResponse respond(int status, [String body = '']) =>
+    VfTransportResponse(status, Uint8List.fromList(body.codeUnits));
 
-class FixedEnvironment implements VgEnvironment {
+class FixedEnvironment implements VfEnvironment {
   FixedEnvironment({
     this.platform = 'ios',
     this.locale = 'tr-TR',
@@ -90,7 +90,7 @@ class FixedEnvironment implements VgEnvironment {
   }
 }
 
-class RecordingOpener implements VgUrlOpener {
+class RecordingOpener implements VfUrlOpener {
   final List<Uri> opened = [];
 
   @override

@@ -5,7 +5,7 @@ This text is guidance on the behavior of the SDKs, not legal advice. The declara
 ## What a check sends
 
 - The request parameters of the decision API: platform, version, build, locale and `os_version`.
-- The header `X-VersionGate-SDK: <sdk>/<version>`.
+- The header `X-VersionFloor-SDK: <sdk>/<version>`.
 - What any HTTP request reveals: the IP address and the default `User-Agent` of the platform HTTP stack. The SDK neither sets nor changes the `User-Agent`.
 
 ## What the server keeps

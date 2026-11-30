@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../models.dart';
-import '../version_gate.dart';
+import '../version_floor.dart';
 import 'default_screens.dart';
-import 'vg_actions.dart';
-import 'vg_theme.dart';
+import 'vf_actions.dart';
+import 'vf_theme.dart';
 
 const Duration _holdCap = Duration(seconds: 2);
 
@@ -14,8 +14,8 @@ const Duration _holdCap = Duration(seconds: 2);
 ///
 /// Use it in `MaterialApp.builder` or `CupertinoApp.builder`. It sits above the
 /// `Navigator`, so the screens are drawn in its own `Stack`, not with `showDialog`.
-class VersionGateScope extends StatefulWidget {
-  const VersionGateScope({
+class VersionFloorScope extends StatefulWidget {
+  const VersionFloorScope({
     super.key,
     required this.child,
     this.theme,
@@ -25,18 +25,18 @@ class VersionGateScope extends StatefulWidget {
   });
 
   final Widget? child;
-  final VgTheme? theme;
-  final VgScreenBuilder? forceUpdateBuilder;
-  final VgScreenBuilder? softUpdateBuilder;
-  final VgScreenBuilder? maintenanceBuilder;
+  final VfTheme? theme;
+  final VfScreenBuilder? forceUpdateBuilder;
+  final VfScreenBuilder? softUpdateBuilder;
+  final VfScreenBuilder? maintenanceBuilder;
 
   @override
-  State<VersionGateScope> createState() => _VersionGateScopeState();
+  State<VersionFloorScope> createState() => _VersionFloorScopeState();
 }
 
-class _VersionGateScopeState extends State<VersionGateScope> with WidgetsBindingObserver {
-  final VersionGate _gate = VersionGate.instance;
-  late final VgActions _actions = VgActions.fromInstance();
+class _VersionFloorScopeState extends State<VersionFloorScope> with WidgetsBindingObserver {
+  final VersionFloor _gate = VersionFloor.instance;
+  late final VfActions _actions = VfActions.fromInstance();
   late final AppLifecycleListener _lifecycle;
   Timer? _holdTimer;
   Timer? _pollTimer;
@@ -84,14 +84,14 @@ class _VersionGateScopeState extends State<VersionGateScope> with WidgetsBinding
     super.dispose();
   }
 
-  VgDecision get _decision => _gate.decision.value;
+  VfDecision get _decision => _gate.decision.value;
 
   bool get _blocking =>
-      _decision.status == VgStatus.forceUpdate && _decision.update != null ||
-      _decision.status == VgStatus.maintenance && _decision.maintenance != null;
+      _decision.status == VfStatus.forceUpdate && _decision.update != null ||
+      _decision.status == VfStatus.maintenance && _decision.maintenance != null;
 
   bool get _softVisible =>
-      _decision.status == VgStatus.softUpdate && _decision.shouldPrompt && _decision.update != null;
+      _decision.status == VfStatus.softUpdate && _decision.shouldPrompt && _decision.update != null;
 
   void _onFirstResolved() {
     if (_gate.firstResolved.value) _release();
@@ -106,7 +106,7 @@ class _VersionGateScopeState extends State<VersionGateScope> with WidgetsBinding
 
   void _onDecision() {
     if (!mounted) return;
-    if (_holding && _decision.status != VgStatus.ok) _release();
+    if (_holding && _decision.status != VfStatus.ok) _release();
     _syncPolling();
     setState(() {});
     _syncBackHandling();
@@ -114,7 +114,7 @@ class _VersionGateScopeState extends State<VersionGateScope> with WidgetsBinding
 
   /// Polls every `ttl_seconds` while the maintenance screen is visible.
   void _syncPolling() {
-    final wanted = _decision.status == VgStatus.maintenance && _decision.maintenance != null
+    final wanted = _decision.status == VfStatus.maintenance && _decision.maintenance != null
         ? _gate.cacheTtl
         : null;
     if (wanted == _pollEvery && (wanted == null) == (_pollTimer == null)) return;
@@ -218,24 +218,24 @@ class _VersionGateScopeState extends State<VersionGateScope> with WidgetsBinding
   Widget? _screen(BuildContext context) {
     final decision = _decision;
     final widget = this.widget;
-    final theme = VgResolvedTheme.of(context, widget.theme);
-    if (_blocking && decision.status == VgStatus.forceUpdate) {
+    final theme = VfResolvedTheme.of(context, widget.theme);
+    if (_blocking && decision.status == VfStatus.forceUpdate) {
       final custom = widget.forceUpdateBuilder;
       return custom != null
           ? custom(context, decision, _actions)
-          : VgForceUpdateScreen(decision: decision, actions: _actions, theme: theme);
+          : VfForceUpdateScreen(decision: decision, actions: _actions, theme: theme);
     }
     if (_blocking) {
       final custom = widget.maintenanceBuilder;
       return custom != null
           ? custom(context, decision, _actions)
-          : VgMaintenanceScreen(decision: decision, actions: _actions, theme: theme);
+          : VfMaintenanceScreen(decision: decision, actions: _actions, theme: theme);
     }
     if (_softVisible) {
       final custom = widget.softUpdateBuilder;
       return custom != null
           ? custom(context, decision, _actions)
-          : VgSoftUpdateDialog(decision: decision, actions: _actions, theme: theme);
+          : VfSoftUpdateDialog(decision: decision, actions: _actions, theme: theme);
     }
     return null;
   }
@@ -243,7 +243,7 @@ class _VersionGateScopeState extends State<VersionGateScope> with WidgetsBinding
   @override
   Widget build(BuildContext context) {
     if (_holding) {
-      return ColoredBox(color: VgResolvedTheme.hostBackground(context));
+      return ColoredBox(color: VfResolvedTheme.hostBackground(context));
     }
     final screen = _screen(context);
     final inert = screen != null;
@@ -252,15 +252,15 @@ class _VersionGateScopeState extends State<VersionGateScope> with WidgetsBinding
       fit: StackFit.expand,
       children: [
         ExcludeSemantics(
-          key: const ValueKey('vg-host-semantics'),
+          key: const ValueKey('vf-host-semantics'),
           excluding: inert,
           child: IgnorePointer(
-            key: const ValueKey('vg-host-pointer'),
+            key: const ValueKey('vf-host-pointer'),
             ignoring: inert,
             child: KeyedSubtree(key: _hostKey, child: widget.child ?? const SizedBox.shrink()),
           ),
         ),
-        if (screen != null) _Overlay(key: const ValueKey('vg-overlay'), child: screen),
+        if (screen != null) _Overlay(key: const ValueKey('vf-overlay'), child: screen),
       ],
     );
     content = NotificationListener<NavigationNotification>(
@@ -292,7 +292,7 @@ class _Overlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget body = Material(type: MaterialType.transparency, child: child);
-    if (!VgResolvedTheme.hostIsMaterial(context)) {
+    if (!VfResolvedTheme.hostIsMaterial(context)) {
       body = Localizations.override(
         context: context,
         delegates: const [

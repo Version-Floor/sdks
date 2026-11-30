@@ -1,28 +1,28 @@
 import 'version.dart';
 
-enum VgStatus { ok, softUpdate, forceUpdate, maintenance }
+enum VfStatus { ok, softUpdate, forceUpdate, maintenance }
 
-enum VgSource { network, cache, staleCache, fallback }
+enum VfSource { network, cache, staleCache, fallback }
 
-enum VgLogLevel { none, error, warning, info, debug }
+enum VfLogLevel { none, error, warning, info, debug }
 
-typedef VgErrorHandler = void Function(Object error, StackTrace stackTrace);
+typedef VfErrorHandler = void Function(Object error, StackTrace stackTrace);
 
 /// Error passed to `onError` when a check fails for a reason that is not an exception.
-class VgException implements Exception {
-  const VgException(this.message, [this.cause]);
+class VfException implements Exception {
+  const VfException(this.message, [this.cause]);
 
   final String message;
   final Object? cause;
 
   @override
-  String toString() => 'VgException: $message';
+  String toString() => 'VfException: $message';
 }
 
 /// The ten options of 06 section 3.
-class VgOptions {
-  const VgOptions({
-    this.baseUrl = vgDefaultBaseUrl,
+class VfOptions {
+  const VfOptions({
+    this.baseUrl = vfDefaultBaseUrl,
     this.appVersion,
     this.buildNumber,
     this.locale,
@@ -30,7 +30,7 @@ class VgOptions {
     this.autoCheck = true,
     this.enabled = true,
     this.holdUntilFirstDecision = false,
-    this.logLevel = VgLogLevel.warning,
+    this.logLevel = VfLogLevel.warning,
     this.onError,
   });
 
@@ -44,12 +44,12 @@ class VgOptions {
 
   /// Stored here and honored by the gate widget.
   final bool holdUntilFirstDecision;
-  final VgLogLevel logLevel;
-  final VgErrorHandler? onError;
+  final VfLogLevel logLevel;
+  final VfErrorHandler? onError;
 }
 
-class VgUpdate {
-  const VgUpdate({
+class VfUpdate {
+  const VfUpdate({
     required this.storeUrl,
     required this.title,
     required this.message,
@@ -71,37 +71,37 @@ class VgUpdate {
       (storeUrl, title, message, latestVersion, primaryLabel, secondaryLabel, repromptAfterSeconds);
 
   @override
-  bool operator ==(Object other) => other is VgUpdate && other._fields == _fields;
+  bool operator ==(Object other) => other is VfUpdate && other._fields == _fields;
 
   @override
   int get hashCode => _fields.hashCode;
 }
 
-class VgMaintenanceLink {
-  const VgMaintenanceLink({required this.label, required this.url});
+class VfMaintenanceLink {
+  const VfMaintenanceLink({required this.label, required this.url});
 
   final String label;
   final String url;
 
   @override
   bool operator ==(Object other) =>
-      other is VgMaintenanceLink && other.label == label && other.url == url;
+      other is VfMaintenanceLink && other.label == label && other.url == url;
 
   @override
   int get hashCode => Object.hash(label, url);
 }
 
-class VgMaintenance {
-  const VgMaintenance({required this.title, required this.message, this.endsAt, this.link});
+class VfMaintenance {
+  const VfMaintenance({required this.title, required this.message, this.endsAt, this.link});
 
   final String title;
   final String message;
   final DateTime? endsAt;
-  final VgMaintenanceLink? link;
+  final VfMaintenanceLink? link;
 
   @override
   bool operator ==(Object other) =>
-      other is VgMaintenance &&
+      other is VfMaintenance &&
       other.title == title &&
       other.message == message &&
       other.endsAt == endsAt &&
@@ -111,8 +111,8 @@ class VgMaintenance {
   int get hashCode => Object.hash(title, message, endsAt, link);
 }
 
-class VgDecision {
-  const VgDecision({
+class VfDecision {
+  const VfDecision({
     required this.status,
     required this.source,
     required this.shouldPrompt,
@@ -124,37 +124,37 @@ class VgDecision {
   });
 
   /// Initial value, and the result of every failure path.
-  static const VgDecision fallback = VgDecision(
-    status: VgStatus.ok,
-    source: VgSource.fallback,
+  static const VfDecision fallback = VfDecision(
+    status: VfStatus.ok,
+    source: VfSource.fallback,
     shouldPrompt: false,
   );
 
-  final VgStatus status;
-  final VgSource source;
+  final VfStatus status;
+  final VfSource source;
   final bool shouldPrompt;
-  final VgUpdate? update;
-  final VgMaintenance? maintenance;
+  final VfUpdate? update;
+  final VfMaintenance? maintenance;
   final int? revision;
   final String? ruleId;
   final DateTime? fetchedAt;
 
-  (VgStatus, VgSource, bool, VgUpdate?, VgMaintenance?, int?, String?, DateTime?) get _fields =>
+  (VfStatus, VfSource, bool, VfUpdate?, VfMaintenance?, int?, String?, DateTime?) get _fields =>
       (status, source, shouldPrompt, update, maintenance, revision, ruleId, fetchedAt);
 
   @override
-  bool operator ==(Object other) => other is VgDecision && other._fields == _fields;
+  bool operator ==(Object other) => other is VfDecision && other._fields == _fields;
 
   @override
   int get hashCode => _fields.hashCode;
 
   @override
-  String toString() => 'VgDecision($status, $source, shouldPrompt: $shouldPrompt)';
+  String toString() => 'VfDecision($status, $source, shouldPrompt: $shouldPrompt)';
 }
 
 /// The persisted identity of a request. `os_version` and `locale` are not part of it.
-class VgRequestKey {
-  const VgRequestKey({
+class VfRequestKey {
+  const VfRequestKey({
     required this.appKey,
     required this.platform,
     required this.version,
@@ -166,8 +166,8 @@ class VgRequestKey {
   final String version;
   final String? build;
 
-  VgRequestKey copyWith({required String version, String? build}) =>
-      VgRequestKey(appKey: appKey, platform: platform, version: version, build: build);
+  VfRequestKey copyWith({required String version, String? build}) =>
+      VfRequestKey(appKey: appKey, platform: platform, version: version, build: build);
 
   Map<String, Object?> toJson() => {
     'app_key': appKey,
@@ -176,7 +176,7 @@ class VgRequestKey {
     if (build != null) 'build': build,
   };
 
-  static VgRequestKey? tryFromJson(Object? json) {
+  static VfRequestKey? tryFromJson(Object? json) {
     if (json is! Map<String, Object?>) return null;
     final appKey = json['app_key'];
     final platform = json['platform'];
@@ -184,7 +184,7 @@ class VgRequestKey {
     final build = json['build'];
     if (appKey is! String || platform is! String || version is! String) return null;
     if (build != null && build is! String) return null;
-    return VgRequestKey(
+    return VfRequestKey(
       appKey: appKey,
       platform: platform,
       version: version,
@@ -194,7 +194,7 @@ class VgRequestKey {
 
   @override
   bool operator ==(Object other) =>
-      other is VgRequestKey &&
+      other is VfRequestKey &&
       other.appKey == appKey &&
       other.platform == platform &&
       other.version == version &&

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../models.dart';
-import 'vg_actions.dart';
-import 'vg_theme.dart';
+import 'vf_actions.dart';
+import 'vf_theme.dart';
 
 const double _minTarget = 48;
 const double _maxContentWidth = 480;
@@ -11,7 +11,7 @@ const double _maxContentWidth = 480;
 class _Frame extends StatelessWidget {
   const _Frame({required this.theme, required this.title, required this.children});
 
-  final VgResolvedTheme theme;
+  final VfResolvedTheme theme;
   final String title;
   final List<Widget> children;
 
@@ -61,7 +61,7 @@ class _Message extends StatelessWidget {
   const _Message(this.text, this.theme);
 
   final String text;
-  final VgResolvedTheme theme;
+  final VfResolvedTheme theme;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -71,8 +71,8 @@ class _Message extends StatelessWidget {
 }
 
 /// Filled button, at least 48 logical pixels high, with a semantics label.
-class VgButton extends StatelessWidget {
-  const VgButton({
+class VfButton extends StatelessWidget {
+  const VfButton({
     super.key,
     required this.label,
     required this.onPressed,
@@ -82,7 +82,7 @@ class VgButton extends StatelessWidget {
 
   final String label;
   final VoidCallback onPressed;
-  final VgResolvedTheme theme;
+  final VfResolvedTheme theme;
   final bool primary;
 
   @override
@@ -102,23 +102,23 @@ class VgButton extends StatelessWidget {
 }
 
 /// Default force update screen: not dismissible, one primary button.
-class VgForceUpdateScreen extends StatefulWidget {
-  const VgForceUpdateScreen({
+class VfForceUpdateScreen extends StatefulWidget {
+  const VfForceUpdateScreen({
     super.key,
     required this.decision,
     required this.actions,
     required this.theme,
   });
 
-  final VgDecision decision;
-  final VgActions actions;
-  final VgResolvedTheme theme;
+  final VfDecision decision;
+  final VfActions actions;
+  final VfResolvedTheme theme;
 
   @override
-  State<VgForceUpdateScreen> createState() => _VgForceUpdateScreenState();
+  State<VfForceUpdateScreen> createState() => _VfForceUpdateScreenState();
 }
 
-class _VgForceUpdateScreenState extends State<VgForceUpdateScreen> {
+class _VfForceUpdateScreenState extends State<VfForceUpdateScreen> {
   bool _failed = false;
 
   Future<void> _open() async {
@@ -142,7 +142,7 @@ class _VgForceUpdateScreenState extends State<VgForceUpdateScreen> {
       children: [
         _Message(update.message, theme),
         const SizedBox(height: 32),
-        VgButton(label: update.primaryLabel ?? update.title, onPressed: _open, theme: theme),
+        VfButton(label: update.primaryLabel ?? update.title, onPressed: _open, theme: theme),
         if (_failed) ...[
           const SizedBox(height: 16),
           Semantics(
@@ -160,17 +160,17 @@ class _VgForceUpdateScreenState extends State<VgForceUpdateScreen> {
 }
 
 /// Default maintenance screen: not dismissible, optional end time and link.
-class VgMaintenanceScreen extends StatelessWidget {
-  const VgMaintenanceScreen({
+class VfMaintenanceScreen extends StatelessWidget {
+  const VfMaintenanceScreen({
     super.key,
     required this.decision,
     required this.actions,
     required this.theme,
   });
 
-  final VgDecision decision;
-  final VgActions actions;
-  final VgResolvedTheme theme;
+  final VfDecision decision;
+  final VfActions actions;
+  final VfResolvedTheme theme;
 
   @override
   Widget build(BuildContext context) {
@@ -197,7 +197,7 @@ class VgMaintenanceScreen extends StatelessWidget {
         ],
         if (link != null) ...[
           const SizedBox(height: 32),
-          VgButton(label: link.label, onPressed: actions.openMaintenanceLink, theme: theme),
+          VfButton(label: link.label, onPressed: actions.openMaintenanceLink, theme: theme),
         ],
       ],
     );
@@ -216,17 +216,17 @@ class VgMaintenanceScreen extends StatelessWidget {
 }
 
 /// Default soft update dialog, drawn over a scrim.
-class VgSoftUpdateDialog extends StatelessWidget {
-  const VgSoftUpdateDialog({
+class VfSoftUpdateDialog extends StatelessWidget {
+  const VfSoftUpdateDialog({
     super.key,
     required this.decision,
     required this.actions,
     required this.theme,
   });
 
-  final VgDecision decision;
-  final VgActions actions;
-  final VgResolvedTheme theme;
+  final VfDecision decision;
+  final VfActions actions;
+  final VfResolvedTheme theme;
 
   @override
   Widget build(BuildContext context) {
@@ -268,14 +268,14 @@ class VgSoftUpdateDialog extends StatelessWidget {
                           const SizedBox(height: 12),
                           Text(update.message, style: theme.messageStyle),
                           const SizedBox(height: 24),
-                          VgButton(
+                          VfButton(
                             label: update.primaryLabel ?? update.title,
                             onPressed: actions.openStore,
                             theme: theme,
                           ),
                           if (secondary != null) ...[
                             const SizedBox(height: 8),
-                            VgButton(
+                            VfButton(
                               label: secondary,
                               onPressed: actions.dismissSoftUpdate,
                               theme: theme,

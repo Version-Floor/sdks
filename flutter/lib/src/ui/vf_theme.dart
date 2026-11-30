@@ -2,8 +2,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 /// Look of the default screens. Every field left null follows the host theme.
-class VgTheme {
-  const VgTheme({
+class VfTheme {
+  const VfTheme({
     this.logo,
     this.backgroundColor,
     this.textColor,
@@ -25,9 +25,9 @@ class VgTheme {
   final TextStyle? buttonTextStyle;
 }
 
-/// A [VgTheme] with the host theme filled in.
-class VgResolvedTheme {
-  const VgResolvedTheme({
+/// A [VfTheme] with the host theme filled in.
+class VfResolvedTheme {
+  const VfResolvedTheme({
     required this.logo,
     required this.backgroundColor,
     required this.textColor,
@@ -56,7 +56,7 @@ class VgResolvedTheme {
       ? Theme.of(context).scaffoldBackgroundColor
       : CupertinoTheme.of(context).scaffoldBackgroundColor;
 
-  factory VgResolvedTheme.of(BuildContext context, VgTheme? theme) {
+  factory VfResolvedTheme.of(BuildContext context, VfTheme? theme) {
     final Color background;
     final Color text;
     final Color accent;
@@ -84,7 +84,7 @@ class VgResolvedTheme {
       button = data.textTheme.textStyle.copyWith(fontWeight: FontWeight.w600);
     }
     final resolvedText = theme?.textColor ?? text;
-    return VgResolvedTheme(
+    return VfResolvedTheme(
       logo: theme?.logo,
       backgroundColor: theme?.backgroundColor ?? background,
       textColor: resolvedText,

@@ -25,8 +25,8 @@ Uri? allowedUri(String url) {
 }
 
 /// A validated decision response, in the shape the cache stores.
-class VgResponse {
-  const VgResponse({
+class VfResponse {
+  const VfResponse({
     required this.status,
     required this.ttlSeconds,
     required this.staleIfErrorSeconds,
@@ -37,14 +37,14 @@ class VgResponse {
     this.maintenance,
   });
 
-  final VgStatus status;
+  final VfStatus status;
   final int ttlSeconds;
   final int staleIfErrorSeconds;
   final int? revision;
   final String? ruleId;
   final String promptKey;
-  final VgUpdate? update;
-  final VgMaintenance? maintenance;
+  final VfUpdate? update;
+  final VfMaintenance? maintenance;
 
   Map<String, Object?> toJson() => {
     'status': _wireStatus(status),
@@ -76,7 +76,7 @@ class VgResponse {
   };
 
   /// Validates a decoded document; null means the response is invalid.
-  static VgResponse? tryFromJson(Object? doc) {
+  static VfResponse? tryFromJson(Object? doc) {
     if (doc is! Map<String, Object?>) return null;
     final status = doc['status'];
     if (status is! String) return null;
@@ -99,14 +99,14 @@ class VgResponse {
         if (title is! String || message is! String || !hasAllowedScheme(storeUrl)) {
           return null;
         }
-        return VgResponse(
-          status: status == 'soft_update' ? VgStatus.softUpdate : VgStatus.forceUpdate,
+        return VfResponse(
+          status: status == 'soft_update' ? VfStatus.softUpdate : VfStatus.forceUpdate,
           ttlSeconds: ttl,
           staleIfErrorSeconds: stale,
           revision: revision,
           ruleId: ruleId,
           promptKey: promptKey,
-          update: VgUpdate(
+          update: VfUpdate(
             storeUrl: storeUrl as String,
             title: title,
             message: message,
@@ -122,14 +122,14 @@ class VgResponse {
         final title = m['title'];
         final message = m['message'];
         if (title is! String || message is! String) return null;
-        return VgResponse(
-          status: VgStatus.maintenance,
+        return VfResponse(
+          status: VfStatus.maintenance,
           ttlSeconds: ttl,
           staleIfErrorSeconds: stale,
           revision: revision,
           ruleId: ruleId,
           promptKey: promptKey,
-          maintenance: VgMaintenance(
+          maintenance: VfMaintenance(
             title: title,
             message: message,
             endsAt: _date(m['ends_at']),
@@ -137,8 +137,8 @@ class VgResponse {
           ),
         );
       default:
-        return VgResponse(
-          status: VgStatus.ok,
+        return VfResponse(
+          status: VfStatus.ok,
           ttlSeconds: ttl,
           staleIfErrorSeconds: stale,
           revision: revision,
@@ -148,8 +148,8 @@ class VgResponse {
   }
 
   /// Body rules of the contract kit: 1 to 65,536 bytes of UTF-8 JSON.
-  static VgResponse? tryParseBody(Uint8List body) {
-    if (body.isEmpty || body.length > vgMaxBodyBytes) return null;
+  static VfResponse? tryParseBody(Uint8List body) {
+    if (body.isEmpty || body.length > vfMaxBodyBytes) return null;
     try {
       return tryFromJson(jsonDecode(utf8.decode(body)));
     } on FormatException {
@@ -158,11 +158,11 @@ class VgResponse {
   }
 }
 
-String _wireStatus(VgStatus status) => switch (status) {
-  VgStatus.ok => 'ok',
-  VgStatus.softUpdate => 'soft_update',
-  VgStatus.forceUpdate => 'force_update',
-  VgStatus.maintenance => 'maintenance',
+String _wireStatus(VfStatus status) => switch (status) {
+  VfStatus.ok => 'ok',
+  VfStatus.softUpdate => 'soft_update',
+  VfStatus.forceUpdate => 'force_update',
+  VfStatus.maintenance => 'maintenance',
 };
 
 String? _string(Object? v) => v is String ? v : null;
@@ -177,10 +177,10 @@ int? _seconds(Object? v) {
 
 DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v) : null;
 
-VgMaintenanceLink? _link(Object? v) {
+VfMaintenanceLink? _link(Object? v) {
   if (v is! Map<String, Object?>) return null;
   final label = v['label'];
   final url = v['url'];
   if (label is! String || !hasAllowedScheme(url)) return null;
-  return VgMaintenanceLink(label: label, url: url! as String);
+  return VfMaintenanceLink(label: label, url: url! as String);
 }

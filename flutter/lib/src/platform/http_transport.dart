@@ -6,34 +6,34 @@ import 'package:http/http.dart' as http;
 import '../interfaces.dart';
 import '../version.dart';
 
-/// `VgTransport` over `package:http`. Reads at most one byte past the size cap.
-class HttpVgTransport implements VgTransport {
-  HttpVgTransport([http.Client? client]) : _client = client ?? http.Client();
+/// `VfTransport` over `package:http`. Reads at most one byte past the size cap.
+class HttpVfTransport implements VfTransport {
+  HttpVfTransport([http.Client? client]) : _client = client ?? http.Client();
 
   final http.Client _client;
 
   @override
-  Future<VgTransportResult> get(VgRequest request) async {
+  Future<VfTransportResult> get(VfRequest request) async {
     final abort = Completer<void>();
     try {
       return await _fetch(request, abort.future).timeout(request.timeout);
     } on TimeoutException {
       if (!abort.isCompleted) abort.complete();
-      return const VgTransportTimeout();
+      return const VfTransportTimeout();
     } catch (e) {
-      return VgTransportNetworkError(e);
+      return VfTransportNetworkError(e);
     }
   }
 
-  Future<VgTransportResult> _fetch(VgRequest request, Future<void> abort) async {
+  Future<VfTransportResult> _fetch(VfRequest request, Future<void> abort) async {
     final req = http.AbortableRequest('GET', request.uri, abortTrigger: abort)
       ..headers.addAll(request.headers);
     final response = await _client.send(req);
     final bytes = BytesBuilder(copy: false);
     await for (final chunk in response.stream) {
       bytes.add(chunk);
-      if (bytes.length > vgMaxBodyBytes) break;
+      if (bytes.length > vfMaxBodyBytes) break;
     }
-    return VgTransportResponse(response.statusCode, bytes.takeBytes());
+    return VfTransportResponse(response.statusCode, bytes.takeBytes());
   }
 }

@@ -3,7 +3,7 @@
   "group": "platform_fields",
   "description": "A 15 digit timestamp build and a 32 char os_version are sent unchanged as strings.",
   "request_key": {
-    "app_key": "vg_pub_a1B2c3D4e5F6g7H8i9J0k1L2",
+    "app_key": "vf_pub_a1B2c3D4e5F6g7H8i9J0k1L2",
     "platform": "android",
     "version": "3.2.1",
     "build": "202611291200123"

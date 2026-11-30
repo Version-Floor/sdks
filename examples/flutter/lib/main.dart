@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'app.dart';
 
-const _baseUrl = String.fromEnvironment('VG_BASE_URL');
-const _appKey = String.fromEnvironment('VG_APP_KEY');
-const _appVersion = String.fromEnvironment('VG_APP_VERSION');
+const _baseUrl = String.fromEnvironment('VF_BASE_URL');
+const _appKey = String.fromEnvironment('VF_APP_KEY');
+const _appVersion = String.fromEnvironment('VF_APP_VERSION');
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();

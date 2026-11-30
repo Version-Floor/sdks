@@ -2,7 +2,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../interfaces.dart';
 
-class SharedPreferencesStorage implements VgStorage {
+class SharedPreferencesStorage implements VfStorage {
   SharedPreferencesAsync? _prefs;
 
   SharedPreferencesAsync get _p => _prefs ??= SharedPreferencesAsync();

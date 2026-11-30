@@ -2,16 +2,16 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:versiongate/src/cache_record.dart';
-import 'package:versiongate/src/decision_client.dart';
-import 'package:versiongate/src/interfaces.dart';
-import 'package:versiongate/src/models.dart';
-import 'package:versiongate/src/state_machine.dart';
+import 'package:versionfloor/src/cache_record.dart';
+import 'package:versionfloor/src/decision_client.dart';
+import 'package:versionfloor/src/interfaces.dart';
+import 'package:versionfloor/src/models.dart';
+import 'package:versionfloor/src/state_machine.dart';
 
 import 'support/fakes.dart';
 
-const _key = VgRequestKey(
-  appKey: 'vg_pub_a1B2c3D4e5F6g7H8i9J0k1L2',
+const _key = VfRequestKey(
+  appKey: 'vf_pub_a1B2c3D4e5F6g7H8i9J0k1L2',
   platform: 'android',
   version: '1.0.0',
   build: '10',
@@ -22,17 +22,17 @@ String fixture(String name) =>
 
 class Rig {
   Rig({String? osVersion = '14'}) {
-    machine = VgStateMachine(
+    machine = VfStateMachine(
       appKey: _key.appKey,
       clock: clock,
       storage: storage,
-      client: VgDecisionClient(
+      client: VfDecisionClient(
         transport: transport,
         clock: clock,
         baseUrl: 'https://check.example.test',
         timeout: const Duration(seconds: 5),
       ),
-      reporter: VgReporter(VgLogLevel.none, (e, s) => errors.add(e)),
+      reporter: VfReporter(VfLogLevel.none, (e, s) => errors.add(e)),
       requestKey: _key,
       osVersion: osVersion,
     );
@@ -42,7 +42,7 @@ class Rig {
   final storage = MemoryStorage();
   final transport = ScriptedTransport();
   final errors = <Object>[];
-  late final VgStateMachine machine;
+  late final VfStateMachine machine;
 
   String get blob => storage.data[storageKeyFor(_key.appKey)]!;
 }
@@ -55,7 +55,7 @@ void main() {
     rig.machine.requestKey = _key.copyWith(version: '1.0.1', build: '11');
     rig.transport.script.add(respond(200, fixture('ok.json')));
     final d = await rig.machine.check();
-    expect((d.status, d.source), (VgStatus.ok, VgSource.network));
+    expect((d.status, d.source), (VfStatus.ok, VfSource.network));
     expect(rig.transport.requests.length, 2);
   });
 
@@ -65,9 +65,9 @@ void main() {
     await rig.machine.check();
     rig.machine.osVersion = '15';
     final d = await rig.machine.check();
-    expect(d.source, VgSource.cache);
+    expect(d.source, VfSource.cache);
     expect(rig.transport.requests.length, 1);
-    expect(VgCacheRecord.tryDecode(rig.blob)!.key, _key);
+    expect(VfCacheRecord.tryDecode(rig.blob)!.key, _key);
   });
 
   test('os_version is sent on every request and is not stored', () async {
@@ -86,7 +86,7 @@ void main() {
     rig.clock.now = 5000;
     rig.transport.script.add(respond(200, fixture('soft_update.json')));
     final d = await rig.machine.check();
-    expect(d.source, VgSource.network);
+    expect(d.source, VfSource.network);
   });
 
   test('a corrupt blob counts as no record and is replaced', () async {
@@ -94,14 +94,14 @@ void main() {
     rig.storage.data[storageKeyFor(_key.appKey)] = '{not json';
     rig.transport.script.add(respond(200, fixture('soft_update.json')));
     final d = await rig.machine.check();
-    expect(d.source, VgSource.network);
-    expect(VgCacheRecord.tryDecode(rig.blob), isNotNull);
+    expect(d.source, VfSource.network);
+    expect(VfCacheRecord.tryDecode(rig.blob), isNotNull);
     expect(rig.errors, isEmpty);
   });
 
   test('a blob with a wrong shape counts as no record', () {
     for (final blob in ['[]', '{"v":2}', '{"v":1,"key":{},"fetched_at":1,"dismissals":{}}']) {
-      expect(VgCacheRecord.tryDecode(blob), isNull, reason: blob);
+      expect(VfCacheRecord.tryDecode(blob), isNull, reason: blob);
     }
   });
 
@@ -116,8 +116,8 @@ void main() {
     rig.clock.now += (300 + 86400) * 1000;
     rig.transport.script.addAll([respond(500), respond(500)]);
     final failed = await rig.machine.check();
-    expect(failed.source, VgSource.fallback);
-    final record = VgCacheRecord.tryDecode(rig.blob)!;
+    expect(failed.source, VfSource.fallback);
+    final record = VfCacheRecord.tryDecode(rig.blob)!;
     expect(record.response, isNull);
     expect(record.dismissals, isNotEmpty);
   });
@@ -140,10 +140,10 @@ void main() {
     rig.clock.now += 1000;
     rig.transport.script.add(respond(404));
     final failed = await rig.machine.check(force: true);
-    expect(failed, VgDecision.fallback);
+    expect(failed, VfDecision.fallback);
     expect(rig.blob, before);
     final next = await rig.machine.check();
-    expect((next.status, next.source), (VgStatus.softUpdate, VgSource.cache));
+    expect((next.status, next.source), (VfStatus.softUpdate, VfSource.cache));
   });
 
   test('dismissSoft changes nothing on a non-soft decision', () async {
@@ -152,7 +152,7 @@ void main() {
     await rig.machine.check();
     final before = rig.blob;
     final d = await rig.machine.dismissSoft();
-    expect(d.status, VgStatus.forceUpdate);
+    expect(d.status, VfStatus.forceUpdate);
     expect(rig.blob, before);
   });
 
@@ -175,11 +175,11 @@ void main() {
     await rig.machine.dismissSoft();
     await rig.machine.reset();
     expect(rig.storage.data, isEmpty);
-    expect(rig.machine.decision.value, VgDecision.fallback);
+    expect(rig.machine.decision.value, VfDecision.fallback);
     expect(rig.transport.requests.length, 1);
     rig.transport.script.add(respond(200, fixture('soft_update.json')));
     final d = await rig.machine.check();
-    expect((d.source, d.shouldPrompt), (VgSource.network, true));
+    expect((d.source, d.shouldPrompt), (VfSource.network, true));
   });
 
   test('a reset during a check discards that check result', () async {
@@ -191,7 +191,7 @@ void main() {
     await rig.machine.reset();
     rig.transport.gate!.complete();
     final d = await pending;
-    expect(d, VgDecision.fallback);
+    expect(d, VfDecision.fallback);
     expect(rig.storage.data, isEmpty);
   });
 
@@ -201,7 +201,7 @@ void main() {
     rig.storage.failWrites = true;
     rig.transport.script.add(respond(200, fixture('force_update.json')));
     final d = await rig.machine.check();
-    expect(d.status, VgStatus.forceUpdate);
+    expect(d.status, VfStatus.forceUpdate);
     expect(rig.errors, isNotEmpty);
     await rig.machine.dismissSoft();
     await rig.machine.reset();
@@ -209,29 +209,29 @@ void main() {
 
   test('transport failures never throw and reach onError', () async {
     final rig = Rig()..clock.now = 1000;
-    rig.transport.script.addAll([const VgTransportTimeout(), const VgTransportNetworkError()]);
+    rig.transport.script.addAll([const VfTransportTimeout(), const VfTransportNetworkError()]);
     final d = await rig.machine.check();
-    expect(d, VgDecision.fallback);
+    expect(d, VfDecision.fallback);
     expect(rig.errors.single.toString(), contains('Network error'));
   });
 
   test('disabled does no IO', () async {
     final rig = Rig();
-    final machine = VgStateMachine(
+    final machine = VfStateMachine(
       appKey: _key.appKey,
       clock: rig.clock,
       storage: rig.storage,
-      client: VgDecisionClient(
+      client: VfDecisionClient(
         transport: rig.transport,
         clock: rig.clock,
         baseUrl: 'https://check.example.test',
         timeout: const Duration(seconds: 5),
       ),
-      reporter: VgReporter(VgLogLevel.none, null),
+      reporter: VfReporter(VfLogLevel.none, null),
       enabled: false,
       requestKey: _key,
     );
-    expect(await machine.check(), VgDecision.fallback);
+    expect(await machine.check(), VfDecision.fallback);
     expect(rig.storage.calls, isEmpty);
     expect(rig.transport.requests, isEmpty);
   });

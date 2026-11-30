@@ -6,8 +6,8 @@ import 'interfaces.dart';
 import 'models.dart';
 
 /// The client state machine of 06 section 4, behind injectable clock, transport and storage.
-class VgStateMachine {
-  VgStateMachine({
+class VfStateMachine {
+  VfStateMachine({
     required this.appKey,
     required this.clock,
     required this.storage,
@@ -20,33 +20,33 @@ class VgStateMachine {
   });
 
   final String appKey;
-  final VgClock clock;
-  final VgStorage storage;
-  final VgDecisionClient client;
-  final VgReporter reporter;
+  final VfClock clock;
+  final VfStorage storage;
+  final VfDecisionClient client;
+  final VfReporter reporter;
   final bool enabled;
 
   /// Null means no IO: unsupported platform or detection failed.
-  VgRequestKey? requestKey;
+  VfRequestKey? requestKey;
   String? locale;
   String? osVersion;
 
-  final ValueNotifier<VgDecision> decision = ValueNotifier(VgDecision.fallback);
+  final ValueNotifier<VfDecision> decision = ValueNotifier(VfDecision.fallback);
 
   /// `cache.ttl_seconds` of the last response behind [decision]; null before one exists.
   int? ttlSeconds;
 
-  Future<VgDecision>? _inFlight;
+  Future<VfDecision>? _inFlight;
   Future<void> _tail = Future.value();
   int _generation = 0;
 
   String get _storageKey => storageKeyFor(appKey);
 
   /// Concurrent calls share one request. Never throws.
-  Future<VgDecision> check({bool force = false}) {
+  Future<VfDecision> check({bool force = false}) {
     final running = _inFlight;
     if (running != null) return running;
-    late final Future<VgDecision> run;
+    late final Future<VfDecision> run;
     run = _run(force).whenComplete(() {
       if (identical(_inFlight, run)) _inFlight = null;
     });
@@ -55,15 +55,15 @@ class VgStateMachine {
   }
 
   /// Records a dismissal for the current soft update; changes nothing otherwise.
-  Future<VgDecision> dismissSoft() async {
+  Future<VfDecision> dismissSoft() async {
     try {
       return await _locked(() async {
         final current = decision.value;
         final key = requestKey;
-        if (current.status != VgStatus.softUpdate || key == null) return current;
+        if (current.status != VfStatus.softUpdate || key == null) return current;
         final rec = await _load(key);
         final response = rec?.response;
-        if (rec == null || response == null || response.status != VgStatus.softUpdate) {
+        if (rec == null || response == null || response.status != VfStatus.softUpdate) {
           return current;
         }
         final now = clock.nowMs();
@@ -81,7 +81,7 @@ class VgStateMachine {
   Future<void> reset() async {
     _generation++;
     _inFlight = null;
-    decision.value = VgDecision.fallback;
+    decision.value = VfDecision.fallback;
     try {
       await _locked(() => storage.remove(_storageKey));
     } catch (e, s) {
@@ -89,11 +89,11 @@ class VgStateMachine {
     }
   }
 
-  Future<VgDecision> _run(bool force) async {
+  Future<VfDecision> _run(bool force) async {
     final gen = _generation;
     try {
       final key = requestKey;
-      if (!enabled || key == null) return _emit(VgDecision.fallback, gen);
+      if (!enabled || key == null) return _emit(VfDecision.fallback, gen);
 
       final rec = await _locked(() => _load(key, clearMismatch: true));
       final now = clock.nowMs();
@@ -103,7 +103,7 @@ class VgStateMachine {
           !force &&
           now >= rec.fetchedAt &&
           now - rec.fetchedAt < response.ttlSeconds * 1000) {
-        return _emit(_decide(rec, VgSource.cache, now), gen);
+        return _emit(_decide(rec, VfSource.cache, now), gen);
       }
 
       final outcome = await client.fetch(key, locale: locale, osVersion: osVersion);
@@ -112,18 +112,18 @@ class VgStateMachine {
         return await _locked(() async {
           if (gen != _generation) return decision.value;
           final latest = await _load(key);
-          final next = VgCacheRecord(
+          final next = VfCacheRecord(
             key: key,
             response: fresh,
             fetchedAt: now,
             dismissals: latest?.dismissals,
           );
           await _save(next);
-          return _emit(_decide(next, VgSource.network, now), gen);
+          return _emit(_decide(next, VfSource.network, now), gen);
         });
       }
 
-      reporter.report(outcome.error ?? const VgException('Check failed'));
+      reporter.report(outcome.error ?? const VfException('Check failed'));
       return await _locked(() async {
         if (gen != _generation) return decision.value;
         final latest = await _load(key);
@@ -132,37 +132,37 @@ class VgStateMachine {
         if (latest != null &&
             cached != null &&
             !rolledBack &&
-            (cached.status == VgStatus.forceUpdate || cached.status == VgStatus.maintenance) &&
+            (cached.status == VfStatus.forceUpdate || cached.status == VfStatus.maintenance) &&
             now - latest.fetchedAt < (cached.ttlSeconds + cached.staleIfErrorSeconds) * 1000) {
-          return _emit(_decide(latest, VgSource.staleCache, now), gen);
+          return _emit(_decide(latest, VfSource.staleCache, now), gen);
         }
         final blocking =
-            cached?.status == VgStatus.forceUpdate || cached?.status == VgStatus.maintenance;
+            cached?.status == VfStatus.forceUpdate || cached?.status == VfStatus.maintenance;
         if (blocking) await _clearResponse(latest);
-        return _emit(VgDecision.fallback, gen);
+        return _emit(VfDecision.fallback, gen);
       });
     } catch (e, s) {
       reporter.report(e, s);
-      return gen == _generation ? _emit(VgDecision.fallback, gen) : decision.value;
+      return gen == _generation ? _emit(VfDecision.fallback, gen) : decision.value;
     }
   }
 
-  VgDecision _emit(VgDecision value, int gen) {
+  VfDecision _emit(VfDecision value, int gen) {
     if (gen != _generation) return decision.value;
     decision.value = value;
     return value;
   }
 
-  VgDecision _decide(VgCacheRecord rec, VgSource source, int now) {
+  VfDecision _decide(VfCacheRecord rec, VfSource source, int now) {
     final r = rec.response!;
     ttlSeconds = r.ttlSeconds;
-    var shouldPrompt = r.status != VgStatus.ok;
-    if (r.status == VgStatus.softUpdate) {
+    var shouldPrompt = r.status != VfStatus.ok;
+    if (r.status == VfStatus.softUpdate) {
       final at = rec.dismissals[r.promptKey];
       final repromptMs = (r.update?.repromptAfterSeconds ?? 0) * 1000;
       shouldPrompt = at == null || now - at >= repromptMs;
     }
-    return VgDecision(
+    return VfDecision(
       status: r.status,
       source: source,
       shouldPrompt: shouldPrompt,
@@ -175,9 +175,9 @@ class VgStateMachine {
   }
 
   /// Reads the record for [key]. A record of another key is dropped, and cleared when asked.
-  Future<VgCacheRecord?> _load(VgRequestKey key, {bool clearMismatch = false}) async {
+  Future<VfCacheRecord?> _load(VfRequestKey key, {bool clearMismatch = false}) async {
     try {
-      final rec = VgCacheRecord.tryDecode(await storage.read(_storageKey));
+      final rec = VfCacheRecord.tryDecode(await storage.read(_storageKey));
       if (rec == null) return null;
       if (rec.key != key) {
         if (clearMismatch) await storage.remove(_storageKey);
@@ -190,7 +190,7 @@ class VgStateMachine {
     }
   }
 
-  Future<void> _save(VgCacheRecord rec) async {
+  Future<void> _save(VfCacheRecord rec) async {
     try {
       await storage.write(_storageKey, rec.encode());
     } catch (e, s) {
@@ -199,7 +199,7 @@ class VgStateMachine {
   }
 
   /// Drops the cached response and keeps the dismissals.
-  Future<void> _clearResponse(VgCacheRecord? rec) async {
+  Future<void> _clearResponse(VfCacheRecord? rec) async {
     try {
       if (rec == null || rec.dismissals.isEmpty) {
         if (rec != null) await storage.remove(_storageKey);
@@ -207,7 +207,7 @@ class VgStateMachine {
       }
       await storage.write(
         _storageKey,
-        VgCacheRecord(
+        VfCacheRecord(
           key: rec.key,
           response: null,
           fetchedAt: 0,

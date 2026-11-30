@@ -23,7 +23,7 @@ void main() {
     final base = {
       'id': 'x',
       'request_key': {
-        'app_key': 'vg_pub_a1B2c3D4e5F6g7H8i9J0k1L2',
+        'app_key': 'vf_pub_a1B2c3D4e5F6g7H8i9J0k1L2',
         'platform': 'ios',
         'version': '1',
       },
@@ -31,7 +31,7 @@ void main() {
     };
 
     test('fails on an empty directory', () {
-      final dir = Directory.systemTemp.createTempSync('vg_empty');
+      final dir = Directory.systemTemp.createTempSync('vf_empty');
       addTearDown(() => dir.deleteSync(recursive: true));
       expect(() => loadScenarios(dir), throwsStateError);
     });

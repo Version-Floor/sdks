@@ -3,7 +3,7 @@
   "group": "cache_expiry",
   "description": "A forced check that fails returns ok but keeps a fresh soft update cache; the next check inside the TTL uses it.",
   "request_key": {
-    "app_key": "vg_pub_a1B2c3D4e5F6g7H8i9J0k1L2",
+    "app_key": "vf_pub_a1B2c3D4e5F6g7H8i9J0k1L2",
     "platform": "ios",
     "version": "1.0.0",
     "build": "100"

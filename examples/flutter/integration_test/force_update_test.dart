@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:versiongate_example/app.dart';
+import 'package:versionfloor_example/app.dart';
 
 const _forceUpdate = {
   'status': 'force_update',
@@ -40,7 +40,7 @@ void main() {
 
     runExample(
       baseUrl: 'http://127.0.0.1:${server.port}',
-      appKey: 'vg_pub_integration${DateTime.now().millisecondsSinceEpoch}',
+      appKey: 'vf_pub_integration${DateTime.now().millisecondsSinceEpoch}',
       appVersion: '1.0.0',
     );
     for (var i = 0; i < 100 && find.text('Update required').evaluate().isEmpty; i++) {

@@ -4,7 +4,7 @@
     "schemas": {}
   },
   "info": {
-    "title": "VersionGate Decision API",
+    "title": "VersionFloor Decision API",
     "version": "1.0.0"
   },
   "openapi": "3.1.0",
@@ -18,7 +18,7 @@
             "name": "appKey",
             "required": true,
             "schema": {
-              "pattern": "^vg_pub_[0-9A-Za-z]{24}$",
+              "pattern": "^vf_pub_[0-9A-Za-z]{24}$",
               "type": "string"
             }
           },

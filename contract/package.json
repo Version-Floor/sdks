@@ -1,5 +1,5 @@
 {
-  "name": "@versiongate/sdk-contract",
+  "name": "@versionfloor/sdk-contract",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -12,7 +12,7 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "@versiongate/tooling": "workspace:*",
+    "@versionfloor/tooling": "workspace:*",
     "ajv": "8.20.0",
     "eslint": "catalog:",
     "prettier": "catalog:",

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:versiongate/versiongate.dart';
+import 'package:versionfloor/versionfloor.dart';
 
 import '../support/fakes.dart' show respond;
 import 'support/ui_rig.dart';
@@ -68,14 +68,14 @@ Future<void> mount(WidgetTester tester, Widget app) async {
 }
 
 bool hostInert(WidgetTester tester) {
-  final ignore = tester.widget<IgnorePointer>(find.byKey(const ValueKey('vg-host-pointer')));
-  final exclude = tester.widget<ExcludeSemantics>(find.byKey(const ValueKey('vg-host-semantics')));
+  final ignore = tester.widget<IgnorePointer>(find.byKey(const ValueKey('vf-host-pointer')));
+  final exclude = tester.widget<ExcludeSemantics>(find.byKey(const ValueKey('vf-host-semantics')));
   expect(ignore.ignoring, exclude.excluding);
   return ignore.ignoring;
 }
 
 void main() {
-  tearDown(VersionGate.resetForTesting);
+  tearDown(VersionFloor.resetForTesting);
 
   group('default screens', () {
     testWidgets('force update renders fixture texts and blocks the host', (tester) async {
@@ -139,7 +139,7 @@ void main() {
       rig.script('ok.json');
       await rig.check(tester);
       expect(hostInert(tester), isFalse);
-      expect(find.byKey(const ValueKey('vg-overlay')), findsNothing);
+      expect(find.byKey(const ValueKey('vf-overlay')), findsNothing);
     });
 
     testWidgets('texts are plain text, markup is not interpreted', (tester) async {
@@ -162,8 +162,8 @@ void main() {
     ) async {
       final rig = UiRig();
       final seen = <String>[];
-      VgActions? actions;
-      Widget builder(String tag, BuildContext c, VgDecision d, VgActions a) {
+      VfActions? actions;
+      Widget builder(String tag, BuildContext c, VfDecision d, VfActions a) {
         seen.add('$tag:${d.status.name}');
         actions = a;
         return Text('custom-$tag-${d.update?.title ?? d.maintenance?.title}');
@@ -275,7 +275,7 @@ void main() {
 
       // Restart: new singleton on the same storage and clock.
       await tester.pumpWidget(const SizedBox());
-      VersionGate.resetForTesting();
+      VersionFloor.resetForTesting();
       final restarted = UiRig.reusing(rig);
       await mount(tester, restarted.app());
       restarted.script('soft_update.json');
@@ -300,7 +300,7 @@ void main() {
       await tester.pump();
       expect(find.text('Update available'), findsNothing);
       expect(pops.pops, 0);
-      expect(VersionGate.instance.decision.value.shouldPrompt, isFalse);
+      expect(VersionFloor.instance.decision.value.shouldPrompt, isFalse);
     });
   });
 
@@ -361,16 +361,16 @@ void main() {
         rig.script(entry.value);
         await rig.check(tester);
         await tester.pumpAndSettle();
-        expect(find.byKey(const ValueKey('vg-overlay')), findsOneWidget);
+        expect(find.byKey(const ValueKey('vf-overlay')), findsOneWidget);
 
         expect(await tester.binding.handlePopRoute(), isTrue);
         await tester.pumpAndSettle();
         expect(find.text(detail), findsOneWidget);
-        expect(find.byKey(const ValueKey('vg-overlay')), findsOneWidget);
+        expect(find.byKey(const ValueKey('vf-overlay')), findsOneWidget);
 
         await predictiveBack(tester);
         expect(find.text(detail), findsOneWidget);
-        expect(find.byKey(const ValueKey('vg-overlay')), findsOneWidget);
+        expect(find.byKey(const ValueKey('vf-overlay')), findsOneWidget);
       });
     }
 
@@ -387,7 +387,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Update available'), findsNothing);
       expect(find.text(detail), findsOneWidget);
-      expect(VersionGate.instance.decision.value.shouldPrompt, isFalse);
+      expect(VersionFloor.instance.decision.value.shouldPrompt, isFalse);
 
       await tester.pump();
       await predictiveBack(tester);
@@ -418,7 +418,7 @@ void main() {
       rig.script('ok.json');
       await rig.check(tester);
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('vg-overlay')), findsNothing);
+      expect(find.byKey(const ValueKey('vf-overlay')), findsNothing);
       expect(navigator.canPop(), isFalse);
     });
 
@@ -558,7 +558,7 @@ void main() {
         expect(find.text('inner next'), findsOneWidget);
         if (entry.key == 'soft update') {
           expect(find.text('Update available'), findsNothing);
-          expect(VersionGate.instance.decision.value.shouldPrompt, isFalse);
+          expect(VersionFloor.instance.decision.value.shouldPrompt, isFalse);
         }
       });
     }
@@ -615,7 +615,7 @@ void main() {
           home: const Scaffold(body: Text(hostText)),
           builder: (context, child) => ValueListenableBuilder<bool>(
             valueListenable: enabled,
-            builder: (_, on, _) => on ? VersionGateScope(child: child) : child!,
+            builder: (_, on, _) => on ? VersionFloorScope(child: child) : child!,
           ),
         ),
       );
@@ -649,7 +649,7 @@ void main() {
           MaterialApp.router(
             routerDelegate: delegate,
             routeInformationParser: _Parser(),
-            builder: (context, child) => VersionGateScope(child: child),
+            builder: (context, child) => VersionFloorScope(child: child),
           ),
         );
         await pushDetail(tester, delegate.navigatorKey!.currentState!);
@@ -662,7 +662,7 @@ void main() {
         if (entry.key == 'soft update') {
           expect(find.text('Update available'), findsNothing);
         } else {
-          expect(find.byKey(const ValueKey('vg-overlay')), findsOneWidget);
+          expect(find.byKey(const ValueKey('vf-overlay')), findsOneWidget);
         }
       });
     }
@@ -757,10 +757,10 @@ void main() {
   });
 
   group('holdUntilFirstDecision', () {
-    const hold = VgOptions(
+    const hold = VfOptions(
       baseUrl: 'https://check.example.test',
       autoCheck: false,
-      logLevel: VgLogLevel.none,
+      logLevel: VfLogLevel.none,
       holdUntilFirstDecision: true,
     );
 

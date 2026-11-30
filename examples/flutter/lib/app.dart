@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:versiongate/versiongate.dart';
+import 'package:versionfloor/versionfloor.dart';
 
 /// Configures the SDK and starts the example. An empty [appVersion] reads the app's own.
 void runExample({required String baseUrl, required String appKey, String appVersion = ''}) {
@@ -7,12 +7,12 @@ void runExample({required String baseUrl, required String appKey, String appVers
     runApp(const _MissingConfig());
     return;
   }
-  VersionGate.configure(
+  VersionFloor.configure(
     appKey,
-    options: VgOptions(
+    options: VfOptions(
       baseUrl: baseUrl,
       appVersion: appVersion.isEmpty ? null : appVersion,
-      logLevel: VgLogLevel.debug,
+      logLevel: VfLogLevel.debug,
     ),
   );
   runApp(const ExampleApp());
@@ -24,9 +24,9 @@ class ExampleApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'VersionGate example',
+      title: 'VersionFloor example',
       theme: ThemeData(colorSchemeSeed: Colors.indigo),
-      builder: (context, child) => VersionGateScope(child: child),
+      builder: (context, child) => VersionFloorScope(child: child),
       home: const HomePage(),
     );
   }
@@ -37,11 +37,11 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gate = VersionGate.instance;
+    final gate = VersionFloor.instance;
     return Scaffold(
-      appBar: AppBar(title: const Text('VersionGate example')),
+      appBar: AppBar(title: const Text('VersionFloor example')),
       body: Center(
-        child: ValueListenableBuilder<VgDecision>(
+        child: ValueListenableBuilder<VfDecision>(
           valueListenable: gate.decision,
           builder: (context, decision, _) => Column(
             mainAxisSize: MainAxisSize.min,
@@ -69,7 +69,7 @@ class _MissingConfig extends StatelessWidget {
   Widget build(BuildContext context) {
     return const MaterialApp(
       home: Scaffold(
-        body: Center(child: Text('Pass VG_BASE_URL and VG_APP_KEY with --dart-define.')),
+        body: Center(child: Text('Pass VF_BASE_URL and VF_APP_KEY with --dart-define.')),
       ),
     );
   }

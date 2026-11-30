@@ -7,11 +7,11 @@ const _retryDelay = Duration(milliseconds: 500);
 const _maxOsVersionLength = 32;
 
 /// Outcome of one fetch: a valid response, or the error that ended it.
-class VgFetchOutcome {
-  const VgFetchOutcome.success(VgResponse this.response) : error = null;
-  const VgFetchOutcome.failure(Object this.error) : response = null;
+class VfFetchOutcome {
+  const VfFetchOutcome.success(VfResponse this.response) : error = null;
+  const VfFetchOutcome.failure(Object this.error) : response = null;
 
-  final VgResponse? response;
+  final VfResponse? response;
   final Object? error;
 }
 
@@ -27,20 +27,20 @@ String? normalizeOsVersion(String? raw) {
 }
 
 /// One GET with one retry; no caching and no policy.
-class VgDecisionClient {
-  VgDecisionClient({
+class VfDecisionClient {
+  VfDecisionClient({
     required this.transport,
     required this.clock,
     required this.baseUrl,
     required this.timeout,
   });
 
-  final VgTransport transport;
-  final VgClock clock;
+  final VfTransport transport;
+  final VfClock clock;
   final String baseUrl;
   final Duration timeout;
 
-  Uri buildUri(VgRequestKey key, {String? locale, String? osVersion}) {
+  Uri buildUri(VfRequestKey key, {String? locale, String? osVersion}) {
     final query = <String, String>{
       'platform': key.platform,
       'version': key.version,
@@ -55,43 +55,43 @@ class VgDecisionClient {
     return Uri.parse('$base/v1/apps/${Uri.encodeComponent(key.appKey)}/decision?$qs');
   }
 
-  Future<VgFetchOutcome> fetch(VgRequestKey key, {String? locale, String? osVersion}) async {
-    final VgRequest request;
+  Future<VfFetchOutcome> fetch(VfRequestKey key, {String? locale, String? osVersion}) async {
+    final VfRequest request;
     try {
-      request = VgRequest(
+      request = VfRequest(
         uri: buildUri(key, locale: locale, osVersion: osVersion),
-        headers: const {'X-VersionGate-SDK': 'flutter/$vgSdkVersion'},
+        headers: const {'X-VersionFloor-SDK': 'flutter/$vfSdkVersion'},
         timeout: timeout,
       );
     } catch (e) {
-      return VgFetchOutcome.failure(VgException('Invalid base URL or request', e));
+      return VfFetchOutcome.failure(VfException('Invalid base URL or request', e));
     }
 
-    Object error = const VgException('No attempt was made');
+    Object error = const VfException('No attempt was made');
     for (var attempt = 0; attempt < 2; attempt++) {
       if (attempt == 1) await clock.delay(_retryDelay);
-      VgTransportResult result;
+      VfTransportResult result;
       try {
         result = await transport.get(request);
       } catch (e) {
-        result = VgTransportNetworkError(e);
+        result = VfTransportNetworkError(e);
       }
       switch (result) {
-        case VgTransportResponse(:final status, :final body):
+        case VfTransportResponse(:final status, :final body):
           if (status == 200) {
-            final parsed = VgResponse.tryParseBody(body);
-            if (parsed != null) return VgFetchOutcome.success(parsed);
-            return const VgFetchOutcome.failure(VgException('Invalid decision response'));
+            final parsed = VfResponse.tryParseBody(body);
+            if (parsed != null) return VfFetchOutcome.success(parsed);
+            return const VfFetchOutcome.failure(VfException('Invalid decision response'));
           }
-          error = VgException('HTTP $status');
-          if (status < 500) return VgFetchOutcome.failure(error);
-        case VgTransportTimeout():
-          error = const VgException('Request timed out');
-        case VgTransportNetworkError(:final cause):
-          error = VgException('Network error', cause);
+          error = VfException('HTTP $status');
+          if (status < 500) return VfFetchOutcome.failure(error);
+        case VfTransportTimeout():
+          error = const VfException('Request timed out');
+        case VfTransportNetworkError(:final cause):
+          error = VfException('Network error', cause);
       }
     }
-    return VgFetchOutcome.failure(error);
+    return VfFetchOutcome.failure(error);
   }
 
   // encodeQueryComponent writes spaces as '+'; %20 is unambiguous.

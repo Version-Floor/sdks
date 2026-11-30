@@ -3,7 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../interfaces.dart';
 
 /// Opens URLs in the external application, without `canLaunchUrl`.
-class UrlLauncherOpener implements VgUrlOpener {
+class UrlLauncherOpener implements VfUrlOpener {
   const UrlLauncherOpener();
 
   @override

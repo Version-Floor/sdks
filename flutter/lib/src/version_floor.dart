@@ -13,59 +13,59 @@ import 'response.dart';
 import 'state_machine.dart';
 
 /// Entry point of the SDK. Public methods never throw.
-class VersionGate {
-  VersionGate._();
+class VersionFloor {
+  VersionFloor._();
 
-  static final VersionGate instance = VersionGate._();
+  static final VersionFloor instance = VersionFloor._();
 
-  VgStateMachine? _machine;
-  VgReporter _reporter = VgReporter(VgLogLevel.warning, null);
-  VgOptions _options = const VgOptions();
-  VgEnvironment? _environment;
-  VgUrlOpener _urlOpener = const UrlLauncherOpener();
+  VfStateMachine? _machine;
+  VfReporter _reporter = VfReporter(VfLogLevel.warning, null);
+  VfOptions _options = const VfOptions();
+  VfEnvironment? _environment;
+  VfUrlOpener _urlOpener = const UrlLauncherOpener();
   Future<void>? _prepared;
   final ValueNotifier<bool> _firstResolved = ValueNotifier(false);
-  final ValueNotifier<VgDecision> _decision = ValueNotifier(VgDecision.fallback);
+  final ValueNotifier<VfDecision> _decision = ValueNotifier(VfDecision.fallback);
 
   /// Call once at app start. A second call is ignored and logged. No IO before it returns.
-  static void configure(String appKey, {VgOptions options = const VgOptions()}) {
-    instance._configure(appKey, options, const VgDependencies());
+  static void configure(String appKey, {VfOptions options = const VfOptions()}) {
+    instance._configure(appKey, options, const VfDependencies());
   }
 
   @visibleForTesting
   static void configureForTesting(
     String appKey, {
-    VgOptions options = const VgOptions(),
-    VgDependencies dependencies = const VgDependencies(),
+    VfOptions options = const VfOptions(),
+    VfDependencies dependencies = const VfDependencies(),
   }) {
     instance._configure(appKey, options, dependencies);
   }
 
   @visibleForTesting
   static void resetForTesting() {
-    instance._decision.value = VgDecision.fallback;
+    instance._decision.value = VfDecision.fallback;
     instance._machine = null;
     instance._prepared = null;
     instance._firstResolved.value = false;
   }
 
-  void _configure(String appKey, VgOptions options, VgDependencies deps) {
+  void _configure(String appKey, VfOptions options, VfDependencies deps) {
     if (_machine != null) {
-      _reporter.log(VgLogLevel.warning, 'configure() was already called; ignoring this call');
+      _reporter.log(VfLogLevel.warning, 'configure() was already called; ignoring this call');
       return;
     }
     try {
       _options = options;
-      _reporter = VgReporter(options.logLevel, options.onError);
+      _reporter = VfReporter(options.logLevel, options.onError);
       _environment = deps.environment ?? PlatformEnvironment();
       _urlOpener = deps.urlOpener ?? const UrlLauncherOpener();
       final clock = deps.clock ?? const SystemClock();
-      final machine = VgStateMachine(
+      final machine = VfStateMachine(
         appKey: appKey,
         clock: clock,
         storage: deps.storage ?? SharedPreferencesStorage(),
-        client: VgDecisionClient(
-          transport: deps.transport ?? HttpVgTransport(),
+        client: VfDecisionClient(
+          transport: deps.transport ?? HttpVfTransport(),
           clock: clock,
           baseUrl: options.baseUrl,
           timeout: options.requestTimeout,
@@ -77,7 +77,7 @@ class VersionGate {
         if (identical(_machine, machine)) _decision.value = machine.decision.value;
       });
       _machine = machine;
-      _decision.value = VgDecision.fallback;
+      _decision.value = VfDecision.fallback;
       if (options.autoCheck) unawaited(Future<void>.microtask(check));
     } catch (e, s) {
       _reporter.report(e, s);
@@ -85,7 +85,7 @@ class VersionGate {
   }
 
   /// Current decision. `ok` with source `fallback` until the first check resolves.
-  ValueListenable<VgDecision> get decision => _decision;
+  ValueListenable<VfDecision> get decision => _decision;
 
   /// Whether the gate widget should hold host content until the first decision.
   bool get holdUntilFirstDecision => _options.holdUntilFirstDecision;
@@ -99,18 +99,18 @@ class VersionGate {
     return seconds == null ? null : Duration(seconds: seconds);
   }
 
-  Future<VgDecision> check({bool force = false}) async {
+  Future<VfDecision> check({bool force = false}) async {
     final machine = _machine;
     if (machine == null) {
-      _reporter.log(VgLogLevel.warning, 'check() called before configure()');
-      return VgDecision.fallback;
+      _reporter.log(VfLogLevel.warning, 'check() called before configure()');
+      return VfDecision.fallback;
     }
     try {
       await _prepare(machine);
       return await machine.check(force: force);
     } catch (e, s) {
       _reporter.report(e, s);
-      return VgDecision.fallback;
+      return VfDecision.fallback;
     } finally {
       if (identical(_machine, machine)) _firstResolved.value = true;
     }
@@ -142,7 +142,7 @@ class VersionGate {
     try {
       final uri = allowedUri(url);
       if (uri == null) {
-        _reporter.report(VgException('Refused to open a URL with a disallowed scheme'));
+        _reporter.report(VfException('Refused to open a URL with a disallowed scheme'));
         return false;
       }
       return await _urlOpener.open(uri);
@@ -153,18 +153,18 @@ class VersionGate {
   }
 
   /// Detects platform, version, build, locale and OS version once; retried after a failure.
-  Future<void> _prepare(VgStateMachine machine) {
+  Future<void> _prepare(VfStateMachine machine) {
     return _prepared ??= _detect(machine).catchError((Object e, StackTrace s) {
       _prepared = null;
       _reporter.report(e, s);
     });
   }
 
-  Future<void> _detect(VgStateMachine machine) async {
+  Future<void> _detect(VfStateMachine machine) async {
     final env = _environment!;
     final platform = env.platform;
     if (platform == null) {
-      _reporter.log(VgLogLevel.info, 'Unsupported platform; the SDK stays at ok');
+      _reporter.log(VfLogLevel.info, 'Unsupported platform; the SDK stays at ok');
       return;
     }
     var version = _options.appVersion;
@@ -174,11 +174,11 @@ class VersionGate {
       version ??= info.version;
       build ??= info.build;
     }
-    if (version.isEmpty) throw const VgException('App version is empty');
+    if (version.isEmpty) throw const VfException('App version is empty');
     machine
       ..locale = _options.locale ?? env.locale
       ..osVersion = env.osVersion
-      ..requestKey = VgRequestKey(
+      ..requestKey = VfRequestKey(
         appKey: machine.appKey,
         platform: platform,
         version: version,

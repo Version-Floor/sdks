@@ -3,11 +3,11 @@ import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:versiongate/versiongate.dart';
+import 'package:versionfloor/versionfloor.dart';
 
 import '../../support/fakes.dart';
 
-const appKey = 'vg_pub_a1B2c3D4e5F6g7H8i9J0k1L2';
+const appKey = 'vf_pub_a1B2c3D4e5F6g7H8i9J0k1L2';
 const hostText = 'Host home page';
 
 String fixture(String name) =>
@@ -15,22 +15,22 @@ String fixture(String name) =>
 
 /// A configured SDK on fakes plus a helper that mounts the scope in a MaterialApp.
 class UiRig {
-  UiRig({VgOptions? options, this.openResult = true})
+  UiRig({VfOptions? options, this.openResult = true})
     : clock = VirtualClock(),
       storage = MemoryStorage() {
     this.options =
         options ??
-        const VgOptions(
+        const VfOptions(
           baseUrl: 'https://check.example.test',
           autoCheck: false,
-          logLevel: VgLogLevel.none,
+          logLevel: VfLogLevel.none,
         );
     opener = RigOpener(this);
     clock.now = 1000;
-    VersionGate.configureForTesting(
+    VersionFloor.configureForTesting(
       appKey,
       options: this.options,
-      dependencies: VgDependencies(
+      dependencies: VfDependencies(
         clock: clock,
         transport: transport,
         storage: storage,
@@ -46,10 +46,10 @@ class UiRig {
   UiRig._(UiRig previous) : clock = previous.clock, storage = previous.storage, openResult = true {
     options = previous.options;
     opener = RigOpener(this);
-    VersionGate.configureForTesting(
+    VersionFloor.configureForTesting(
       appKey,
       options: options,
-      dependencies: VgDependencies(
+      dependencies: VfDependencies(
         clock: clock,
         transport: transport,
         storage: storage,
@@ -62,16 +62,16 @@ class UiRig {
   final VirtualClock clock;
   final MemoryStorage storage;
   final transport = ScriptedTransport();
-  late final VgOptions options;
+  late final VfOptions options;
   late final RigOpener opener;
   bool openResult;
 
   void script(String name) => transport.script.add(respond(200, fixture(name)));
 
   /// Runs a check on the fake clock without advancing time, then rebuilds.
-  Future<VgDecision> check(WidgetTester tester, {bool force = true}) async {
+  Future<VfDecision> check(WidgetTester tester, {bool force = true}) async {
     var done = false;
-    final future = VersionGate.instance.check(force: force)..whenComplete(() => done = true);
+    final future = VersionFloor.instance.check(force: force)..whenComplete(() => done = true);
     for (var i = 0; i < 20 && !done; i++) {
       await tester.pump();
     }
@@ -81,10 +81,10 @@ class UiRig {
   }
 
   Widget app({
-    VgTheme? theme,
-    VgScreenBuilder? force,
-    VgScreenBuilder? soft,
-    VgScreenBuilder? maintenance,
+    VfTheme? theme,
+    VfScreenBuilder? force,
+    VfScreenBuilder? soft,
+    VfScreenBuilder? maintenance,
     TextDirection? direction,
     double? textScale,
     ThemeData? themeData,
@@ -100,7 +100,7 @@ class UiRig {
         ),
       ),
       builder: (context, child) {
-        Widget out = VersionGateScope(
+        Widget out = VersionFloorScope(
           theme: theme,
           forceUpdateBuilder: force,
           softUpdateBuilder: soft,
@@ -121,11 +121,11 @@ class UiRig {
 
   Widget cupertinoApp() => CupertinoApp(
     home: const CupertinoPageScaffold(child: Center(child: Text(hostText))),
-    builder: (context, child) => VersionGateScope(child: child),
+    builder: (context, child) => VersionFloorScope(child: child),
   );
 }
 
-class RigOpener implements VgUrlOpener {
+class RigOpener implements VfUrlOpener {
   RigOpener(this.rig);
 
   final UiRig rig;

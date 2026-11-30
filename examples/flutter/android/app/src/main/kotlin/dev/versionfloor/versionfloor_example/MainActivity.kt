@@ -1,4 +1,4 @@
-package dev.versiongate.versiongate_example
+package dev.versionfloor.versionfloor_example
 
 import io.flutter.embedding.android.FlutterActivity
 

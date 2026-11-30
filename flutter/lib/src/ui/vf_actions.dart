@@ -1,21 +1,21 @@
 import 'package:flutter/widgets.dart';
 
 import '../models.dart';
-import '../version_gate.dart';
+import '../version_floor.dart';
 
 /// What a screen can do. Each call completes without throwing.
-class VgActions {
-  const VgActions({
+class VfActions {
+  const VfActions({
     required this.openStore,
     required this.dismissSoftUpdate,
     required this.openMaintenanceLink,
   });
 
-  /// The actions of [VersionGate.instance].
-  factory VgActions.fromInstance() => VgActions(
-    openStore: VersionGate.instance.openStore,
-    dismissSoftUpdate: VersionGate.instance.dismissSoftUpdate,
-    openMaintenanceLink: VersionGate.instance.openMaintenanceLink,
+  /// The actions of [VersionFloor.instance].
+  factory VfActions.fromInstance() => VfActions(
+    openStore: VersionFloor.instance.openStore,
+    dismissSoftUpdate: VersionFloor.instance.dismissSoftUpdate,
+    openMaintenanceLink: VersionFloor.instance.openMaintenanceLink,
   );
 
   /// Completes with false when the store could not be opened.
@@ -27,5 +27,5 @@ class VgActions {
 }
 
 /// Builds the screen of one state in place of the default.
-typedef VgScreenBuilder =
-    Widget Function(BuildContext context, VgDecision decision, VgActions actions);
+typedef VfScreenBuilder =
+    Widget Function(BuildContext context, VfDecision decision, VfActions actions);

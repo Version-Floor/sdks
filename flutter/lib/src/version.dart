@@ -1,8 +1,8 @@
-/// Package version, sent in the X-VersionGate-SDK header. Keep equal to pubspec.yaml.
-const String vgSdkVersion = '0.1.0';
+/// Package version, sent in the X-VersionFloor-SDK header. Keep equal to pubspec.yaml.
+const String vfSdkVersion = '0.1.0';
 
 /// Placeholder host until the domain decision (replaced in TASK-073).
-const String vgDefaultBaseUrl = 'https://check.versiongate.invalid';
+const String vfDefaultBaseUrl = 'https://check.versionfloor.invalid';
 
 /// Response bodies larger than this are invalid (contract kit rule).
-const int vgMaxBodyBytes = 65536;
+const int vfMaxBodyBytes = 65536;
