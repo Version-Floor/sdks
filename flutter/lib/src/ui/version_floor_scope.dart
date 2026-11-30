@@ -37,7 +37,7 @@ class VersionFloorScope extends StatefulWidget {
 class _VersionFloorScopeState extends State<VersionFloorScope> with WidgetsBindingObserver {
   final VersionFloor _gate = VersionFloor.instance;
   late final VfActions _actions = VfActions.fromInstance();
-  late final AppLifecycleListener _lifecycle;
+  bool _background = false;
   Timer? _holdTimer;
   Timer? _pollTimer;
   Duration? _pollEvery;
@@ -54,7 +54,7 @@ class _VersionFloorScopeState extends State<VersionFloorScope> with WidgetsBindi
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _lifecycle = AppLifecycleListener(onResume: () => unawaited(_gate.check()));
+    _gate.ensureResumeListener();
     _gate.decision.addListener(_onDecision);
     _holding = _gate.holdUntilFirstDecision;
     if (_holding) {
@@ -72,7 +72,6 @@ class _VersionFloorScopeState extends State<VersionFloorScope> with WidgetsBindi
     _gate.decision.removeListener(_onDecision);
     _gate.firstResolved.removeListener(_onFirstResolved);
     WidgetsBinding.instance.removeObserver(this);
-    _lifecycle.dispose();
     _holdTimer?.cancel();
     _pollTimer?.cancel();
     _backEntry.onBack = null;
@@ -82,6 +81,17 @@ class _VersionFloorScopeState extends State<VersionFloorScope> with WidgetsBindi
       WidgetsBinding.instance.addPostFrameCallback((_) => routes.forEach(_unregister));
     }
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final background =
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached;
+    if (background == _background) return;
+    _background = background;
+    _syncPolling();
   }
 
   VfDecision get _decision => _gate.decision.value;
@@ -112,9 +122,10 @@ class _VersionFloorScopeState extends State<VersionFloorScope> with WidgetsBindi
     _syncBackHandling();
   }
 
-  /// Polls every `ttl_seconds` while the maintenance screen is visible.
+  /// Polls every `ttl_seconds` while the maintenance screen is visible (not in the background).
   void _syncPolling() {
-    final wanted = _decision.status == VfStatus.maintenance && _decision.maintenance != null
+    final wanted =
+        !_background && _decision.status == VfStatus.maintenance && _decision.maintenance != null
         ? _gate.cacheTtl
         : null;
     if (wanted == _pollEvery && (wanted == null) == (_pollTimer == null)) return;
@@ -257,7 +268,11 @@ class _VersionFloorScopeState extends State<VersionFloorScope> with WidgetsBindi
           child: IgnorePointer(
             key: const ValueKey('vf-host-pointer'),
             ignoring: inert,
-            child: KeyedSubtree(key: _hostKey, child: widget.child ?? const SizedBox.shrink()),
+            child: ExcludeFocus(
+              key: const ValueKey('vf-host-focus'),
+              excluding: _blocking,
+              child: KeyedSubtree(key: _hostKey, child: widget.child ?? const SizedBox.shrink()),
+            ),
           ),
         ),
         if (screen != null) _Overlay(key: const ValueKey('vf-overlay'), child: screen),

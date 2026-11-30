@@ -2,10 +2,10 @@
   "status": "force_update",
   "revision": 42,
   "rule_id": "rul_01JD3K8Q7M2X9V4B6N5C1H0TZB",
-  "prompt_key": "rul_01JD3K8Q7M2X9V4B6N5C1H0TZB:",
+  "prompt_key": "rul_01JD3K8Q7M2X9V4B6N5C1H0TZB:2.1.0",
   "update": {
     "store_url": "https://apps.apple.com/app/id123456789",
-    "latest_version": null,
+    "latest_version": "2.1.0",
     "title": "Update required",
     "message": "Please update to continue.",
     "primary_label": "Update",

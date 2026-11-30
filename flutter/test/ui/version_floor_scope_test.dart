@@ -477,7 +477,29 @@ void main() {
       expect(find.text(detail), findsOneWidget);
     });
 
-    testWidgets('a blocking screen does not take focus from the host', (tester) async {
+    testWidgets('a blocking screen removes focus from the host', (tester) async {
+      final rig = UiRig();
+      await mount(tester, rig.app());
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      final node = FocusNode();
+      addTearDown(node.dispose);
+      unawaited(
+        navigator.push<void>(
+          MaterialPageRoute<void>(
+            builder: (_) => Scaffold(body: TextField(focusNode: node, autofocus: true)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(node.hasPrimaryFocus, isTrue);
+      rig.script('force_update.json');
+      await rig.check(tester);
+      await tester.pumpAndSettle();
+      expect(node.hasPrimaryFocus, isFalse);
+      expect(tester.testTextInput.isVisible, isFalse);
+    });
+
+    testWidgets('a soft update dialog does not take focus from the host', (tester) async {
       final rig = UiRig();
       await mount(tester, rig.app());
       final navigator = tester.state<NavigatorState>(find.byType(Navigator));
@@ -735,6 +757,30 @@ void main() {
       await rig.check(tester);
       await tester.pump(const Duration(seconds: 900));
       expect(rig.transport.requests, hasLength(1));
+    });
+
+    testWidgets('the maintenance poll pauses in the background and restarts on resume', (
+      tester,
+    ) async {
+      final rig = UiRig();
+      await mount(tester, rig.app());
+      rig.script('maintenance.json');
+      await rig.check(tester);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      rig.script('maintenance.json');
+      await tester.pump(const Duration(seconds: 180));
+      expect(rig.transport.requests, hasLength(1));
+      rig.transport.script.clear();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      rig.script('maintenance.json');
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 60));
+      await tester.pump();
+      expect(rig.transport.requests, hasLength(2));
     });
 
     testWidgets('resume triggers exactly one check', (tester) async {

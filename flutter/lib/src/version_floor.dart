@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 import 'decision_client.dart';
 import 'interfaces.dart';
@@ -24,6 +25,8 @@ class VersionFloor {
   VfEnvironment? _environment;
   VfUrlOpener _urlOpener = const UrlLauncherOpener();
   Future<void>? _prepared;
+  AppLifecycleListener? _lifecycle;
+  bool _bindingLogged = false;
   final ValueNotifier<bool> _firstResolved = ValueNotifier(false);
   final ValueNotifier<VfDecision> _decision = ValueNotifier(VfDecision.fallback);
 
@@ -44,6 +47,9 @@ class VersionFloor {
   @visibleForTesting
   static void resetForTesting() {
     instance._decision.value = VfDecision.fallback;
+    instance._lifecycle?.dispose();
+    instance._lifecycle = null;
+    instance._bindingLogged = false;
     instance._machine = null;
     instance._prepared = null;
     instance._firstResolved.value = false;
@@ -78,10 +84,30 @@ class VersionFloor {
       });
       _machine = machine;
       _decision.value = VfDecision.fallback;
+      unawaited(Future<void>.microtask(() => _listenForResume(machine)));
       if (options.autoCheck) unawaited(Future<void>.microtask(check));
     } catch (e, s) {
       _reporter.report(e, s);
     }
+  }
+
+  /// Checks on every transition to foreground (06 section 4), with or without the scope widget.
+  void _listenForResume(VfStateMachine machine) {
+    if (!identical(_machine, machine) || _lifecycle != null) return;
+    try {
+      _lifecycle = AppLifecycleListener(onResume: () => unawaited(check()));
+    } catch (_) {
+      if (_bindingLogged) return;
+      _bindingLogged = true;
+      _reporter.log(VfLogLevel.info, 'No widgets binding yet; foreground checks retry later');
+    }
+  }
+
+  /// Retries the resume listener when the widgets binding was not ready at configure time.
+  @internal
+  void ensureResumeListener() {
+    final machine = _machine;
+    if (machine != null) _listenForResume(machine);
   }
 
   /// Current decision. `ok` with source `fallback` until the first check resolves.
@@ -106,6 +132,7 @@ class VersionFloor {
       return VfDecision.fallback;
     }
     try {
+      _listenForResume(machine);
       await _prepare(machine);
       return await machine.check(force: force);
     } catch (e, s) {
