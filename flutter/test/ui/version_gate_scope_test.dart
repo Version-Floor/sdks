@@ -1,10 +1,56 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:versiongate/versiongate.dart';
 
 import '../support/fakes.dart' show respond;
 import 'support/ui_rig.dart';
+
+class _Parser extends RouteInformationParser<Object> {
+  @override
+  Future<Object> parseRouteInformation(RouteInformation routeInformation) async => Object();
+}
+
+class _Delegate extends RouterDelegate<Object>
+    with ChangeNotifier, PopNavigatorRouterDelegateMixin<Object> {
+  @override
+  final GlobalKey<NavigatorState>? navigatorKey = GlobalKey<NavigatorState>();
+
+  @override
+  Future<void> setNewRoutePath(Object configuration) async {}
+
+  @override
+  Widget build(BuildContext context) => Navigator(
+    key: navigatorKey,
+    pages: const [MaterialPage<void>(child: Scaffold(body: Text(hostText)))],
+    onDidRemovePage: (_) {},
+  );
+}
+
+class _StackObserver extends NavigatorObserver {
+  final List<Route<dynamic>> routes = [];
+
+  List<String?> get names => [for (final r in routes) r.settings.name];
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => routes.add(route);
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => routes.remove(route);
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => routes.remove(route);
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    final i = routes.indexOf(oldRoute!);
+    routes.remove(oldRoute);
+    if (newRoute != null) routes.insert(i < 0 ? routes.length : i, newRoute);
+  }
+}
 
 class _PopObserver extends NavigatorObserver {
   int pops = 0;
@@ -258,6 +304,370 @@ void main() {
     });
   });
 
+  group('back with a pushed host route', () {
+    const detail = 'Host detail';
+
+    Future<void> pushDetail(WidgetTester tester, NavigatorState navigator) async {
+      unawaited(
+        navigator.push<void>(
+          MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text(detail))),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> gesture(WidgetTester tester, String method, [Map<String, dynamic>? args]) async {
+      final data = const StandardMethodCodec().encodeMethodCall(MethodCall(method, args));
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        'flutter/backgesture',
+        data,
+        (_) {},
+      );
+      await tester.pump();
+    }
+
+    Future<void> predictiveBack(WidgetTester tester) async {
+      const start = {
+        'touchOffset': [5.0, 300.0],
+        'progress': 0.0,
+        'swipeEdge': 0,
+      };
+      await gesture(tester, 'startBackGesture', start);
+      await gesture(tester, 'updateBackGestureProgress', {
+        'x': 100.0,
+        'y': 300.0,
+        'progress': 0.4,
+        'swipeEdge': 0,
+      });
+      await gesture(tester, 'commitBackGesture');
+      await tester.pumpAndSettle();
+    }
+
+    final android = ThemeData(
+      platform: TargetPlatform.android,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {TargetPlatform.android: PredictiveBackPageTransitionsBuilder()},
+      ),
+    );
+
+    for (final entry in {
+      'force update': 'force_update.json',
+      'maintenance': 'maintenance.json',
+    }.entries) {
+      testWidgets('back and predictive back keep the host route on ${entry.key}', (tester) async {
+        final rig = UiRig();
+        await mount(tester, rig.app(themeData: android));
+        await pushDetail(tester, tester.state<NavigatorState>(find.byType(Navigator)));
+        rig.script(entry.value);
+        await rig.check(tester);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('vg-overlay')), findsOneWidget);
+
+        expect(await tester.binding.handlePopRoute(), isTrue);
+        await tester.pumpAndSettle();
+        expect(find.text(detail), findsOneWidget);
+        expect(find.byKey(const ValueKey('vg-overlay')), findsOneWidget);
+
+        await predictiveBack(tester);
+        expect(find.text(detail), findsOneWidget);
+        expect(find.byKey(const ValueKey('vg-overlay')), findsOneWidget);
+      });
+    }
+
+    testWidgets('back and predictive back act as secondary on the soft dialog', (tester) async {
+      final rig = UiRig();
+      await mount(tester, rig.app(themeData: android));
+      await pushDetail(tester, tester.state<NavigatorState>(find.byType(Navigator)));
+      rig.script('soft_update.json');
+      await rig.check(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Update available'), findsOneWidget);
+
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tester.pumpAndSettle();
+      expect(find.text('Update available'), findsNothing);
+      expect(find.text(detail), findsOneWidget);
+      expect(VersionGate.instance.decision.value.shouldPrompt, isFalse);
+
+      await tester.pump();
+      await predictiveBack(tester);
+      expect(find.text(detail), findsNothing);
+    });
+
+    testWidgets('predictive back dismisses the soft dialog and keeps the host route', (
+      tester,
+    ) async {
+      final rig = UiRig();
+      await mount(tester, rig.app(themeData: android));
+      await pushDetail(tester, tester.state<NavigatorState>(find.byType(Navigator)));
+      rig.script('soft_update.json');
+      await rig.check(tester);
+      await tester.pumpAndSettle();
+      await predictiveBack(tester);
+      expect(find.text('Update available'), findsNothing);
+      expect(find.text(detail), findsOneWidget);
+    });
+
+    testWidgets('the guard route is gone once the screen leaves', (tester) async {
+      final rig = UiRig();
+      await mount(tester, rig.app());
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      rig.script('force_update.json');
+      await rig.check(tester);
+      await tester.pumpAndSettle();
+      rig.script('ok.json');
+      await rig.check(tester);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('vg-overlay')), findsNothing);
+      expect(navigator.canPop(), isFalse);
+    });
+
+    testWidgets('pushReplacement from host code while the dialog shows replaces the host route', (
+      tester,
+    ) async {
+      final rig = UiRig();
+      final stack = _StackObserver();
+      await mount(tester, rig.app(observers: [stack]));
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      await pushDetail(tester, navigator);
+      rig.script('soft_update.json');
+      await rig.check(tester);
+      await tester.pumpAndSettle();
+      unawaited(
+        navigator.pushReplacement<void, void>(
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(name: 'B'),
+            builder: (_) => const Scaffold(body: Text('B')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tester.pumpAndSettle();
+      expect(find.text('Update available'), findsNothing);
+      expect(stack.names, ['/', 'B']);
+    });
+
+    testWidgets('Navigator.pop from host code pops the host route while a screen shows', (
+      tester,
+    ) async {
+      final rig = UiRig();
+      await mount(tester, rig.app());
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      await pushDetail(tester, navigator);
+      rig.script('maintenance.json');
+      await rig.check(tester);
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(find.text(detail), findsNothing);
+      expect(find.text('Down for maintenance'), findsOneWidget);
+    });
+
+    testWidgets('back dismisses the dialog after a host route is pushed over it', (tester) async {
+      final rig = UiRig();
+      await mount(tester, rig.app());
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      rig.script('soft_update.json');
+      await rig.check(tester);
+      await tester.pumpAndSettle();
+      await pushDetail(tester, navigator);
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tester.pumpAndSettle();
+      expect(find.text('Update available'), findsNothing);
+      expect(find.text(detail), findsOneWidget);
+    });
+
+    testWidgets('a blocking screen does not take focus from the host', (tester) async {
+      final rig = UiRig();
+      await mount(tester, rig.app());
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      unawaited(
+        navigator.push<void>(
+          MaterialPageRoute<void>(builder: (_) => const Scaffold(body: TextField(autofocus: true))),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final focused = FocusManager.instance.primaryFocus;
+      expect(focused, isNotNull);
+      rig.script('soft_update.json');
+      await rig.check(tester);
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus, focused);
+    });
+
+    testWidgets('back stays blocked with a nested Navigator inside the host route', (tester) async {
+      final rig = UiRig();
+      await mount(tester, rig.app());
+      unawaited(
+        tester
+            .state<NavigatorState>(find.byType(Navigator))
+            .push<void>(
+              MaterialPageRoute<void>(
+                builder: (_) => Navigator(
+                  onGenerateRoute: (_) =>
+                      MaterialPageRoute<void>(builder: (_) => const Text('nested')),
+                ),
+              ),
+            ),
+      );
+      await tester.pumpAndSettle();
+      rig.script('force_update.json');
+      await rig.check(tester);
+      await tester.pumpAndSettle();
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tester.pumpAndSettle();
+      expect(find.text('nested'), findsOneWidget);
+    });
+
+    for (final entry in {
+      'force update': 'force_update.json',
+      'maintenance': 'maintenance.json',
+      'soft update': 'soft_update.json',
+    }.entries) {
+      testWidgets('NavigatorPopHandler with an inner Navigator: back on ${entry.key}', (
+        tester,
+      ) async {
+        final rig = UiRig();
+        await mount(tester, rig.app());
+        final inner = GlobalKey<NavigatorState>();
+        unawaited(
+          tester
+              .state<NavigatorState>(find.byType(Navigator))
+              .push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => NavigatorPopHandler<void>(
+                    onPopWithResult: (_) => inner.currentState!.maybePop(),
+                    child: Navigator(
+                      key: inner,
+                      onGenerateRoute: (settings) => MaterialPageRoute<void>(
+                        builder: (_) => Text(settings.name == '/' ? 'inner root' : 'inner next'),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+        );
+        await tester.pumpAndSettle();
+        unawaited(inner.currentState!.pushNamed('/next'));
+        await tester.pumpAndSettle();
+        rig.script(entry.value);
+        await rig.check(tester);
+        await tester.pumpAndSettle();
+        expect(await tester.binding.handlePopRoute(), isTrue);
+        await tester.pumpAndSettle();
+        expect(find.text('inner next'), findsOneWidget);
+        if (entry.key == 'soft update') {
+          expect(find.text('Update available'), findsNothing);
+          expect(VersionGate.instance.decision.value.shouldPrompt, isFalse);
+        }
+      });
+    }
+
+    testWidgets('two tabs with inner navigators: back pops no inner route', (tester) async {
+      final rig = UiRig();
+      await mount(tester, rig.app());
+      final keys = [GlobalKey<NavigatorState>(), GlobalKey<NavigatorState>()];
+      Widget tab(int i) => NavigatorPopHandler<void>(
+        onPopWithResult: (_) => keys[i].currentState!.maybePop(),
+        child: Navigator(
+          key: keys[i],
+          onGenerateRoute: (settings) => MaterialPageRoute<void>(
+            builder: (_) => Text('tab$i ${settings.name == '/' ? 'root' : 'next'}'),
+          ),
+        ),
+      );
+      unawaited(
+        tester
+            .state<NavigatorState>(find.byType(Navigator))
+            .push<void>(
+              MaterialPageRoute<void>(
+                builder: (_) => Scaffold(body: IndexedStack(index: 0, children: [tab(0), tab(1)])),
+              ),
+            ),
+      );
+      await tester.pumpAndSettle();
+      for (final k in keys) {
+        unawaited(k.currentState!.pushNamed('/next'));
+      }
+      await tester.pumpAndSettle();
+      rig.script('force_update.json');
+      await rig.check(tester);
+      await tester.pumpAndSettle();
+      for (final k in keys) {
+        expect(k.currentState!.canPop(), isTrue);
+      }
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tester.pumpAndSettle();
+      for (final k in keys) {
+        expect(k.currentState!.canPop(), isTrue);
+      }
+    });
+
+    testWidgets('dropping the scope from the tree releases back handling', (tester) async {
+      final rig = UiRig();
+      final enabled = ValueNotifier<bool>(true);
+      addTearDown(enabled.dispose);
+      final navKey = GlobalKey<NavigatorState>();
+      await mount(
+        tester,
+        MaterialApp(
+          navigatorKey: navKey,
+          home: const Scaffold(body: Text(hostText)),
+          builder: (context, child) => ValueListenableBuilder<bool>(
+            valueListenable: enabled,
+            builder: (_, on, _) => on ? VersionGateScope(child: child) : child!,
+          ),
+        ),
+      );
+      unawaited(
+        navKey.currentState!.push<void>(
+          MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text(detail))),
+        ),
+      );
+      await tester.pumpAndSettle();
+      rig.script('force_update.json');
+      await rig.check(tester);
+      await tester.pumpAndSettle();
+      enabled.value = false;
+      await tester.pumpAndSettle();
+      expect(find.text('Update required'), findsNothing);
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tester.pumpAndSettle();
+      expect(find.text(detail), findsNothing);
+    });
+
+    for (final entry in {
+      'force update': 'force_update.json',
+      'maintenance': 'maintenance.json',
+      'soft update': 'soft_update.json',
+    }.entries) {
+      testWidgets('MaterialApp.router: back on ${entry.key}', (tester) async {
+        final rig = UiRig();
+        final delegate = _Delegate();
+        await mount(
+          tester,
+          MaterialApp.router(
+            routerDelegate: delegate,
+            routeInformationParser: _Parser(),
+            builder: (context, child) => VersionGateScope(child: child),
+          ),
+        );
+        await pushDetail(tester, delegate.navigatorKey!.currentState!);
+        rig.script(entry.value);
+        await rig.check(tester);
+        await tester.pumpAndSettle();
+        expect(await tester.binding.handlePopRoute(), isTrue);
+        await tester.pumpAndSettle();
+        expect(find.text(detail), findsOneWidget);
+        if (entry.key == 'soft update') {
+          expect(find.text('Update available'), findsNothing);
+        } else {
+          expect(find.byKey(const ValueKey('vg-overlay')), findsOneWidget);
+        }
+      });
+    }
+  });
+
   group('triggers', () {
     testWidgets('maintenance polls every ttl_seconds only while visible', (tester) async {
       final rig = UiRig();
@@ -283,6 +693,39 @@ void main() {
       expect(find.text('Down for maintenance'), findsNothing);
       await tester.pump(const Duration(seconds: 300));
       expect(rig.transport.requests, hasLength(4));
+    });
+
+    testWidgets('a slow response still gives one request per poll tick', (tester) async {
+      final rig = UiRig();
+      await mount(tester, rig.app());
+      rig.script('maintenance.json');
+      await rig.check(tester);
+      for (var i = 0; i < 3; i++) {
+        final gate = rig.transport.gate = Completer<void>();
+        rig.script('maintenance.json');
+        rig.clock.now += i == 0 ? 60000 : 55000;
+        await tester.pump(const Duration(seconds: 60));
+        expect(rig.transport.requests, hasLength(2 + i));
+        rig.clock.now += 5000;
+        gate.complete();
+        await tester.pump();
+        await tester.pump();
+      }
+      expect(rig.transport.requests, hasLength(4));
+    });
+
+    testWidgets('a poll tick sends a request even when less than the TTL has passed', (
+      tester,
+    ) async {
+      final rig = UiRig();
+      await mount(tester, rig.app());
+      rig.script('maintenance.json');
+      await rig.check(tester);
+      rig.script('maintenance.json');
+      rig.clock.now += 59000;
+      await tester.pump(const Duration(seconds: 60));
+      await tester.pump();
+      expect(rig.transport.requests, hasLength(2));
     });
 
     testWidgets('the force update screen does not poll', (tester) async {

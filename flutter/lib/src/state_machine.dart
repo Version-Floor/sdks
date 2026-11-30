@@ -96,7 +96,7 @@ class VgStateMachine {
       if (!enabled || key == null) return _emit(VgDecision.fallback, gen);
 
       final rec = await _locked(() => _load(key, clearMismatch: true));
-      var now = clock.nowMs();
+      final now = clock.nowMs();
       final response = rec?.response;
       if (rec != null &&
           response != null &&
@@ -107,7 +107,6 @@ class VgStateMachine {
       }
 
       final outcome = await client.fetch(key, locale: locale, osVersion: osVersion);
-      now = clock.nowMs();
       final fresh = outcome.response;
       if (fresh != null) {
         return await _locked(() async {
@@ -129,8 +128,10 @@ class VgStateMachine {
         if (gen != _generation) return decision.value;
         final latest = await _load(key);
         final cached = latest?.response;
+        final rolledBack = latest != null && now < latest.fetchedAt;
         if (latest != null &&
             cached != null &&
+            !rolledBack &&
             (cached.status == VgStatus.forceUpdate || cached.status == VgStatus.maintenance) &&
             now - latest.fetchedAt < (cached.ttlSeconds + cached.staleIfErrorSeconds) * 1000) {
           return _emit(_decide(latest, VgSource.staleCache, now), gen);

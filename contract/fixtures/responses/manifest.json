@@ -104,6 +104,11 @@
       "file": "hostile_url_file.json",
       "server_valid": true,
       "client_result": "failure"
+    },
+    {
+      "file": "maintenance_hostile_link.json",
+      "server_valid": true,
+      "client_result": "maintenance"
     }
   ]
 }

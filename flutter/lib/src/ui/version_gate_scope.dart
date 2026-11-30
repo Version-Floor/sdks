@@ -44,6 +44,11 @@ class _VersionGateScopeState extends State<VersionGateScope> with WidgetsBinding
   bool _holding = false;
   bool _hostCanPop = false;
   bool _announcedModal = false;
+  final GlobalKey _hostKey = GlobalKey();
+  final _BackEntry _backEntry = _BackEntry();
+  Set<ModalRoute<Object?>> _entryRoutes = {};
+  bool _dismissing = false;
+  bool _syncQueued = false;
 
   @override
   void initState() {
@@ -59,6 +64,7 @@ class _VersionGateScopeState extends State<VersionGateScope> with WidgetsBinding
     }
     _syncPolling();
     _syncBackHandling();
+    _backEntry.onBack = _onBack;
   }
 
   @override
@@ -69,6 +75,12 @@ class _VersionGateScopeState extends State<VersionGateScope> with WidgetsBinding
     _lifecycle.dispose();
     _holdTimer?.cancel();
     _pollTimer?.cancel();
+    _backEntry.onBack = null;
+    final routes = _entryRoutes;
+    _entryRoutes = {};
+    if (routes.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => routes.forEach(_unregister));
+    }
     super.dispose();
   }
 
@@ -110,7 +122,7 @@ class _VersionGateScopeState extends State<VersionGateScope> with WidgetsBinding
     _pollTimer = null;
     _pollEvery = wanted;
     if (wanted == null || wanted <= Duration.zero) return;
-    _pollTimer = Timer.periodic(wanted, (_) => unawaited(_gate.check()));
+    _pollTimer = Timer.periodic(wanted, (_) => unawaited(_gate.check(force: true)));
   }
 
   /// Tells the platform the framework consumes back while a modal screen is up.
@@ -118,23 +130,85 @@ class _VersionGateScopeState extends State<VersionGateScope> with WidgetsBinding
     final modal = _blocking || _softVisible;
     if (modal == _announcedModal) return;
     _announcedModal = modal;
+    _queueSync();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       NavigationNotification(canHandlePop: modal || _hostCanPop).dispatch(context);
     });
   }
 
+  /// Every Navigator in the host subtree, nested ones included.
+  List<NavigatorState> _findNavigators() {
+    final found = <NavigatorState>[];
+    void visit(Element element) {
+      if (element is StatefulElement && element.state is NavigatorState) {
+        found.add(element.state as NavigatorState);
+      }
+      element.visitChildren(visit);
+    }
+
+    (_hostKey.currentContext as Element?)?.visitChildren(visit);
+    return found;
+  }
+
+  /// The top route of [navigator]; `popUntil` stops at once when the test passes, so nothing pops.
+  ModalRoute<Object?>? _topRoute(NavigatorState navigator) {
+    Route<dynamic>? top;
+    navigator.popUntil((route) {
+      top = route;
+      return true;
+    });
+    final route = top;
+    return route is ModalRoute<Object?> ? route : null;
+  }
+
+  void _onBack() {
+    if (!_softVisible || _dismissing) return;
+    _dismissing = true;
+    unawaited(_actions.dismissSoftUpdate().whenComplete(() => _dismissing = false));
+  }
+
+  void _unregister(ModalRoute<Object?> route) {
+    if (route.isActive) route.unregisterPopEntry(_backEntry);
+  }
+
+  void _queueSync() {
+    if (_syncQueued) return;
+    _syncQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncQueued = false;
+      if (mounted) _syncBackEntry();
+    });
+  }
+
+  /// Keeps a pop entry on the top route of every host Navigator so back pops nothing.
+  void _syncBackEntry() {
+    final wanted = <ModalRoute<Object?>>{};
+    if (_blocking || _softVisible) {
+      for (final navigator in _findNavigators()) {
+        final route = _topRoute(navigator);
+        if (route != null) wanted.add(route);
+      }
+    }
+    _entryRoutes.difference(wanted).forEach(_unregister);
+    for (final route in wanted.difference(_entryRoutes)) {
+      route.registerPopEntry(_backEntry);
+    }
+    _entryRoutes = wanted;
+  }
+
   @override
   Future<bool> didPopRoute() async {
     if (_blocking) return true;
     if (_softVisible) {
-      unawaited(_actions.dismissSoftUpdate());
+      _onBack();
       return true;
     }
     return false;
   }
 
   bool _onNavigation(NavigationNotification notification) {
+    _queueSync();
     _hostCanPop = notification.canHandlePop;
     if (!(_blocking || _softVisible)) return false;
     NavigationNotification(canHandlePop: true).dispatch(context);
@@ -173,6 +247,7 @@ class _VersionGateScopeState extends State<VersionGateScope> with WidgetsBinding
     }
     final screen = _screen(context);
     final inert = screen != null;
+    _queueSync();
     Widget content = Stack(
       fit: StackFit.expand,
       children: [
@@ -182,7 +257,7 @@ class _VersionGateScopeState extends State<VersionGateScope> with WidgetsBinding
           child: IgnorePointer(
             key: const ValueKey('vg-host-pointer'),
             ignoring: inert,
-            child: widget.child ?? const SizedBox.shrink(),
+            child: KeyedSubtree(key: _hostKey, child: widget.child ?? const SizedBox.shrink()),
           ),
         ),
         if (screen != null) _Overlay(key: const ValueKey('vg-overlay'), child: screen),
@@ -193,6 +268,18 @@ class _VersionGateScopeState extends State<VersionGateScope> with WidgetsBinding
       child: content,
     );
     return content;
+  }
+}
+
+class _BackEntry extends PopEntry<Object?> {
+  @override
+  final canPopNotifier = ValueNotifier<bool>(false);
+
+  VoidCallback? onBack;
+
+  @override
+  void onPopInvokedWithResult(bool didPop, Object? result) {
+    if (!didPop) onBack?.call();
   }
 }
 

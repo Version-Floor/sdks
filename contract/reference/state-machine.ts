@@ -41,6 +41,7 @@ export interface Mutation {
   retryOn429?: boolean;
   staleOffByOne?: boolean;
   ignoreClockRollback?: boolean;
+  keepRolledBackRecord?: boolean;
   dropOsVersion?: boolean;
 }
 
@@ -62,6 +63,7 @@ interface Parsed {
   title: string | null;
   message: string | null;
   repromptMs: number;
+  link: { label: string; url: string } | null;
   ttlMs: number;
   staleMs: number;
 }
@@ -117,6 +119,7 @@ export function parseResponse(body: Uint8Array): Parsed | null {
       title: null,
       message: null,
       repromptMs: 0,
+      link: null,
       ttlMs,
       staleMs,
     };
@@ -126,12 +129,22 @@ export function parseResponse(body: Uint8Array): Parsed | null {
     const m = doc['maintenance'];
     if (!isObj(m) || typeof m['title'] !== 'string' || typeof m['message'] !== 'string')
       return null;
+    // A link with a scheme outside the allowed set is dropped; the maintenance decision stays.
+    const l = m['link'];
+    const link =
+      isObj(l) &&
+      typeof l['label'] === 'string' &&
+      typeof l['url'] === 'string' &&
+      schemeOk(l['url'])
+        ? { label: l['label'], url: l['url'] }
+        : null;
     return {
       status,
       promptKey,
       title: m['title'],
       message: m['message'],
       repromptMs: 0,
+      link,
       ttlMs,
       staleMs,
     };
@@ -151,6 +164,7 @@ export function parseResponse(body: Uint8Array): Parsed | null {
     title: u['title'],
     message: u['message'],
     repromptMs: reprompt,
+    link: null,
     ttlMs,
     staleMs,
   };
@@ -290,12 +304,17 @@ export class ReferenceClient {
       return this.decide(next, 'network', now);
     }
     if (rec && (rec.response.status === 'force_update' || rec.response.status === 'maintenance')) {
-      const age = now - rec.fetchedAt;
-      const window = rec.response.ttlMs + rec.response.staleMs;
-      if (mutation?.staleOffByOne ? age <= window : age < window) {
-        return this.decide(rec, 'stale_cache', now);
+      // A record from the future (clock moved back) is not eligible as stale cache; it is cleared.
+      if (rolledBack) {
+        if (!mutation?.keepRolledBackRecord) storage.clear();
+      } else {
+        const age = now - rec.fetchedAt;
+        const window = rec.response.ttlMs + rec.response.staleMs;
+        if (mutation?.staleOffByOne ? age <= window : age < window) {
+          return this.decide(rec, 'stale_cache', now);
+        }
+        storage.clear();
       }
-      storage.clear();
     }
     return this.fallback();
   }

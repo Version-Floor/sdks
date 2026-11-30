@@ -4,7 +4,13 @@ import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { describe, expect, it } from 'vitest';
 import { runScenario, type Scenario } from './runner';
-import { MAX_BODY_BYTES, clientResult, type ClientResult, type Mutation } from './state-machine';
+import {
+  MAX_BODY_BYTES,
+  clientResult,
+  parseResponse,
+  type ClientResult,
+  type Mutation,
+} from './state-machine';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const fixtureDir = join(root, 'fixtures/responses');
@@ -90,6 +96,15 @@ describe('response fixtures', () => {
     expect(loadFixture('oversized_strings.json').byteLength).toBeGreaterThan(MAX_BODY_BYTES);
   });
 
+  it('drops a hostile maintenance link and keeps a valid one', () => {
+    const link = (file: string) => parseResponse(loadFixture(file))?.link ?? null;
+    expect(link('maintenance_hostile_link.json')).toBeNull();
+    expect(link('maintenance_with_link.json')).toEqual({
+      label: 'Status page',
+      url: 'https://status.example.com',
+    });
+  });
+
   it('keeps valid fixtures inside the TTL caps of 04 section 5.2', () => {
     for (const entry of manifest.fixtures.filter((e) => e.client_result !== 'failure')) {
       const doc = JSON.parse(new TextDecoder().decode(loadFixture(entry.file))) as {
@@ -138,6 +153,8 @@ describe('scenarios', () => {
       'stale_window_soft_never_stale',
       'stale_window_ok_never_stale',
       'clock_rollback_force_cache_refetch',
+      'clock_rollback_force_cache_network_error_fails_open',
+      'malformed_hostile_maintenance_link_dropped',
       'soft_dismissal_respected_until_reprompt',
       'soft_dismissal_new_prompt_key_prompts_at_once',
       'maintenance_lifecycle_polling_until_recovery',
@@ -176,6 +193,15 @@ describe('mutations', () => {
   it('fails when clock rollback is ignored', async () => {
     expect(await failing({ ignoreClockRollback: true })).toContain(
       'clock_rollback_force_cache_refetch',
+    );
+    expect(await failing({ ignoreClockRollback: true })).toContain(
+      'clock_rollback_force_cache_network_error_fails_open',
+    );
+  });
+
+  it('fails when a rolled-back blocking record is not cleared', async () => {
+    expect(await failing({ keepRolledBackRecord: true })).toContain(
+      'clock_rollback_force_cache_network_error_fails_open',
     );
   });
 

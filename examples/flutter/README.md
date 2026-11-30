@@ -26,8 +26,9 @@ sends and see the normal home page instead. If `VG_BASE_URL` or `VG_APP_KEY` is 
 shows a hint instead of starting the SDK.
 
 Cleartext HTTP is for local development only: the Android debug manifest sets
-`usesCleartextTraffic` (release builds do not), and `Info.plist` sets `NSAllowsLocalNetworking`,
-which exempts only local network hosts.
+`usesCleartextTraffic` (release builds do not), and the Debug configuration uses
+`ios/Runner/Info-Debug.plist`, which sets `NSAllowsLocalNetworking` (local hosts only). Release and
+Profile use `Info.plist` without it. Keep the two plists in step.
 
 ## Integration test
 
