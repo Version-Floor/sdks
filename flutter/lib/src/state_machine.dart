@@ -183,6 +183,11 @@ class VfStateMachine {
         if (clearMismatch) await storage.remove(_storageKey);
         return null;
       }
+      // A dismissal dated after now (clock moved back) is untrusted and deleted (D-67).
+      final now = clock.nowMs();
+      final before = rec.dismissals.length;
+      rec.dismissals.removeWhere((_, at) => at > now);
+      if (rec.dismissals.length != before) await _save(rec);
       return rec;
     } catch (e, s) {
       reporter.report(e, s);

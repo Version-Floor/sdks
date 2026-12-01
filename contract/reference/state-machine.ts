@@ -43,6 +43,7 @@ export interface Mutation {
   ignoreClockRollback?: boolean;
   keepRolledBackRecord?: boolean;
   dropOsVersion?: boolean;
+  keepFutureDismissals?: boolean;
 }
 
 export interface Decision {
@@ -246,7 +247,20 @@ export class ReferenceClient {
     const blob = this.deps.storage.load();
     if (blob === null) return null;
     try {
-      return JSON.parse(blob) as CacheRecord;
+      const rec = JSON.parse(blob) as CacheRecord;
+      // A dismissal dated after now (clock moved back) is untrusted and deleted (D-67).
+      if (!this.deps.mutation?.keepFutureDismissals) {
+        const now = this.deps.clock.now();
+        let pruned = false;
+        for (const [key, at] of Object.entries(rec.dismissals)) {
+          if (at > now) {
+            delete rec.dismissals[key];
+            pruned = true;
+          }
+        }
+        if (pruned) this.deps.storage.save(JSON.stringify(rec));
+      }
+      return rec;
     } catch {
       return null;
     }

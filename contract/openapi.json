@@ -55,12 +55,12 @@
             }
           },
           {
+            "description": "BCP 47 tag, up to 35 chars. `_` is read as `-`; an invalid value is ignored, never a 400.",
             "in": "query",
             "name": "locale",
             "required": false,
             "schema": {
-              "maxLength": 35,
-              "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$",
+              "description": "BCP 47 tag, up to 35 chars. `_` is read as `-`; an invalid value is ignored, never a 400.",
               "type": "string"
             }
           },
@@ -80,394 +80,155 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "oneOf": [
-                    {
-                      "additionalProperties": false,
+                  "additionalProperties": {},
+                  "properties": {
+                    "cache": {
+                      "additionalProperties": {},
                       "properties": {
-                        "cache": {
-                          "additionalProperties": false,
-                          "properties": {
-                            "stale_if_error_seconds": {
-                              "minimum": 0,
-                              "type": "integer"
-                            },
-                            "ttl_seconds": {
-                              "maximum": 86400,
-                              "minimum": 30,
-                              "type": "integer"
-                            }
-                          },
-                          "required": [
-                            "ttl_seconds",
-                            "stale_if_error_seconds"
-                          ],
-                          "type": "object"
-                        },
-                        "maintenance": {
-                          "type": "null"
-                        },
-                        "prompt_key": {
-                          "type": "null"
-                        },
-                        "revision": {
+                        "stale_if_error_seconds": {
                           "minimum": 0,
                           "type": "integer"
                         },
-                        "rule_id": {
-                          "type": "null"
-                        },
-                        "server_time": {
-                          "type": "string"
-                        },
-                        "status": {
-                          "enum": [
-                            "ok"
-                          ],
-                          "type": "string"
-                        },
-                        "update": {
-                          "type": "null"
+                        "ttl_seconds": {
+                          "minimum": 0,
+                          "type": "integer"
                         }
                       },
                       "required": [
-                        "status",
-                        "revision",
-                        "server_time",
-                        "rule_id",
-                        "prompt_key",
-                        "update",
-                        "maintenance",
-                        "cache"
+                        "ttl_seconds",
+                        "stale_if_error_seconds"
                       ],
                       "type": "object"
                     },
-                    {
-                      "additionalProperties": false,
+                    "maintenance": {
+                      "additionalProperties": {},
                       "properties": {
-                        "cache": {
-                          "additionalProperties": false,
+                        "ends_at": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "link": {
+                          "additionalProperties": {},
                           "properties": {
-                            "stale_if_error_seconds": {
-                              "minimum": 0,
-                              "type": "integer"
-                            },
-                            "ttl_seconds": {
-                              "maximum": 86400,
-                              "minimum": 30,
-                              "type": "integer"
-                            }
-                          },
-                          "required": [
-                            "ttl_seconds",
-                            "stale_if_error_seconds"
-                          ],
-                          "type": "object"
-                        },
-                        "maintenance": {
-                          "type": "null"
-                        },
-                        "prompt_key": {
-                          "minLength": 1,
-                          "type": "string"
-                        },
-                        "revision": {
-                          "minimum": 0,
-                          "type": "integer"
-                        },
-                        "rule_id": {
-                          "maxLength": 64,
-                          "minLength": 1,
-                          "type": "string"
-                        },
-                        "server_time": {
-                          "type": "string"
-                        },
-                        "status": {
-                          "enum": [
-                            "soft_update"
-                          ],
-                          "type": "string"
-                        },
-                        "update": {
-                          "additionalProperties": false,
-                          "properties": {
-                            "latest_version": {
-                              "maxLength": 64,
-                              "minLength": 1,
-                              "type": [
-                                "string",
-                                "null"
-                              ]
-                            },
-                            "message": {
-                              "maxLength": 500,
+                            "label": {
                               "type": "string"
                             },
-                            "primary_label": {
-                              "maxLength": 30,
-                              "type": "string"
-                            },
-                            "reprompt_after_seconds": {
-                              "minimum": 0,
-                              "type": "integer"
-                            },
-                            "secondary_label": {
-                              "maxLength": 30,
-                              "type": "string"
-                            },
-                            "store_url": {
-                              "maxLength": 2048,
-                              "minLength": 1,
-                              "type": "string"
-                            },
-                            "title": {
-                              "maxLength": 80,
+                            "url": {
                               "type": "string"
                             }
                           },
                           "required": [
-                            "store_url",
-                            "latest_version",
-                            "title",
-                            "message",
-                            "primary_label",
-                            "secondary_label",
-                            "reprompt_after_seconds"
+                            "label",
+                            "url"
                           ],
-                          "type": "object"
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
                         }
                       },
                       "required": [
-                        "status",
-                        "revision",
-                        "server_time",
-                        "rule_id",
-                        "prompt_key",
-                        "update",
-                        "maintenance",
-                        "cache"
+                        "title",
+                        "message",
+                        "ends_at",
+                        "link"
                       ],
-                      "type": "object"
+                      "type": [
+                        "object",
+                        "null"
+                      ]
                     },
-                    {
-                      "additionalProperties": false,
-                      "properties": {
-                        "cache": {
-                          "additionalProperties": false,
-                          "properties": {
-                            "stale_if_error_seconds": {
-                              "minimum": 0,
-                              "type": "integer"
-                            },
-                            "ttl_seconds": {
-                              "maximum": 300,
-                              "minimum": 30,
-                              "type": "integer"
-                            }
-                          },
-                          "required": [
-                            "ttl_seconds",
-                            "stale_if_error_seconds"
-                          ],
-                          "type": "object"
-                        },
-                        "maintenance": {
-                          "type": "null"
-                        },
-                        "prompt_key": {
-                          "minLength": 1,
-                          "type": "string"
-                        },
-                        "revision": {
-                          "minimum": 0,
-                          "type": "integer"
-                        },
-                        "rule_id": {
-                          "maxLength": 64,
-                          "minLength": 1,
-                          "type": "string"
-                        },
-                        "server_time": {
-                          "type": "string"
-                        },
-                        "status": {
-                          "enum": [
-                            "force_update"
-                          ],
-                          "type": "string"
-                        },
-                        "update": {
-                          "additionalProperties": false,
-                          "properties": {
-                            "latest_version": {
-                              "maxLength": 64,
-                              "minLength": 1,
-                              "type": [
-                                "string",
-                                "null"
-                              ]
-                            },
-                            "message": {
-                              "maxLength": 500,
-                              "type": "string"
-                            },
-                            "primary_label": {
-                              "maxLength": 30,
-                              "type": "string"
-                            },
-                            "reprompt_after_seconds": {
-                              "type": "null"
-                            },
-                            "secondary_label": {
-                              "type": "null"
-                            },
-                            "store_url": {
-                              "maxLength": 2048,
-                              "minLength": 1,
-                              "type": "string"
-                            },
-                            "title": {
-                              "maxLength": 80,
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "store_url",
-                            "latest_version",
-                            "title",
-                            "message",
-                            "primary_label",
-                            "secondary_label",
-                            "reprompt_after_seconds"
-                          ],
-                          "type": "object"
-                        }
-                      },
-                      "required": [
-                        "status",
-                        "revision",
-                        "server_time",
-                        "rule_id",
-                        "prompt_key",
-                        "update",
-                        "maintenance",
-                        "cache"
-                      ],
-                      "type": "object"
+                    "prompt_key": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
-                    {
-                      "additionalProperties": false,
+                    "revision": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "rule_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "server_time": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "description": "One of ok, soft_update, force_update, maintenance. Any other value means ok.",
+                      "type": "string"
+                    },
+                    "update": {
+                      "additionalProperties": {},
                       "properties": {
-                        "cache": {
-                          "additionalProperties": false,
-                          "properties": {
-                            "stale_if_error_seconds": {
-                              "minimum": 0,
-                              "type": "integer"
-                            },
-                            "ttl_seconds": {
-                              "maximum": 60,
-                              "minimum": 30,
-                              "type": "integer"
-                            }
-                          },
-                          "required": [
-                            "ttl_seconds",
-                            "stale_if_error_seconds"
-                          ],
-                          "type": "object"
+                        "latest_version": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
-                        "maintenance": {
-                          "additionalProperties": false,
-                          "properties": {
-                            "ends_at": {
-                              "type": [
-                                "string",
-                                "null"
-                              ]
-                            },
-                            "link": {
-                              "additionalProperties": false,
-                              "properties": {
-                                "label": {
-                                  "maxLength": 30,
-                                  "type": "string"
-                                },
-                                "url": {
-                                  "maxLength": 2048,
-                                  "minLength": 1,
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "label",
-                                "url"
-                              ],
-                              "type": [
-                                "object",
-                                "null"
-                              ]
-                            },
-                            "message": {
-                              "maxLength": 500,
-                              "type": "string"
-                            },
-                            "title": {
-                              "maxLength": 80,
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "title",
-                            "message",
-                            "ends_at",
-                            "link"
-                          ],
-                          "type": "object"
-                        },
-                        "prompt_key": {
-                          "minLength": 1,
+                        "message": {
                           "type": "string"
                         },
-                        "revision": {
-                          "minimum": 0,
-                          "type": "integer"
-                        },
-                        "rule_id": {
-                          "maxLength": 64,
-                          "minLength": 1,
+                        "primary_label": {
                           "type": "string"
                         },
-                        "server_time": {
+                        "reprompt_after_seconds": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "secondary_label": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "store_url": {
                           "type": "string"
                         },
-                        "status": {
-                          "enum": [
-                            "maintenance"
-                          ],
+                        "title": {
                           "type": "string"
-                        },
-                        "update": {
-                          "type": "null"
                         }
                       },
                       "required": [
-                        "status",
-                        "revision",
-                        "server_time",
-                        "rule_id",
-                        "prompt_key",
-                        "update",
-                        "maintenance",
-                        "cache"
+                        "store_url",
+                        "latest_version",
+                        "title",
+                        "message",
+                        "primary_label",
+                        "secondary_label",
+                        "reprompt_after_seconds"
                       ],
-                      "type": "object"
+                      "type": [
+                        "object",
+                        "null"
+                      ]
                     }
-                  ]
+                  },
+                  "required": [
+                    "status",
+                    "revision",
+                    "cache",
+                    "server_time"
+                  ],
+                  "type": "object"
                 }
               }
             },
-            "description": "Decision",
+            "description": "Decision. Known statuses are ok, soft_update, force_update and maintenance; a client treats any other status as ok and ignores unknown fields (additive changes stay inside /v1).",
             "headers": {
               "Cache-Control": {
                 "required": true,

@@ -1,0 +1,86 @@
+{
+  "id": "soft_dismissal_future_dated_prompts_again",
+  "group": "soft_dismissal",
+  "description": "A dismissal dated after now (the clock moved back) is untrusted: it is deleted and the soft update prompts again; a later dismissal works normally.",
+  "request_key": {
+    "app_key": "vf_pub_a1B2c3D4e5F6g7H8i9J0k1L2",
+    "platform": "ios",
+    "version": "1.0.0",
+    "build": "100"
+  },
+  "os_version": "17.4",
+  "steps": [
+    {
+      "at_ms": 1800000000000,
+      "event": {
+        "type": "check"
+      },
+      "network": [
+        {
+          "type": "response",
+          "fixture": "soft_update.json",
+          "status": 200
+        }
+      ],
+      "expect": {
+        "status": "soft_update",
+        "source": "network",
+        "shouldPrompt": true
+      }
+    },
+    {
+      "at_ms": 1800864000000,
+      "event": {
+        "type": "dismiss_soft"
+      },
+      "network": [],
+      "expect": {
+        "status": "soft_update",
+        "source": "network",
+        "shouldPrompt": false
+      }
+    },
+    {
+      "at_ms": 1800000002000,
+      "event": {
+        "type": "clock_set"
+      }
+    },
+    {
+      "at_ms": 1800000002000,
+      "event": {
+        "type": "check"
+      },
+      "network": [],
+      "expect": {
+        "status": "soft_update",
+        "source": "cache",
+        "shouldPrompt": true
+      }
+    },
+    {
+      "at_ms": 1800000003000,
+      "event": {
+        "type": "dismiss_soft"
+      },
+      "network": [],
+      "expect": {
+        "status": "soft_update",
+        "source": "cache",
+        "shouldPrompt": false
+      }
+    },
+    {
+      "at_ms": 1800000004000,
+      "event": {
+        "type": "check"
+      },
+      "network": [],
+      "expect": {
+        "status": "soft_update",
+        "source": "cache",
+        "shouldPrompt": false
+      }
+    }
+  ]
+}

@@ -205,6 +205,12 @@ describe('mutations', () => {
     );
   });
 
+  it('fails when a future-dated dismissal is kept', async () => {
+    expect(await failing({ keepFutureDismissals: true })).toContain(
+      'soft_dismissal_future_dated_prompts_again',
+    );
+  });
+
   it('fails when a transport call lacks os_version', async () => {
     const ids = await failing({ dropOsVersion: true });
     expect(ids).toContain('normal_ok');
