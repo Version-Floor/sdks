@@ -1,0 +1,35 @@
+{
+  "name": "versionfloor-example-react-native",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "react-native start",
+    "android": "react-native run-android",
+    "ios": "react-native run-ios",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@versionfloor/react-native": "workspace:*",
+    "react": "18.3.1",
+    "react-native": "0.77.3",
+    "react-native-device-info": "15.0.2"
+  },
+  "devDependencies": {
+    "@babel/core": "7.29.16",
+    "@babel/runtime": "7.29.16",
+    "@react-native-community/cli": "15.0.1",
+    "@react-native-community/cli-platform-android": "15.0.1",
+    "@react-native-community/cli-platform-ios": "15.0.1",
+    "@react-native/babel-preset": "0.77.3",
+    "@react-native/codegen": "0.77.3",
+    "@react-native/gradle-plugin": "0.77.3",
+    "@react-native/metro-config": "0.77.3",
+    "@react-native/typescript-config": "0.77.3",
+    "@types/react": "18.3.32",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,67 @@
+# Runs only in the public mirror. Real publishing stays off until SDK_PUBLISH_ENABLED is "true" (TASK-073).
+name: Publish React Native SDK
+
+on:
+  push:
+    tags:
+      - 'rn-v[0-9]+.[0-9]+.[0-9]+*'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: Tag version equals package version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          pkg_version="$(node -p "require('./react-native/package.json').version")"
+          if [ "${TAG}" != "rn-v${pkg_version}" ]; then
+            echo "Tag ${TAG} does not match package version ${pkg_version}" >&2
+            exit 1
+          fi
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @versionfloor/react-native run lint
+      - run: pnpm --filter @versionfloor/react-native run typecheck
+      - run: pnpm --filter @versionfloor/react-native run test
+      - run: pnpm --filter @versionfloor/react-native run build
+      - run: node react-native/scripts/check-size.mjs
+      - name: Publish dry run
+        working-directory: react-native
+        run: npm publish --provenance --access public --dry-run
+
+  publish:
+    needs: verify
+    if: ${{ vars.SDK_PUBLISH_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+      - name: npm supports trusted publishing
+        run: |
+          npm install --global npm@11.5.1
+          npm --version
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @versionfloor/react-native run build
+      - name: Publish with trusted publishing (OIDC, no token)
+        working-directory: react-native
+        run: npm publish --provenance --access public

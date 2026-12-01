@@ -35,4 +35,12 @@ test('unknown fixture answers 500 and keeps running', async () => {
 test('counts decision requests and prints the user agent', async () => {
   assert.equal(await (await fetch(`${base}/__requests`)).text(), '5');
   assert.ok(lines.includes('user-agent: test-agent/1'));
+  assert.ok(lines.includes('query: ?platform=ios'));
+});
+
+test('ttl override rewrites cache.ttl_seconds and can be cleared', async () => {
+  await fetch(`${base}/__set?fixture=force_update&ttl=2`);
+  assert.equal((await (await dec()).json()).cache.ttl_seconds, 2);
+  await fetch(`${base}/__set?ttl=`);
+  assert.equal((await (await dec()).json()).cache.ttl_seconds, 300);
 });

@@ -1,0 +1,36 @@
+# Run through scripts/smoke.sh. Env: DEV_LINK, STUB_URL, PLATFORM (android or ios).
+appId: dev.versionfloor.example.expo
+env:
+  FIXTURE: ok
+---
+- clearState
+- stopApp
+- openLink: ${DEV_LINK}
+- tapOn:
+    text: 'Continue'
+    optional: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: 'Close'
+          optional: true
+- extendedWaitUntil:
+    visible: 'Update required'
+    timeout: 120000
+- assertVisible: 'Update'
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - pressKey: back
+      - assertVisible: 'Update required'
+- runScript: set-fixture.js
+- pressKey: home
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: 'VersionFloor Expo example'
+    timeout: 30000
+- assertNotVisible: 'Update required'

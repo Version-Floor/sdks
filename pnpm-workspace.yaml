@@ -2,3 +2,5 @@ packages:
   - react-native
   - examples/expo
   - examples/react-native
+allowBuilds:
+  esbuild: true

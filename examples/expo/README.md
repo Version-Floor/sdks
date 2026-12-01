@@ -78,3 +78,7 @@ All requests carried `X-VersionFloor-SDK: react-native/0.1.0`. On Android the ba
 force update and maintenance screens up, and a system font scale of 2.0 kept them readable (title
 and buttons wrap, content scrolls). Not tried: a development build (Expo Go only), RTL,
 VoiceOver, TalkBack, dark mode.
+
+## Smoke test
+
+`scripts/smoke.sh <android|ios>` starts the stub server (`--ttl 2`), Metro and the Maestro flow `.maestro/force-update.yaml` against the development build. Start your own emulator or simulator first and pass it: `ANDROID_SERIAL=emulator-5554 scripts/smoke.sh android` or `SIM_UDID=<udid> scripts/smoke.sh ios`. Needs the Maestro CLI. Stub and Metro stop when the script exits.
