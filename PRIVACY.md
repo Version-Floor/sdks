@@ -26,7 +26,7 @@ The check call and the stored decision record fall under Article 5(3) of the ePr
 
 | SDK | Default `User-Agent` (captured) | Privacy manifest status |
 | --- | --- | --- |
-| Flutter | todo | todo |
+| Flutter | `Dart/3.11 (dart:io)` on Android (emulator, API 35) and on iOS (simulator, iOS 26.0), captured on 2026-12-01 from `examples/flutter` against `tools/stub-server.mjs --print-headers` (Flutter 3.41.6). The version part follows the Dart SDK of the build | The package ships no iOS code. Its iOS dependencies, resolved versions checked in the pub cache sources on 2026-12-01: `package_info_plus` 10.2.2 ships `PrivacyInfo.xcprivacy` (no tracking, no accessed API types); `shared_preferences_foundation` 2.5.7 (via `shared_preferences` 2.5.6) ships one (declares `NSPrivacyAccessedAPICategoryUserDefaults`, reason `1C8F.1`); `url_launcher_ios` 6.4.2 (via `url_launcher` 6.3.3) ships one (no tracking, no accessed API types). Apple aggregates the manifests of all pods in the app |
 | React Native | todo | todo |
 | iOS | todo | todo |
 | Android | todo | todo |

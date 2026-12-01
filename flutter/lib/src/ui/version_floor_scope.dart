@@ -15,6 +15,7 @@ const Duration _holdCap = Duration(seconds: 2);
 /// Use it in `MaterialApp.builder` or `CupertinoApp.builder`. It sits above the
 /// `Navigator`, so the screens are drawn in its own `Stack`, not with `showDialog`.
 class VersionFloorScope extends StatefulWidget {
+  /// Creates the gate widget.
   const VersionFloorScope({
     super.key,
     required this.child,
@@ -24,10 +25,19 @@ class VersionFloorScope extends StatefulWidget {
     this.maintenanceBuilder,
   });
 
+  /// Host content shown below the gate.
   final Widget? child;
+
+  /// Colors, text styles and logo of the default screens.
   final VfTheme? theme;
+
+  /// Replaces the force update screen.
   final VfScreenBuilder? forceUpdateBuilder;
+
+  /// Replaces the soft update screen.
   final VfScreenBuilder? softUpdateBuilder;
+
+  /// Replaces the maintenance screen.
   final VfScreenBuilder? maintenanceBuilder;
 
   @override

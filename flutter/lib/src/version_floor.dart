@@ -17,6 +17,7 @@ import 'state_machine.dart';
 class VersionFloor {
   VersionFloor._();
 
+  /// The single SDK instance.
   static final VersionFloor instance = VersionFloor._();
 
   VfStateMachine? _machine;
@@ -36,6 +37,7 @@ class VersionFloor {
   }
 
   @visibleForTesting
+  /// Like [configure] with replaceable parts, for tests.
   static void configureForTesting(
     String appKey, {
     VfOptions options = const VfOptions(),
@@ -45,6 +47,7 @@ class VersionFloor {
   }
 
   @visibleForTesting
+  /// Clears the instance so tests can configure again.
   static void resetForTesting() {
     instance._decision.value = VfDecision.fallback;
     instance._lifecycle?.dispose();
@@ -125,6 +128,8 @@ class VersionFloor {
     return seconds == null ? null : Duration(seconds: seconds);
   }
 
+  /// Runs a check and returns the resulting decision. Concurrent calls share one request.
+  /// With [force] the cached record is ignored.
   Future<VfDecision> check({bool force = false}) async {
     final machine = _machine;
     if (machine == null) {
@@ -150,12 +155,14 @@ class VersionFloor {
     return _open(update.storeUrl);
   }
 
+  /// Opens the maintenance link of the current decision, if any.
   Future<bool> openMaintenanceLink() async {
     final link = decision.value.maintenance?.link;
     if (link == null) return false;
     return _open(link.url);
   }
 
+  /// Hides the current soft update and remembers the dismissal.
   Future<void> dismissSoftUpdate() async {
     await _machine?.dismissSoft();
   }

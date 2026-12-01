@@ -1,7 +1,13 @@
 name: versionfloor
-description: Force update, soft update and maintenance mode for Flutter apps. Placeholder name until the brand decision.
+description: Force update, soft update and maintenance mode for Flutter apps, decided by the VersionFloor service. Placeholder name until the brand decision.
 version: 0.1.0
-publish_to: none
+repository: https://github.com/versionfloor/sdks/tree/main/flutter
+issue_tracker: https://github.com/versionfloor/sdks/issues
+topics:
+  - force-update
+  - app-update
+  - maintenance-mode
+  - release-management
 
 environment:
   sdk: ">=3.10.0 <4.0.0"

@@ -1,0 +1,63 @@
+# Runs only in the public mirror. Real publishing stays off until SDK_PUBLISH_ENABLED is "true" (TASK-073).
+name: Publish Flutter SDK
+
+on:
+  push:
+    tags:
+      - 'flutter-v[0-9]+.[0-9]+.[0-9]+*'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flutter
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          cache: true
+      - name: Tag version equals pubspec version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          pub_version="$(sed -n 's/^version: *//p' pubspec.yaml | tr -d '\r' | head -n 1)"
+          if [ "${TAG}" != "flutter-v${pub_version}" ]; then
+            echo "Tag ${TAG} does not match pubspec version ${pub_version}" >&2
+            exit 1
+          fi
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: flutter analyze
+      - run: flutter test
+      - run: dart run tool/check_package.dart
+      - run: flutter pub publish --dry-run
+
+  publish:
+    needs: verify
+    if: ${{ vars.SDK_PUBLISH_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    environment: pub-dev
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: flutter
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter pub publish --force

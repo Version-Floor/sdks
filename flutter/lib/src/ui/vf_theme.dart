@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 /// Look of the default screens. Every field left null follows the host theme.
 class VfTheme {
+  /// Creates a theme; unset values come from the host theme.
   const VfTheme({
     this.logo,
     this.backgroundColor,
@@ -16,17 +17,32 @@ class VfTheme {
 
   /// Shown above the title of every default screen.
   final Widget? logo;
+
+  /// Logo shown on the default screens.
   final Color? backgroundColor;
+
+  /// Screen background color.
   final Color? textColor;
+
+  /// Text color.
   final Color? accentColor;
+
+  /// Accent color of buttons.
   final Color? onAccentColor;
+
+  /// Color of text on accent buttons.
   final TextStyle? titleStyle;
+
+  /// Style of titles.
   final TextStyle? messageStyle;
+
+  /// Style of body text.
   final TextStyle? buttonTextStyle;
 }
 
 /// A [VfTheme] with the host theme filled in.
 class VfResolvedTheme {
+  /// Creates a resolved theme.
   const VfResolvedTheme({
     required this.logo,
     required this.backgroundColor,
@@ -38,13 +54,28 @@ class VfResolvedTheme {
     required this.buttonTextStyle,
   });
 
+  /// Logo, when set.
   final Widget? logo;
+
+  /// Background color.
   final Color backgroundColor;
+
+  /// Text color.
   final Color textColor;
+
+  /// Accent color.
   final Color accentColor;
+
+  /// Color on accent.
   final Color onAccentColor;
+
+  /// Title style.
   final TextStyle titleStyle;
+
+  /// Message style.
   final TextStyle messageStyle;
+
+  /// Button label style.
   final TextStyle buttonTextStyle;
 
   /// True when the host app is a `CupertinoApp` (no Material localizations).
@@ -56,6 +87,7 @@ class VfResolvedTheme {
       ? Theme.of(context).scaffoldBackgroundColor
       : CupertinoTheme.of(context).scaffoldBackgroundColor;
 
+  /// Resolves [theme] against the host theme of [context].
   factory VfResolvedTheme.of(BuildContext context, VfTheme? theme) {
     final Color background;
     final Color text;
