@@ -32,7 +32,7 @@ internal interface Storage {
     fun remove(key: String)
 }
 
-/** Opens a store or maintenance URL. The real one arrives with TASK-069. */
+/** Opens a store or maintenance URL. */
 internal interface UrlOpener {
     fun open(url: String): Boolean
 }
@@ -100,9 +100,4 @@ internal object SystemClock : Clock {
     override fun nowMs(): Long = System.currentTimeMillis()
 
     override suspend fun delay(millis: Long) = kotlinx.coroutines.delay(millis)
-}
-
-/** Placeholder until the real opener of TASK-069. */
-internal object NoUrlOpener : UrlOpener {
-    override fun open(url: String): Boolean = false
 }

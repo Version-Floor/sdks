@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "versionfloor-android"
 include(":versionfloor")
+include(":versionfloor-compose")

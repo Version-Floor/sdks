@@ -6,6 +6,7 @@ plugins {
 android {
     namespace = "dev.versionfloor"
     compileSdk = 36
+    resourcePrefix = "vf_"
 
     defaultConfig {
         minSdk = 23
@@ -29,6 +30,8 @@ android {
         checkDependencies = true
         // compileSdk 37 is not installed on the build machine; versions are pinned on purpose.
         disable += "GradleDependency"
+        // lifecycle 2.9.4 ships lint checks built for an older Kotlin analysis API.
+        disable += "ObsoleteLintCustomCheck"
     }
 
     testOptions {

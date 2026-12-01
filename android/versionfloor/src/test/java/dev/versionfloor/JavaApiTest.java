@@ -72,7 +72,7 @@ public class JavaApiTest {
         assertSame(DecisionStatus.FORCE_UPDATE, decision.getStatus());
         assertTrue(decision.getShouldPrompt());
         assertEquals("https://apps.apple.com/app/id123456789", decision.getUpdate().getStoreUrl());
-        assertFalse(VersionFloor.openStore()); // no opener until TASK-069
+        VersionFloor.openStore(); // starts ACTION_VIEW for the store URL
         VersionFloor.dismissSoftUpdate();
         VersionFloor.reset();
         assertEquals(DecisionSource.FALLBACK, VersionFloor.getDecision().getValue().getSource());

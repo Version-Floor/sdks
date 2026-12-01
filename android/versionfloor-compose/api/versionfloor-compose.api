@@ -1,0 +1,5 @@
+public final class dev/versionfloor/compose/VersionFloorGateKt {
+	public static final fun VersionFloor (Landroidx/compose/ui/Modifier;Ldev/versionfloor/ui/VersionFloorTheme;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun rememberVersionFloorDecision (Landroidx/compose/runtime/Composer;I)Landroidx/compose/runtime/State;
+}
+

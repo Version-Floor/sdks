@@ -14,7 +14,7 @@ brings them back. Issues live on this repository.
 | Flutter | filled by TASK-059 |
 | React Native | `pnpm --dir sdks install --frozen-lockfile`, then `pnpm --dir sdks --filter @versionfloor/react-native run lint`, `run typecheck`, `run test`, `run build` |
 | iOS | from `sdks/`: `swift build -Xswiftc -warnings-as-errors && swift test`, then `xcodebuild test -scheme VersionFloor -destination 'platform=iOS Simulator,name=<iPhone simulator>'` and `xcodebuild build -project examples/ios/VersionFloorExample.xcodeproj -scheme VersionFloorExample -destination 'platform=iOS Simulator,name=<iPhone simulator>'`, then `xcodebuild docbuild -scheme VersionFloor -destination 'generic/platform=iOS'`, `ios/scripts/undocumented-symbols.sh` and `examples/ios/scripts/ui-smoke.sh` |
-| Android | filled by TASK-068 |
+| Android | `cd android && ./gradlew test lint apiCheck`, then `cd examples/android && ./gradlew assembleDebug` |
 | Stub server | `node --test tools/` |
 
 ## Parity rule

@@ -135,6 +135,9 @@ public final class dev/versionfloor/VersionFloorException : java/lang/Exception 
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 }
 
+public abstract interface annotation class dev/versionfloor/VersionFloorInternalApi : java/lang/annotation/Annotation {
+}
+
 public final class dev/versionfloor/VersionFloorOptions {
 	public synthetic fun <init> (Ldev/versionfloor/VersionFloorOptions$Builder;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAppVersion ()Ljava/lang/String;
@@ -162,5 +165,71 @@ public final class dev/versionfloor/VersionFloorOptions$Builder {
 	public final fun logLevel (Ldev/versionfloor/LogLevel;)Ldev/versionfloor/VersionFloorOptions$Builder;
 	public final fun onError (Ldev/versionfloor/ErrorHandler;)Ldev/versionfloor/VersionFloorOptions$Builder;
 	public final fun requestTimeoutMillis (J)Ldev/versionfloor/VersionFloorOptions$Builder;
+}
+
+public final class dev/versionfloor/ui/DefaultVersionFloorActions : dev/versionfloor/ui/VersionFloorActions {
+	public static final field INSTANCE Ldev/versionfloor/ui/DefaultVersionFloorActions;
+	public fun dismissSoftUpdate ()V
+	public fun openMaintenanceLink ()Z
+	public fun openStore ()Z
+}
+
+public final class dev/versionfloor/ui/ResolvedVersionFloorTheme {
+	public final fun getAccentColor ()I
+	public final fun getBackgroundColor ()I
+	public final fun getLogo ()Landroid/graphics/drawable/Drawable;
+	public final fun getOnAccentColor ()I
+	public final fun getTextColor ()I
+}
+
+public abstract interface class dev/versionfloor/ui/VersionFloorActions {
+	public abstract fun dismissSoftUpdate ()V
+	public abstract fun openMaintenanceLink ()Z
+	public abstract fun openStore ()Z
+}
+
+public final class dev/versionfloor/ui/VersionFloorPresenter {
+	public static final field INSTANCE Ldev/versionfloor/ui/VersionFloorPresenter;
+	public static final fun attach (Landroid/app/Application;)V
+	public static final fun attach (Landroid/app/Application;Ldev/versionfloor/ui/VersionFloorUi;)V
+	public static synthetic fun attach$default (Landroid/app/Application;Ldev/versionfloor/ui/VersionFloorUi;ILjava/lang/Object;)V
+}
+
+public final class dev/versionfloor/ui/VersionFloorTheme {
+	public fun <init> ()V
+	public fun <init> (Landroid/graphics/drawable/Drawable;)V
+	public fun <init> (Landroid/graphics/drawable/Drawable;Ljava/lang/Integer;)V
+	public fun <init> (Landroid/graphics/drawable/Drawable;Ljava/lang/Integer;Ljava/lang/Integer;)V
+	public fun <init> (Landroid/graphics/drawable/Drawable;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;)V
+	public fun <init> (Landroid/graphics/drawable/Drawable;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Landroid/graphics/drawable/Drawable;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAccentColor ()Ljava/lang/Integer;
+	public final fun getBackgroundColor ()Ljava/lang/Integer;
+	public final fun getLogo ()Landroid/graphics/drawable/Drawable;
+	public final fun getOnAccentColor ()Ljava/lang/Integer;
+	public final fun getTextColor ()Ljava/lang/Integer;
+	public final fun resolve (Landroid/content/Context;)Ldev/versionfloor/ui/ResolvedVersionFloorTheme;
+}
+
+public final class dev/versionfloor/ui/VersionFloorUi {
+	public fun <init> ()V
+	public synthetic fun <init> (Ldev/versionfloor/ui/VersionFloorUi$Builder;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getForceUpdateFactory ()Ldev/versionfloor/ui/VersionFloorViewFactory;
+	public final fun getMaintenanceFactory ()Ldev/versionfloor/ui/VersionFloorViewFactory;
+	public final fun getSoftUpdateFactory ()Ldev/versionfloor/ui/VersionFloorViewFactory;
+	public final fun getTheme ()Ldev/versionfloor/ui/VersionFloorTheme;
+}
+
+public final class dev/versionfloor/ui/VersionFloorUi$Builder {
+	public fun <init> ()V
+	public final fun build ()Ldev/versionfloor/ui/VersionFloorUi;
+	public final fun forceUpdate (Ldev/versionfloor/ui/VersionFloorViewFactory;)Ldev/versionfloor/ui/VersionFloorUi$Builder;
+	public final fun maintenance (Ldev/versionfloor/ui/VersionFloorViewFactory;)Ldev/versionfloor/ui/VersionFloorUi$Builder;
+	public final fun softUpdate (Ldev/versionfloor/ui/VersionFloorViewFactory;)Ldev/versionfloor/ui/VersionFloorUi$Builder;
+	public final fun theme (Ldev/versionfloor/ui/VersionFloorTheme;)Ldev/versionfloor/ui/VersionFloorUi$Builder;
+}
+
+public abstract interface class dev/versionfloor/ui/VersionFloorViewFactory {
+	public abstract fun create (Landroid/app/Activity;Ldev/versionfloor/Decision;Ldev/versionfloor/ui/VersionFloorActions;)Landroid/view/View;
 }
 

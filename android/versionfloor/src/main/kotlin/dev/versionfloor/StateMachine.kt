@@ -27,7 +27,12 @@ internal class StateMachine(
     private val contextProvider: () -> RequestContext?,
     val decision: MutableStateFlow<Decision> = MutableStateFlow(Decision.FALLBACK),
     private val onDecision: (Decision) -> Unit = {},
+    private val firstResolved: MutableStateFlow<Boolean> = MutableStateFlow(false),
 ) {
+    /** `ttl_seconds` of the last response behind a decision; null before the first one. */
+    @Volatile var cacheTtlSeconds: Long? = null
+        private set
+
     @Volatile private var context: RequestContext? = null
     private val storeLock = Mutex()
     private val stateLock = Any()
@@ -61,6 +66,7 @@ internal class StateMachine(
     fun reset() {
         generation.incrementAndGet()
         synchronized(stateLock) { inFlight = null }
+        cacheTtlSeconds = null
         emit(Decision.FALLBACK, generation.get())
         enqueue { storeLock.withLock { store.remove() } }
     }
@@ -84,7 +90,7 @@ internal class StateMachine(
                 val now = clock.nowMs()
                 rec.dismissals[response.promptKey] = now
                 store.save(rec)
-                emit(decide(rec, current.source, now), gen)
+                emit(decide(rec, current.source, now, gen), gen)
             }
         } catch (e: CancellationException) {
             throw e
@@ -123,6 +129,14 @@ internal class StateMachine(
 
     private suspend fun run(force: Boolean, gen: Int): Decision {
         try {
+            return runCheck(force, gen)
+        } finally {
+            if (gen == generation.get()) firstResolved.value = true
+        }
+    }
+
+    private suspend fun runCheck(force: Boolean, gen: Int): Decision {
+        try {
             val ctx = resolveContext() ?: return emit(Decision.FALLBACK, gen)
             synchronized(stateLock) { operations }?.join()
             if (gen != generation.get()) return decision.value
@@ -133,7 +147,7 @@ internal class StateMachine(
             if (rec != null && cached != null && !force && first >= rec.fetchedAt &&
                 first - rec.fetchedAt < cached.ttlSeconds * 1000
             ) {
-                return emit(decide(rec, DecisionSource.CACHE, first), gen)
+                return emit(decide(rec, DecisionSource.CACHE, first, gen), gen)
             }
 
             val outcome = client.fetch(key, ctx.locale, ctx.osVersion)
@@ -145,7 +159,7 @@ internal class StateMachine(
                     val latest = store.load(key)
                     val next = CacheRecord(key, fresh, now, latest?.dismissals ?: HashMap())
                     store.save(next)
-                    emit(decide(next, DecisionSource.NETWORK, now), gen)
+                    emit(decide(next, DecisionSource.NETWORK, now, gen), gen)
                 }
             }
 
@@ -160,7 +174,7 @@ internal class StateMachine(
                 if (latest != null && old != null && blocking && now >= latest.fetchedAt &&
                     now - latest.fetchedAt < (old.ttlSeconds + old.staleIfErrorSeconds) * 1000
                 ) {
-                    return emit(decide(latest, DecisionSource.STALE_CACHE, now), gen)
+                    return emit(decide(latest, DecisionSource.STALE_CACHE, now, gen), gen)
                 }
                 if (latest != null && blocking) store.clearResponse(latest)
                 emit(Decision.FALLBACK, gen)
@@ -187,8 +201,9 @@ internal class StateMachine(
         return value
     }
 
-    private fun decide(rec: CacheRecord, source: DecisionSource, now: Long): Decision {
+    private fun decide(rec: CacheRecord, source: DecisionSource, now: Long, gen: Int): Decision {
         val r = rec.response!!
+        synchronized(stateLock) { if (gen == generation.get()) cacheTtlSeconds = r.ttlSeconds }
         var shouldPrompt = r.status != DecisionStatus.OK
         if (r.status == DecisionStatus.SOFT_UPDATE) {
             val at = rec.dismissals[r.promptKey]

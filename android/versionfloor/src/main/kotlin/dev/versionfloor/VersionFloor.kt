@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import dev.versionfloor.ui.AndroidUrlOpener
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -47,10 +48,12 @@ public object VersionFloor {
         val reporter: Reporter,
         val poster: MainPoster,
         val opener: UrlOpener,
+        val holdUntilFirstDecision: Boolean,
     )
 
     private val lock = Any()
     private val flow = MutableStateFlow(Decision.FALLBACK)
+    private val resolved = MutableStateFlow(false)
     private val listeners = CopyOnWriteArrayList<DecisionListener>()
     @Volatile private var instance: Instance? = null
 
@@ -104,9 +107,14 @@ public object VersionFloor {
                     contextProvider = { detect(env, appKey, options) },
                     decision = flow,
                     onDecision = { notifyListeners(poster, reporter, it) },
+                    firstResolved = resolved,
                 )
                 flow.value = Decision.FALLBACK
-                created = Instance(machine, scope, reporter, poster, deps.urlOpener ?: NoUrlOpener)
+                resolved.value = false
+                created = Instance(
+                    machine, scope, reporter, poster, deps.urlOpener ?: AndroidUrlOpener(app),
+                    options.holdUntilFirstDecision,
+                )
                 instance = created
             } catch (e: Throwable) {
                 reporter.report(e)
@@ -164,6 +172,29 @@ public object VersionFloor {
     @JvmStatic
     public fun openMaintenanceLink(): Boolean = openUrl(flow.value.maintenance?.link?.url)
 
+    /** True once the first check after `configure` has finished, whatever its outcome. For the UI modules. */
+    @VersionFloorInternalApi
+    @JvmStatic
+    public val firstResolved: StateFlow<Boolean>
+        get() = resolved
+
+    /** The configured `holdUntilFirstDecision`; false before `configure`. For the UI modules. */
+    @VersionFloorInternalApi
+    @JvmStatic
+    public fun holdUntilFirstDecision(): Boolean = instance?.holdUntilFirstDecision ?: false
+
+    /** `ttl_seconds` of the last response, null before the first one. For the UI modules. */
+    @VersionFloorInternalApi
+    @JvmStatic
+    public fun cacheTtlSeconds(): Long? = instance?.machine?.cacheTtlSeconds
+
+    /** Sends an error from the UI modules to `onError` and the log. */
+    @VersionFloorInternalApi
+    @JvmStatic
+    public fun report(error: Throwable) {
+        instance?.reporter?.report(error)
+    }
+
     /** Records a dismissal for the current soft update. */
     @JvmStatic
     public fun dismissSoftUpdate() {
@@ -182,6 +213,7 @@ public object VersionFloor {
             instance = null
             listeners.clear()
             flow.value = Decision.FALLBACK
+            resolved.value = false
         }
     }
 

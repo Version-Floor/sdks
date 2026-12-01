@@ -83,7 +83,9 @@ class StateMachineTest {
         check(rig)
         runBlocking { rig.machine.dismissSoftNow() }
         assertTrue(rig.storage.values[storageKey]!!.contains("dismissals"))
+        assertNotNull(rig.machine.cacheTtlSeconds)
         rig.machine.reset()
+        assertNull("reset clears the ttl", rig.machine.cacheTtlSeconds)
         assertEquals(Decision.FALLBACK, rig.machine.decision.value)
         assertNull(rig.storage.values[storageKey])
         assertEquals(1, rig.transport.calls.size)
@@ -194,6 +196,7 @@ class StateMachineTest {
             runBlocking { stale.await() }
             assertEquals("a stale resolve cannot emit after reset", Decision.FALLBACK, machine.decision.value)
             assertNull("a stale resolve cannot save after reset", rig.storage.values[storageKey])
+            assertNull("a stale resolve cannot set the ttl after reset", machine.cacheTtlSeconds)
             val next = runBlocking { machine.check() }
             assertEquals(2, rig.transport.calls.size)
             assertEquals(DecisionStatus.SOFT_UPDATE, next.status)
