@@ -315,3 +315,47 @@ describe('stores options', () => {
     expect(VersionFloor.holdUntilFirstDecision).toBe(true);
   });
 });
+
+describe('foreground trigger and first resolution', () => {
+  type Listener = (state: string) => void;
+  function fakeAppState() {
+    const state = { listeners: [] as Listener[], removed: 0, currentState: 'active' };
+    return {
+      state,
+      source: {
+        currentState: 'active',
+        addEventListener: (_t: 'change', l: Listener) => {
+          state.listeners.push(l);
+          return {
+            remove: () => {
+              state.removed += 1;
+            },
+          };
+        },
+      },
+    };
+  }
+
+  it('checks once per transition to active and stops after a reset of the instance', async () => {
+    const app = fakeAppState();
+    const { transport } = setup({}, { appState: app.source });
+    transport.script = [ok(), ok()];
+    app.state.listeners[0]!('active');
+    await new Promise((r) => setTimeout(r, 5));
+    expect(transport.requests).toHaveLength(0);
+    app.state.listeners[0]!('background');
+    app.state.listeners[0]!('active');
+    await new Promise((r) => setTimeout(r, 5));
+    expect(transport.requests).toHaveLength(1);
+    internals.resetForTesting();
+    expect(app.state.removed).toBe(1);
+  });
+
+  it('reports firstResolved after the first check only', async () => {
+    const { transport } = setup();
+    expect(VersionFloor.firstResolved).toBe(false);
+    transport.script = [ok()];
+    await VersionFloor.check();
+    expect(VersionFloor.firstResolved).toBe(true);
+  });
+});

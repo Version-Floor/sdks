@@ -10,6 +10,7 @@
   "source": "./src/index.ts",
   "files": [
     "src",
+    "!src/**/__tests__",
     "lib",
     "LICENSE",
     "README.md"
@@ -47,6 +48,7 @@
     "@babel/core": "7.29.16",
     "@eslint/js": "10.0.1",
     "@react-native/babel-preset": "0.77.3",
+    "@testing-library/react-native": "13.3.3",
     "@types/jest": "29.5.14",
     "@types/node": "26.6.11",
     "@types/react": "18.3.32",
@@ -55,6 +57,7 @@
     "react": "18.3.1",
     "react-native": "0.77.3",
     "react-native-builder-bob": "0.44.1",
+    "react-test-renderer": "18.3.1",
     "typescript": "5.9.3",
     "typescript-eslint": "8.74.0"
   },

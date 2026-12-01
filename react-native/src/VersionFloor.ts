@@ -1,8 +1,9 @@
+import { appStateSource, linkingOpener } from './adapters/platform';
 import { resolveEnvironment } from './adapters/resolve';
 import { FetchTransport, systemClock } from './adapters/runtime';
 import { LazyStorage, resolveStorage } from './adapters/storage';
 import { DecisionClient } from './core/client';
-import { Reporter, type Dependencies, type UrlOpener } from './core/interfaces';
+import { Reporter, type AppStateSource, type Dependencies, type UrlOpener } from './core/interfaces';
 import {
   FALLBACK_DECISION,
   VersionFloorError,
@@ -25,12 +26,25 @@ class Core {
   private readonly listeners = new Set<(decision: Decision) => void>();
   private unsubscribeMachine: (() => void) | undefined;
   private current: Decision = FALLBACK_DECISION;
+  private foreground: { remove(): void } | undefined;
+  private resolved = false;
+  private attempted = false;
+
+  /** True once configure ran, even when it failed, so callers do not retry it. */
+  get isConfigured(): boolean {
+    return this.attempted;
+  }
+
+  get firstResolved(): boolean {
+    return this.resolved;
+  }
 
   configure(appKey: string, options: Options = {}, deps: Dependencies = {}): void {
     if (this.machine) {
       this.reporter.log('warning', 'configure() was already called; ignoring this call');
       return;
     }
+    this.attempted = true;
     try {
       this.options = options;
       this.deps = deps;
@@ -52,10 +66,13 @@ class Core {
       });
       this.unsubscribeMachine = machine.subscribe((decision) => {
         this.current = decision;
+        this.resolved = true;
         this.emit(decision);
       });
       this.machine = machine;
       this.current = FALLBACK_DECISION;
+      this.resolved = false;
+      this.listenForeground(deps.appState);
       if (options.autoCheck ?? true) {
         void Promise.resolve().then(() => this.check());
       }
@@ -68,6 +85,10 @@ class Core {
   resetForTesting(): void {
     this.unsubscribeMachine?.();
     this.unsubscribeMachine = undefined;
+    this.foreground?.remove();
+    this.foreground = undefined;
+    this.resolved = false;
+    this.attempted = false;
     this.machine = undefined;
     this.prepared = undefined;
     this.current = FALLBACK_DECISION;
@@ -75,6 +96,21 @@ class Core {
     this.deps = {};
     this.listeners.clear();
     this.reporter = new Reporter('warning');
+  }
+
+  /** One check per transition to the foreground, like the lifecycle listener of the Flutter SDK. */
+  private listenForeground(source: AppStateSource | undefined): void {
+    if (!source) return;
+    try {
+      let last = source.currentState ?? 'active';
+      this.foreground = source.addEventListener('change', (state) => {
+        const resumed = state === 'active' && last !== 'active';
+        last = state;
+        if (resumed) void this.check();
+      });
+    } catch (e) {
+      this.reporter.report(e);
+    }
   }
 
   async check(options: CheckOptions = {}): Promise<Decision> {
@@ -199,7 +235,7 @@ const core = new Core();
 export const VersionFloor = {
   /** Call once at app start. A second call is ignored and logged. No IO before it returns. */
   configure(appKey: string, options?: Options): void {
-    core.configure(appKey, options);
+    core.configure(appKey, options, { urlOpener: linkingOpener, appState: appStateSource() });
   },
   check(options?: CheckOptions): Promise<Decision> {
     return core.check(options);
@@ -222,6 +258,10 @@ export const VersionFloor = {
   reset(): Promise<void> {
     return core.reset();
   },
+  /** True once the first check has finished, whatever its outcome. */
+  get firstResolved(): boolean {
+    return core.firstResolved;
+  },
   /** Whether the provider should hold host content until the first decision. */
   get holdUntilFirstDecision(): boolean {
     return core.holdUntilFirstDecision;
@@ -239,5 +279,8 @@ export const internals = {
   },
   resetForTesting(): void {
     core.resetForTesting();
+  },
+  isConfigured(): boolean {
+    return core.isConfigured;
   },
 };

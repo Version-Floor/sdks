@@ -32,6 +32,12 @@ export interface UrlOpener {
   open(url: string): Promise<boolean>;
 }
 
+/** The part of React Native `AppState` the SDK uses. */
+export interface AppStateSource {
+  currentState?: string | null;
+  addEventListener(type: 'change', listener: (state: string) => void): { remove(): void };
+}
+
 /** What the adapters detect about the host app and device. */
 export interface Environment {
   /** `ios`, `android`, or anything else for an unsupported platform. */
@@ -48,6 +54,7 @@ export interface Dependencies {
   transport?: Transport;
   storage?: Storage;
   urlOpener?: UrlOpener;
+  appState?: AppStateSource;
   environment?: (options: Options) => Environment;
 }
 

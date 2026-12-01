@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "VersionFloor Expo Example",
+    "slug": "versionfloor-expo-example",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "ios": { "bundleIdentifier": "dev.versionfloor.example.expo", "buildNumber": "1" },
+    "android": { "package": "dev.versionfloor.example.expo", "versionCode": 1 }
+  }
+}
