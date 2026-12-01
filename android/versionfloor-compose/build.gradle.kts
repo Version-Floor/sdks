@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.dokka)
+    alias(libs.plugins.maven.publish)
     alias(libs.plugins.kotlin.compose)
 }
 
@@ -51,6 +53,14 @@ kotlin {
     explicitApi()
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+    }
+}
+
+mavenPublishing {
+    pom {
+        name.set("VersionFloor Android SDK for Compose")
+        description.set("Jetpack Compose gate and default screens for the VersionFloor Android SDK.")
+        inceptionYear.set("2026")
     }
 }
 

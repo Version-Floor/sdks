@@ -54,7 +54,7 @@ private class CappedColumn(context: Context, private val maxWidth: Int) : Linear
     }
 }
 
-/** Builds the dialog of one state; a custom [factory] supplies the content view instead of the default. */
+/** Builds the dialog of one state; a custom factory supplies the content view instead of the default. */
 internal fun buildDialog(
     activity: Activity,
     kind: ScreenKind,

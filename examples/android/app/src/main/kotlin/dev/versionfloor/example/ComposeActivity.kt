@@ -16,6 +16,11 @@ import dev.versionfloor.compose.rememberVersionFloorDecision
 
 /** A Compose activity: the gate draws the screens, and the presenter skips this activity. */
 class ComposeActivity : ComponentActivity() {
+    override fun onStart() {
+        super.onStart()
+        forceFreshCheckForSmoke()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {

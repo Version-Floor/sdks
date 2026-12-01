@@ -27,6 +27,21 @@ An emulator reaches the host machine at `10.0.2.2`, so `-PvgBaseUrl=http://10.0.
   node ../../tools/stub-server.mjs --port 8787 --fixture force_update
   ```
 
-  Switch the answer without restarting: `curl 'http://localhost:8787/__set?fixture=maintenance'`, then bring the app to the foreground.
+  Switch the answer without restarting: `curl 'http://localhost:8787/__set?fixture=maintenance'`, then bring the app to the foreground. A foreground check follows the cache TTL of the last response (300 seconds for the force update fixture), so build with `-PvgForceCheckOnStart=true` to fetch on every activity start while you try this.
 
 Use an emulator you start yourself for this, and shut it down afterwards.
+
+## Build against the published artifacts
+
+`./gradlew assembleDebug -PuseMavenLocal=true` replaces the composite build with the artifacts in `~/.m2`. Run `./gradlew publishToMavenLocal` in `../../android` first. It proves the POMs resolve.
+
+## Instrumented smoke
+
+`scripts/smoke.sh` starts `../../tools/stub-server.mjs` on a free port, runs `connectedDebugAndroidTest` against it and stops the stub on exit. Two cases, each on the View activity and the Compose activity: the force update screen shows its title and button and survives back; after the stub is switched to `ok` and the app returns to the foreground, the home content shows.
+
+```sh
+ANDROID_SERIAL=emulator-5554 scripts/smoke.sh             # debug build
+ANDROID_SERIAL=emulator-5554 scripts/smoke.sh --minified  # release type "smokeRelease" with R8 on
+```
+
+Set `ANDROID_SERIAL` to an emulator you started yourself; with several devices attached Gradle runs on all of them. `--minified` signs with the debug key and allows cleartext HTTP (`app/src/smokeRelease`); it needs no `consumer-rules.pro` from the SDK. The smoke prints the `User-Agent` the stub saw.

@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.dokka)
+    alias(libs.plugins.maven.publish)
 }
 
 android {
@@ -54,6 +56,14 @@ kotlin {
     }
 }
 
+mavenPublishing {
+    pom {
+        name.set("VersionFloor Android SDK")
+        description.set("Release control SDK for Android: force update, soft update and maintenance screens driven by the VersionFloor decision API.")
+        inceptionYear.set("2026")
+    }
+}
+
 dependencies {
     api(libs.coroutines.core)
     implementation(libs.lifecycle.process)
@@ -81,3 +91,17 @@ val verifyRuntimeClasspath = tasks.register("verifyRuntimeClasspath") {
 }
 
 tasks.matching { it.name == "test" }.configureEach { dependsOn(verifyRuntimeClasspath) }
+
+// Release AAR budget of 06 section 8: 150 KB = 153,600 bytes.
+val checkAarSize = tasks.register("checkAarSize") {
+    val aar = layout.buildDirectory.file("outputs/aar/versionfloor-release.aar")
+    val limit = providers.gradleProperty("aarSizeLimit").map(String::toLong).orElse(153_600L)
+    dependsOn("assembleRelease")
+    doLast {
+        val size = aar.get().asFile.length()
+        println("Release AAR size: $size bytes (limit ${limit.get()})")
+        check(size <= limit.get()) { "Release AAR is $size bytes, over the limit of ${limit.get()}" }
+    }
+}
+
+tasks.named("check") { dependsOn(checkAarSize) }

@@ -17,3 +17,8 @@ class ExampleApp : Application() {
         VersionFloorPresenter.attach(this)
     }
 }
+
+/** Smoke runs only: a fetch that skips the cache, queued behind the check the foreground trigger starts. */
+fun forceFreshCheckForSmoke() {
+    if (BuildConfig.VG_FORCE_CHECK_ON_START) VersionFloor.check { VersionFloor.check(true) {} }
+}

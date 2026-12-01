@@ -32,6 +32,7 @@ public object DefaultVersionFloorActions : VersionFloorActions {
 
 /** Builds the view of one state in place of the default. */
 public fun interface VersionFloorViewFactory {
+    /** Returns the view for [decision]; [actions] performs the button actions. */
     public fun create(activity: Activity, decision: Decision, actions: VersionFloorActions): View
 }
 
@@ -39,9 +40,13 @@ public fun interface VersionFloorViewFactory {
 public class VersionFloorTheme @JvmOverloads constructor(
     /** Shown above the title of every default screen. */
     public val logo: Drawable? = null,
+    /** Background color, null to follow the host theme. */
     public val backgroundColor: Int? = null,
+    /** Text color, null to follow the host theme. */
     public val textColor: Int? = null,
+    /** Button color, null to follow the host theme. */
     public val accentColor: Int? = null,
+    /** Text color on buttons, null to pick one that reads on the accent. */
     public val onAccentColor: Int? = null,
 ) {
     /** Fills every unset value from the theme of [context]. */
@@ -60,10 +65,15 @@ public class VersionFloorTheme @JvmOverloads constructor(
 
 /** A [VersionFloorTheme] with every color filled in. */
 public class ResolvedVersionFloorTheme internal constructor(
+    /** Logo shown above the title, or null. */
     public val logo: Drawable?,
+    /** Screen background. */
     public val backgroundColor: Int,
+    /** Text color. */
     public val textColor: Int,
+    /** Button color. */
     public val accentColor: Int,
+    /** Text color on buttons. */
     public val onAccentColor: Int,
 )
 
@@ -71,25 +81,35 @@ public class ResolvedVersionFloorTheme internal constructor(
 public class VersionFloorUi private constructor(builder: Builder) {
     public constructor() : this(Builder())
 
+    /** Look of the default screens. */
     public val theme: VersionFloorTheme = builder.theme
+    /** Custom force update view, null for the default. */
     public val forceUpdateFactory: VersionFloorViewFactory? = builder.forceUpdate
+    /** Custom soft update view, null for the default. */
     public val softUpdateFactory: VersionFloorViewFactory? = builder.softUpdate
+    /** Custom maintenance view, null for the default. */
     public val maintenanceFactory: VersionFloorViewFactory? = builder.maintenance
 
+    /** Collects the customization; every setter returns the builder. */
     public class Builder {
         internal var theme: VersionFloorTheme = VersionFloorTheme()
         internal var forceUpdate: VersionFloorViewFactory? = null
         internal var softUpdate: VersionFloorViewFactory? = null
         internal var maintenance: VersionFloorViewFactory? = null
 
+        /** Sets [VersionFloorUi.theme]. */
         public fun theme(value: VersionFloorTheme): Builder = apply { theme = value }
 
+        /** Replaces the force update view, null for the default. */
         public fun forceUpdate(value: VersionFloorViewFactory?): Builder = apply { forceUpdate = value }
 
+        /** Replaces the soft update view, null for the default. */
         public fun softUpdate(value: VersionFloorViewFactory?): Builder = apply { softUpdate = value }
 
+        /** Replaces the maintenance view, null for the default. */
         public fun maintenance(value: VersionFloorViewFactory?): Builder = apply { maintenance = value }
 
+        /** Creates the customization. */
         public fun build(): VersionFloorUi = VersionFloorUi(this)
     }
 }

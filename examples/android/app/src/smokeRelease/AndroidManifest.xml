@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Local stub server over plain HTTP; the release build keeps cleartext off; the minified smoke build turns it on. -->
+    <application android:usesCleartextTraffic="true">
+        <!-- The smoke test starts this activity from the shell. -->
+        <activity
+            android:name=".ComposeActivity"
+            android:exported="true"
+            tools:replace="android:exported" />
+    </application>
+</manifest>

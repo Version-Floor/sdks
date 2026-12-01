@@ -6,9 +6,17 @@ pluginManagement {
     }
 }
 
+// -PuseMavenLocal=true resolves the SDK from ~/.m2 (publishToMavenLocal) instead of the repository sources.
+val useMavenLocal = providers.gradleProperty("useMavenLocal").map { it.toBoolean() }.getOrElse(false)
+
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        if (useMavenLocal) {
+            mavenLocal {
+                content { includeGroup("dev.versionfloor") }
+            }
+        }
         google()
         mavenCentral()
     }
@@ -22,10 +30,12 @@ dependencyResolutionManagement {
 rootProject.name = "versionfloor-example"
 include(":app")
 
-// The SDK comes from the repository sources, not from Maven Central.
-includeBuild("../../android") {
-    dependencySubstitution {
-        substitute(module("dev.versionfloor:versionfloor")).using(project(":versionfloor"))
-        substitute(module("dev.versionfloor:versionfloor-compose")).using(project(":versionfloor-compose"))
+// By default the SDK comes from the repository sources, not from Maven Central.
+if (!useMavenLocal) {
+    includeBuild("../../android") {
+        dependencySubstitution {
+            substitute(module("dev.versionfloor:versionfloor")).using(project(":versionfloor"))
+            substitute(module("dev.versionfloor:versionfloor-compose")).using(project(":versionfloor-compose"))
+        }
     }
 }

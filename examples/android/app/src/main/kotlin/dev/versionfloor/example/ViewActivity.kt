@@ -10,6 +10,11 @@ import dev.versionfloor.VersionFloor
 
 /** A plain View activity: the presenter draws the screens over it. */
 class ViewActivity : Activity() {
+    override fun onStart() {
+        super.onStart()
+        forceFreshCheckForSmoke()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val status = TextView(this).apply { textSize = 18f }

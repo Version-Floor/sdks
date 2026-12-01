@@ -16,16 +16,19 @@ import kotlinx.coroutines.launch
 
 /** Receives the result of a check on the main thread. */
 public fun interface DecisionCallback {
+    /** Called with the decision a check resolved to. */
     public fun onDecision(decision: Decision)
 }
 
 /** Receives every change of the current decision on the main thread. */
 public fun interface DecisionListener {
+    /** Called with the new decision. */
     public fun onDecisionChanged(decision: Decision)
 }
 
 /** Removes the listener it was returned for. */
 public class ListenerHandle internal constructor(private val onRemove: () -> Unit) {
+    /** Stops delivery to the listener; safe to call more than once. */
     public fun remove(): Unit = onRemove()
 }
 
