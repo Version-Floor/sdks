@@ -1,0 +1,49 @@
+# Runs only in the public mirror, where standard macOS runners are free. The monorepo has its own smoke jobs in sdk-ci.yml.
+name: Smoke
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  push:
+    branches: ['release/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smoke-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [native, flutter, expo]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/smoke-android
+        with:
+          sdks-root: .
+          target: ${{ matrix.target }}
+
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [native, flutter, expo]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/smoke-ios
+        with:
+          sdks-root: .
+          target: ${{ matrix.target }}

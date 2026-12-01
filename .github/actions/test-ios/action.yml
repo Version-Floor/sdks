@@ -1,0 +1,46 @@
+name: Test iOS SDK
+description: Build with warnings as errors, run the tests, build the documentation and lint the privacy manifest. Needs a checked-out repository on a macOS runner.
+inputs:
+  sdks-root:
+    description: Directory of the SDK tree, "." in the mirror and "sdks" in the monorepo.
+    required: true
+  xcode:
+    description: Path of the Xcode to select, the version the SDK was developed and verified with. Empty keeps the runner default.
+    default: /Applications/Xcode_26.0.1.app
+runs:
+  using: composite
+  steps:
+    - name: Select Xcode
+      shell: bash
+      env:
+        XCODE: ${{ inputs.xcode }}
+      run: |
+        if [ -z "${XCODE}" ]; then
+          :
+        elif [ -d "${XCODE}/Contents/Developer" ]; then
+          sudo xcode-select -s "${XCODE}/Contents/Developer"
+        else
+          echo "::warning::${XCODE} is not on this runner image, the default Xcode is used"
+        fi
+        xcodebuild -version
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ inputs.sdks-root }}/.build
+        key: swiftpm-${{ runner.os }}-${{ runner.arch }}-${{ inputs.xcode }}-${{ hashFiles(format('{0}/Package.swift', inputs.sdks-root)) }}
+        restore-keys: swiftpm-${{ runner.os }}-${{ runner.arch }}-${{ inputs.xcode }}-
+    - name: Build
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}
+      run: swift build -Xswiftc -warnings-as-errors
+    - name: Test, including every scenario and fixture
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}
+      run: swift test
+    - name: Documentation build and undocumented symbols
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}
+      run: ios/scripts/undocumented-symbols.sh
+    - name: Privacy manifest
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}
+      run: plutil -lint ios/Sources/VersionFloor/PrivacyInfo.xcprivacy

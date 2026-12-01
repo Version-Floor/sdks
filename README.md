@@ -25,6 +25,10 @@ The product name is VersionFloor. Package names, the npm scope and the Maven gro
 
 `tools/stub-server.mjs` serves a fixture for smoke tests: `node tools/stub-server.mjs --port 8787 --fixture ok [--print-headers]`. `GET /__set?fixture=<name>` or `?http=<status>` switches the answer, `?ttl=<seconds>` (or `--ttl`) overrides `cache.ttl_seconds` and `?ttl=` clears it, `GET /__requests` returns the decision request count. `--print-headers` also prints the query string of each decision request.
 
+## CI
+
+Shared logic lives in composite actions under `.github/actions/` (`test-flutter`, `test-react-native`, `test-ios`, `test-android`, `smoke-android`, `smoke-ios`, `detect-changes`), each with a `sdks-root` input: `.` in this mirror, `sdks` in the monorepo. Workflows: `ci.yml` (unit and scenario jobs, one per SDK, on pull requests and pushes to `main`), `smoke.yml` (emulator and simulator smoke, nightly and on `release/**`), `codeql.yml`. A change under one SDK directory runs only that SDK's job; a change under `contract/`, `.github/` or `tools/` runs all four, and `Package.swift` runs iOS. Every `uses:` is a commit SHA or a local path (`node tools/check-action-pins.mjs .github`), and no job uses a secret.
+
 ## Parity and privacy
 
 [PARITY.md](PARITY.md) defines "done" for every SDK. [PRIVACY.md](PRIVACY.md) states what a check sends and stores. The hosted service is governed by the Terms (https://example.invalid/terms, placeholder URL).

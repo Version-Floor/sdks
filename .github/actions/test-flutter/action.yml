@@ -1,0 +1,62 @@
+name: Test Flutter SDK
+description: Format, analyze and test the Flutter SDK, then the package checks. Needs a checked-out repository.
+inputs:
+  sdks-root:
+    description: Directory of the SDK tree, "." in the mirror and "sdks" in the monorepo.
+    required: true
+  flutter-version:
+    description: Flutter version, the one the SDK was developed and verified with. The package floor is 3.38.1.
+    default: '3.41.6'
+  pana-version:
+    description: Version of pana used for the pub points check.
+    default: '0.23.19'
+runs:
+  using: composite
+  steps:
+    - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      with:
+        flutter-version: ${{ inputs.flutter-version }}
+        channel: stable
+        cache: true
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.pub-cache
+        key: pub-${{ runner.os }}-${{ inputs.flutter-version }}-${{ hashFiles(format('{0}/flutter/pubspec.lock', inputs.sdks-root), format('{0}/flutter/pubspec.yaml', inputs.sdks-root)) }}
+        restore-keys: pub-${{ runner.os }}-${{ inputs.flutter-version }}-
+    - name: Resolve dependencies
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}/flutter
+      run: flutter pub get
+    - name: Format
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}/flutter
+      run: dart format --output=none --set-exit-if-changed .
+    - name: Analyze
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}/flutter
+      run: flutter analyze
+    - name: Test, including every scenario and fixture
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}/flutter
+      run: flutter test
+    - name: Package shape check
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}/flutter
+      run: |
+        if [ -f tool/check_package.dart ]; then
+          dart run tool/check_package.dart
+        else
+          echo "::notice::tool/check_package.dart does not exist yet (TASK-061), package shape check skipped"
+        fi
+    - name: Pub points (pana)
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}/flutter
+      env:
+        PANA_VERSION: ${{ inputs.pana-version }}
+      run: |
+        if [ -f tool/check_package.dart ]; then
+          dart pub global activate pana "${PANA_VERSION}"
+          dart pub global run pana --exit-code-threshold 0 .
+        else
+          echo "::notice::TASK-061 files do not exist yet, pana skipped"
+        fi

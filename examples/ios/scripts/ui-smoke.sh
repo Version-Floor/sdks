@@ -2,7 +2,6 @@
 # Runs the XCUITest smoke against tools/stub-server.mjs on a throwaway simulator.
 # Extra arguments go to xcodebuild. Env: VF_DEVICE_TYPE picks the device type of the throwaway simulator. VF_SIMULATOR_UDID uses an existing booted-or-shutdown simulator instead of creating one (it is kept).
 set -euo pipefail
-export PATH="/Users/vbt/.nvm/versions/node/v26.13.1/bin:$PATH"
 sdks="$(cd "$(dirname "$0")/../../.." && pwd)"
 cd "$sdks"
 

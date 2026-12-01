@@ -1,0 +1,36 @@
+name: Detect changed SDKs
+description: Sets one output per SDK telling whether its job must run. The repository must be checked out with full history.
+inputs:
+  sdks-root:
+    description: Directory of the SDK tree, "." in the mirror and "sdks" in the monorepo.
+    required: true
+  extra-all-pattern:
+    description: Regular expression of repository paths that also run all four SDKs.
+    default: ''
+outputs:
+  flutter:
+    value: ${{ steps.detect.outputs.flutter }}
+    description: Run the Flutter job
+  react-native:
+    value: ${{ steps.detect.outputs.react-native }}
+    description: Run the React Native job
+  ios:
+    value: ${{ steps.detect.outputs.ios }}
+    description: Run the iOS job
+  android:
+    value: ${{ steps.detect.outputs.android }}
+    description: Run the Android job
+runs:
+  using: composite
+  steps:
+    - id: detect
+      shell: bash
+      env:
+        SDKS_ROOT: ${{ inputs.sdks-root }}
+        EXTRA_ALL: ${{ inputs.extra-all-pattern }}
+        EVENT_NAME: ${{ github.event_name }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        BEFORE_SHA: ${{ github.event.before }}
+        SHA: ${{ github.sha }}
+      run: node "${SDKS_ROOT}/tools/changed-sdks.mjs"

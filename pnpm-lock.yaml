@@ -278,19 +278,6 @@ importers:
         version: 5.9.3
 
   react-native:
-    dependencies:
-      '@react-native-async-storage/async-storage':
-        specifier: '*'
-        version: 2.2.0(react-native@0.77.3(@babel/core@7.29.16(supports-color@8.1.1))(@babel/preset-env@7.29.14(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@react-native-community/cli@15.0.1(supports-color@8.1.1)(typescript@5.9.3))(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1))
-      expo-application:
-        specifier: '*'
-        version: 7.0.8(@expo/dom-webview@58.0.2)(expo@54.0.38)(react-native@0.77.3(@babel/core@7.29.16(supports-color@8.1.1))(@babel/preset-env@7.29.14(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@react-native-community/cli@15.0.1(supports-color@8.1.1)(typescript@5.9.3))(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1))(react@18.3.1)
-      expo-localization:
-        specifier: '*'
-        version: 17.0.9(@expo/dom-webview@58.0.2)(expo@54.0.38)(react-native@0.77.3(@babel/core@7.29.16(supports-color@8.1.1))(@babel/preset-env@7.29.14(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@react-native-community/cli@15.0.1(supports-color@8.1.1)(typescript@5.9.3))(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1))(react@18.3.1)
-      react-native-device-info:
-        specifier: '*'
-        version: 15.0.2(react-native@0.77.3(@babel/core@7.29.16(supports-color@8.1.1))(@babel/preset-env@7.29.14(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@react-native-community/cli@15.0.1(supports-color@8.1.1)(typescript@5.9.3))(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1))
     devDependencies:
       '@babel/core':
         specifier: 7.29.16
@@ -298,6 +285,9 @@ importers:
       '@eslint/js':
         specifier: 10.0.1
         version: 10.0.1(eslint@10.16.0(supports-color@8.1.1))
+      '@react-native-async-storage/async-storage':
+        specifier: 2.2.0
+        version: 2.2.0(react-native@0.77.3(@babel/core@7.29.16(supports-color@8.1.1))(@babel/preset-env@7.29.14(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@react-native-community/cli@15.0.1(supports-color@8.1.1)(typescript@5.9.3))(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1))
       '@react-native/babel-preset':
         specifier: 0.77.3
         version: 0.77.3(@babel/core@7.29.16(supports-color@8.1.1))(@babel/preset-env@7.29.14(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(supports-color@8.1.1)
@@ -319,6 +309,12 @@ importers:
       eslint:
         specifier: 10.16.0
         version: 10.16.0(supports-color@8.1.1)
+      expo-application:
+        specifier: 7.0.8
+        version: 7.0.8(@expo/dom-webview@58.0.2)(expo@54.0.38)(react-native@0.77.3(@babel/core@7.29.16(supports-color@8.1.1))(@babel/preset-env@7.29.14(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@react-native-community/cli@15.0.1(supports-color@8.1.1)(typescript@5.9.3))(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1))(react@18.3.1)
+      expo-localization:
+        specifier: 17.0.9
+        version: 17.0.9(@expo/dom-webview@58.0.2)(expo@54.0.38)(react-native@0.77.3(@babel/core@7.29.16(supports-color@8.1.1))(@babel/preset-env@7.29.14(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@react-native-community/cli@15.0.1(supports-color@8.1.1)(typescript@5.9.3))(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1))(react@18.3.1)
       jest:
         specifier: 29.7.0
         version: 29.7.0(@types/node@26.6.11)(supports-color@8.1.1)
@@ -331,6 +327,9 @@ importers:
       react-native-builder-bob:
         specifier: 0.44.1
         version: 0.44.1(supports-color@8.1.1)
+      react-native-device-info:
+        specifier: 15.0.2
+        version: 15.0.2(react-native@0.77.3(@babel/core@7.29.16(supports-color@8.1.1))(@babel/preset-env@7.29.14(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@react-native-community/cli@15.0.1(supports-color@8.1.1)(typescript@5.9.3))(@types/react@18.3.32)(react@18.3.1)(supports-color@8.1.1))
       react-test-renderer:
         specifier: 18.3.1
         version: 18.3.1(react@18.3.1)

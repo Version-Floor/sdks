@@ -1,0 +1,162 @@
+name: Smoke test on an Android emulator
+description: Runs one smoke target against the stub server on an x86_64 emulator with KVM. Needs a checked-out repository on a Linux runner.
+inputs:
+  sdks-root:
+    description: Directory of the SDK tree, "." in the mirror and "sdks" in the monorepo.
+    required: true
+  target:
+    description: One of native (instrumented example), flutter (integration_test) or expo (Maestro).
+    required: true
+  api-level:
+    description: Android API level of the emulator image.
+    default: '35'
+  flutter-version:
+    description: Flutter version for the flutter target.
+    default: '3.41.6'
+  node-version:
+    description: Node.js version, used by the stub server and the expo target.
+    default: '26.13.1'
+  maestro-version:
+    description: Maestro CLI version for the expo target.
+    default: '2.13.0'
+  maestro-sha256:
+    description: SHA-256 of the Maestro release archive of that version.
+    default: ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff
+runs:
+  using: composite
+  steps:
+    - name: Validate the target
+      shell: bash
+      env:
+        TARGET: ${{ inputs.target }}
+      run: |
+        case "${TARGET}" in native | flutter | expo) ;; *) echo "unknown target ${TARGET}" >&2; exit 1 ;; esac
+    - name: Enable KVM
+      shell: bash
+      run: |
+        echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+        sudo udevadm control --reload-rules
+        sudo udevadm trigger --name-match=kvm
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: ${{ inputs.node-version }}
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: '17'
+    - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      with:
+        cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+    - if: inputs.target == 'flutter'
+      uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      with:
+        flutter-version: ${{ inputs.flutter-version }}
+        channel: stable
+        cache: true
+    - if: inputs.target == 'flutter'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.pub-cache
+        key: pub-${{ runner.os }}-${{ inputs.flutter-version }}-${{ hashFiles(format('{0}/examples/flutter/pubspec.lock', inputs.sdks-root)) }}
+        restore-keys: pub-${{ runner.os }}-${{ inputs.flutter-version }}-
+    - if: inputs.target == 'flutter'
+      name: Resolve the Flutter example dependencies
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}/examples/flutter
+      run: flutter pub get
+    - if: inputs.target == 'expo'
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        package_json_file: ${{ inputs.sdks-root }}/package.json
+    - if: inputs.target == 'expo'
+      name: Install workspace dependencies
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}
+      run: pnpm install --frozen-lockfile
+    - if: inputs.target == 'expo'
+      name: Install Maestro
+      shell: bash
+      env:
+        MAESTRO_VERSION: ${{ inputs.maestro-version }}
+        MAESTRO_SHA256: ${{ inputs.maestro-sha256 }}
+      run: |
+        curl -sSfL -o "${RUNNER_TEMP}/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip"
+        echo "${MAESTRO_SHA256}  ${RUNNER_TEMP}/maestro.zip" | sha256sum -c -
+        unzip -q "${RUNNER_TEMP}/maestro.zip" -d "${RUNNER_TEMP}/maestro"
+        echo "${RUNNER_TEMP}/maestro/maestro/bin" >> "$GITHUB_PATH"
+    - id: avd-cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.android/avd/*
+          ~/.android/adb*
+        key: avd-${{ runner.os }}-api${{ inputs.api-level }}-x86_64-v1
+    - name: Create the virtual device snapshot
+      if: steps.avd-cache.outputs.cache-hit != 'true'
+      uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+      with:
+        api-level: ${{ inputs.api-level }}
+        arch: x86_64
+        target: google_apis
+        profile: pixel_6
+        force-avd-creation: false
+        emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+        disable-animations: false
+        script: echo "Generated the virtual device snapshot for caching."
+    - name: Native example, instrumented tests
+      if: inputs.target == 'native'
+      uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+      with:
+        api-level: ${{ inputs.api-level }}
+        arch: x86_64
+        target: google_apis
+        profile: pixel_6
+        force-avd-creation: false
+        emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+        disable-animations: true
+        working-directory: ${{ inputs.sdks-root }}
+        script: |
+          bash examples/android/scripts/smoke.sh
+          bash examples/android/scripts/smoke.sh --minified
+    - name: Flutter example, integration_test
+      if: inputs.target == 'flutter'
+      uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+      with:
+        api-level: ${{ inputs.api-level }}
+        arch: x86_64
+        target: google_apis
+        profile: pixel_6
+        force-avd-creation: false
+        emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+        disable-animations: true
+        working-directory: ${{ inputs.sdks-root }}/examples/flutter
+        script: flutter test integration_test -d emulator-5554
+    - name: Expo example, Maestro flow
+      if: inputs.target == 'expo'
+      uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+      with:
+        api-level: ${{ inputs.api-level }}
+        arch: x86_64
+        target: google_apis
+        profile: pixel_6
+        force-avd-creation: false
+        emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+        disable-animations: true
+        working-directory: ${{ inputs.sdks-root }}/examples/expo
+        script: env ANDROID_SERIAL=emulator-5554 ANDROID_ABI=x86_64 bash scripts/smoke.sh android
+    - name: Shut down the emulator
+      if: always()
+      shell: bash
+      run: |
+        "${ANDROID_HOME}/platform-tools/adb" -s emulator-5554 emu kill || true
+    - name: Upload reports on failure
+      if: failure()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: smoke-android-${{ inputs.target }}-reports
+        path: |
+          ${{ inputs.sdks-root }}/examples/android/app/build/reports
+          ${{ inputs.sdks-root }}/examples/android/app/build/outputs/androidTest-results
+          ${{ inputs.sdks-root }}/examples/expo/.maestro/**/*.png
+        if-no-files-found: ignore
+        retention-days: 7

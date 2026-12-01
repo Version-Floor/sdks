@@ -1,0 +1,38 @@
+name: Test React Native SDK
+description: Install with a frozen lockfile, then lint, typecheck, test, build and size-check @versionfloor/react-native. Needs a checked-out repository.
+inputs:
+  sdks-root:
+    description: Directory of the SDK tree, "." in the mirror and "sdks" in the monorepo.
+    required: true
+  node-version:
+    description: Node.js version.
+    default: '26.13.1'
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        package_json_file: ${{ inputs.sdks-root }}/package.json
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: pnpm
+        cache-dependency-path: ${{ inputs.sdks-root }}/pnpm-lock.yaml
+    - name: Install
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}
+      run: pnpm install --frozen-lockfile
+    - name: Lint, typecheck, test, build
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}
+      run: |
+        pnpm --filter @versionfloor/react-native run lint
+        pnpm --filter @versionfloor/react-native run typecheck
+        pnpm --filter @versionfloor/react-native run test
+        pnpm --filter @versionfloor/react-native run build
+    - name: Bundle size and package contents
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}
+      run: |
+        node react-native/scripts/check-size.mjs
+        pnpm --dir react-native pack --pack-destination "${RUNNER_TEMP}"

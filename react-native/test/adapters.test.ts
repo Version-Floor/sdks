@@ -31,15 +31,11 @@ function mockModule(name: string): unknown {
   return mockState.mods[name];
 }
 
-jest.mock('expo-application', () => mockModule('expo-application'), { virtual: true });
-jest.mock('expo-localization', () => mockModule('expo-localization'), { virtual: true });
-jest.mock('react-native-device-info', () => mockModule('react-native-device-info'), {
-  virtual: true,
-});
-jest.mock(
-  '@react-native-async-storage/async-storage',
-  () => mockModule('@react-native-async-storage/async-storage'),
-  { virtual: true },
+jest.mock('expo-application', () => mockModule('expo-application'));
+jest.mock('expo-localization', () => mockModule('expo-localization'));
+jest.mock('react-native-device-info', () => mockModule('react-native-device-info'));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  mockModule('@react-native-async-storage/async-storage'),
 );
 
 function load(platform: Platform, mocks: Record<string, unknown> = {}): Loaded {

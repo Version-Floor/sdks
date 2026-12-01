@@ -1,0 +1,28 @@
+name: Test Android SDK
+description: Unit tests, lint, API check, Dokka and AAR size, then a local publish and a build of the example against it. Needs a checked-out repository.
+inputs:
+  sdks-root:
+    description: Directory of the SDK tree, "." in the mirror and "sdks" in the monorepo.
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: '17'
+    - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      with:
+        cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+    - name: Test, lint, API check and package checks
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}/android
+      run: ./gradlew test lint apiCheck check
+    - name: Publish to the local Maven repository
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}/android
+      run: ./gradlew publishToMavenLocal
+    - name: Build the example against the local artifacts
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}/examples/android
+      run: ./gradlew assembleDebug -PuseMavenLocal=true

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Usage: smoke.sh <android|ios>. Needs a booted emulator or simulator that this session owns
 # (ANDROID_SERIAL for android, SIM_UDID for ios, required), maestro, and a prebuilt debug app (built on demand).
+# ANDROID_ABI picks the native ABI of the Android build (default arm64-v8a, x86_64 for a CI emulator).
 set -euo pipefail
 
 PLATFORM="${1:-}"
@@ -43,7 +44,7 @@ if [ "$PLATFORM" = android ]; then
   ADB=(adb -s "$ANDROID_SERIAL")
   "${ADB[@]}" shell pm list packages "$APP_ID" | grep -q "$APP_ID" || {
     [ -d "$HERE/android" ] || pnpm exec expo prebuild --platform android --no-install
-    (cd android && ./gradlew app:assembleDebug -PreactNativeArchitectures=arm64-v8a)
+    (cd android && ./gradlew app:assembleDebug -PreactNativeArchitectures="${ANDROID_ABI:-arm64-v8a}")
     "${ADB[@]}" install -r android/app/build/outputs/apk/debug/app-debug.apk
   }
 else

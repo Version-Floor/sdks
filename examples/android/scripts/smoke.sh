@@ -3,7 +3,6 @@
 # Usage: scripts/smoke.sh [--minified] [extra Gradle arguments]   (--minified builds the R8 "smokeRelease" type)
 # Env: ANDROID_SERIAL picks the emulator (it must be yours); the stub binds a free port and is stopped on exit.
 set -euo pipefail
-export PATH="/Users/vbt/.nvm/versions/node/v26.13.1/bin:$PATH"
 here="$(cd "$(dirname "$0")/.." && pwd)"
 sdks="$(cd "$here/../.." && pwd)"
 

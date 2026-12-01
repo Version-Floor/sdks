@@ -1,0 +1,122 @@
+name: Smoke test on an iOS simulator
+description: Runs one smoke target against the stub server on a throwaway simulator. Needs a checked-out repository on a macOS runner.
+inputs:
+  sdks-root:
+    description: Directory of the SDK tree, "." in the mirror and "sdks" in the monorepo.
+    required: true
+  target:
+    description: One of native (XCUITest), flutter (integration_test) or expo (Maestro).
+    required: true
+  xcode:
+    description: Path of the Xcode to select. Empty keeps the runner default, whose simulator runtimes match it.
+    default: ''
+  flutter-version:
+    description: Flutter version for the flutter target.
+    default: '3.41.6'
+  node-version:
+    description: Node.js version, used by the stub server and the expo target.
+    default: '26.13.1'
+  maestro-version:
+    description: Maestro CLI version for the expo target.
+    default: '2.13.0'
+  maestro-sha256:
+    description: SHA-256 of the Maestro release archive of that version.
+    default: ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff
+runs:
+  using: composite
+  steps:
+    - name: Validate the target and select Xcode
+      shell: bash
+      env:
+        TARGET: ${{ inputs.target }}
+        XCODE: ${{ inputs.xcode }}
+      run: |
+        case "${TARGET}" in native | flutter | expo) ;; *) echo "unknown target ${TARGET}" >&2; exit 1 ;; esac
+        if [ -z "${XCODE}" ]; then
+          :
+        elif [ -d "${XCODE}/Contents/Developer" ]; then
+          sudo xcode-select -s "${XCODE}/Contents/Developer"
+        else
+          echo "::warning::${XCODE} is not on this runner image, the default Xcode is used"
+        fi
+        xcodebuild -version
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: ${{ inputs.node-version }}
+    - if: inputs.target == 'flutter'
+      uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      with:
+        flutter-version: ${{ inputs.flutter-version }}
+        channel: stable
+        cache: true
+    - if: inputs.target == 'flutter'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.pub-cache
+        key: pub-${{ runner.os }}-${{ inputs.flutter-version }}-${{ hashFiles(format('{0}/examples/flutter/pubspec.lock', inputs.sdks-root)) }}
+        restore-keys: pub-${{ runner.os }}-${{ inputs.flutter-version }}-
+    - if: inputs.target == 'flutter'
+      name: Resolve the Flutter example dependencies
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}/examples/flutter
+      run: flutter pub get
+    - if: inputs.target == 'expo'
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        package_json_file: ${{ inputs.sdks-root }}/package.json
+    - if: inputs.target == 'expo'
+      name: Install workspace dependencies
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}
+      run: pnpm install --frozen-lockfile
+    - if: inputs.target == 'expo'
+      name: Install Maestro
+      shell: bash
+      env:
+        MAESTRO_VERSION: ${{ inputs.maestro-version }}
+        MAESTRO_SHA256: ${{ inputs.maestro-sha256 }}
+      run: |
+        curl -sSfL -o "${RUNNER_TEMP}/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip"
+        echo "${MAESTRO_SHA256}  ${RUNNER_TEMP}/maestro.zip" | shasum -a 256 -c -
+        unzip -q "${RUNNER_TEMP}/maestro.zip" -d "${RUNNER_TEMP}/maestro"
+        echo "${RUNNER_TEMP}/maestro/maestro/bin" >> "$GITHUB_PATH"
+    - name: Create and boot a simulator
+      if: inputs.target != 'native'
+      shell: bash
+      run: |
+        runtime="$(xcrun simctl list runtimes -j | python3 -I -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["isAvailable"] and x["platform"]=="iOS"]; print(r[-1]["identifier"])')"
+        udid="$(xcrun simctl create "vf-smoke-${GITHUB_RUN_ID}" com.apple.CoreSimulator.SimDeviceType.iPhone-17 "${runtime}")"
+        echo "SIM_UDID=${udid}" >> "$GITHUB_ENV"
+        xcrun simctl bootstatus "${udid}" -b
+    - name: Native example, XCUITest
+      if: inputs.target == 'native'
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}
+      run: examples/ios/scripts/ui-smoke.sh
+    - name: Flutter example, integration_test
+      if: inputs.target == 'flutter'
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}/examples/flutter
+      run: flutter test integration_test -d "${SIM_UDID}"
+    - name: Expo example, Maestro flow
+      if: inputs.target == 'expo'
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}/examples/expo
+      run: bash scripts/smoke.sh ios
+    - name: Shut down and delete the simulator
+      if: always()
+      shell: bash
+      run: |
+        if [ -n "${SIM_UDID:-}" ]; then
+          xcrun simctl shutdown "${SIM_UDID}" || true
+          xcrun simctl delete "${SIM_UDID}" || true
+        fi
+    - name: Upload reports on failure
+      if: failure()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: smoke-ios-${{ inputs.target }}-reports
+        path: |
+          ${{ inputs.sdks-root }}/examples/expo/.maestro/**/*.png
+        if-no-files-found: ignore
+        retention-days: 7
