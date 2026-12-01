@@ -47,7 +47,7 @@ struct Environment: Sendable {
     var clock: any Clock = SystemClock()
     var transport: (@Sendable (TimeInterval) -> any Transport) = { URLSessionTransport(timeout: $0) }
     var storage: (@Sendable (String) -> any Storage) = { FileStorage(appKey: $0) }
-    var opener: any URLOpening = UnavailableURLOpener()
+    var opener: any URLOpening = makeDefaultOpener()
     var osVersion: @Sendable () -> String = {
         let v = ProcessInfo.processInfo.operatingSystemVersion
         return formatOSVersion(major: v.majorVersion, minor: v.minorVersion, patch: v.patchVersion)
@@ -72,6 +72,8 @@ public final class VersionFloor: @unchecked Sendable {
         var opener: any URLOpening = UnavailableURLOpener()
         var current: Decision = .fallback
         var continuations: [UUID: AsyncStream<Decision>.Continuation] = [:]
+        var firstResolved = false
+        var firstWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
     }
 
     private let lock = NSLock()
@@ -120,7 +122,10 @@ public final class VersionFloor: @unchecked Sendable {
             Task { await reporter.report(.invalidConfiguration("empty app key")) }
         }
         if options.autoCheck {
-            Task { _ = await machine.check() }
+            Task {
+                _ = await machine.check()
+                markResolved()
+            }
         }
     }
 
@@ -155,20 +160,61 @@ public final class VersionFloor: @unchecked Sendable {
             log(.warning, .warning, "check called before configure")
             return decision
         }
-        return await machine.check(force: force)
+        let result = await machine.check(force: force)
+        markResolved()
+        return result
     }
 
-    public func openStore() async {
+    public func openStore() async { _ = await openStoreResult() }
+
+    public func openMaintenanceLink() async { _ = await openMaintenanceLinkResult() }
+
+    /// False when there is nothing to open or the URL was refused or not opened.
+    func openStoreResult() async -> Bool {
         let current = decision
         guard current.status == .softUpdate || current.status == .forceUpdate,
             let url = current.update?.storeURL
-        else { return }
-        await open(url)
+        else { return false }
+        return await open(url)
     }
 
-    public func openMaintenanceLink() async {
-        guard decision.status == .maintenance, let url = decision.maintenance?.link?.url else { return }
-        await open(url)
+    func openMaintenanceLinkResult() async -> Bool {
+        guard decision.status == .maintenance, let url = decision.maintenance?.link?.url else { return false }
+        return await open(url)
+    }
+
+    /// `cache.ttl_seconds` of the response behind the current decision; nil before one exists.
+    func cacheTTL() async -> TimeInterval? { await snapshot().machine?.cacheTTL }
+
+    /// Returns once the first check has finished, whatever its outcome, or when the calling task is cancelled.
+    func firstResolution() async {
+        let id = UUID()
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                lock.lock()
+                if state.firstResolved || Task.isCancelled {
+                    lock.unlock()
+                    continuation.resume()
+                } else {
+                    state.firstWaiters[id] = continuation
+                    lock.unlock()
+                }
+            }
+        } onCancel: {
+            lock.lock()
+            let waiter = state.firstWaiters.removeValue(forKey: id)
+            lock.unlock()
+            waiter?.resume()
+        }
+    }
+
+    private func markResolved() {
+        lock.lock()
+        state.firstResolved = true
+        let waiters = Array(state.firstWaiters.values)
+        state.firstWaiters = [:]
+        lock.unlock()
+        waiters.forEach { $0.resume() }
     }
 
     public func dismissSoftUpdate() async {
@@ -190,15 +236,20 @@ public final class VersionFloor: @unchecked Sendable {
         return state
     }
 
-    func open(_ url: URL) async {
+    @discardableResult
+    func open(_ url: URL) async -> Bool {
         let s = snapshot()
         let level = s.options?.logLevel ?? .warning
         guard let scheme = url.scheme?.lowercased(), allowedURLSchemes.contains(scheme) else {
             log(level, .warning, "refused to open a URL with a disallowed scheme")
             await report(.urlRejected(url.scheme ?? ""))
-            return
+            return false
         }
-        if await s.opener.open(url) == false { await report(.urlOpenFailed) }
+        if await s.opener.open(url) == false {
+            await report(.urlOpenFailed)
+            return false
+        }
+        return true
     }
 
     private func report(_ error: VersionFloorError) async {

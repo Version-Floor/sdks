@@ -19,6 +19,12 @@ private func clean(_ value: String?, limit: Int? = nil) -> String? {
     return text.isEmpty ? nil : text
 }
 
+/// A decision with the `cache.ttl_seconds` of the response behind it.
+private struct Decided {
+    var decision: Decision
+    var ttl: TimeInterval?
+}
+
 /// Resolves the decision exactly as 06 section 4. No version comparison happens here.
 actor StateMachine {
     typealias Publish = @Sendable @MainActor (Decision) -> Void
@@ -40,6 +46,8 @@ actor StateMachine {
     private var busy = false
     private var waiters: [CheckedContinuation<Void, Never>] = []
     private(set) var last: Decision = .fallback
+    /// `cache.ttl_seconds` of the last response behind a decision.
+    private(set) var cacheTTL: TimeInterval?
 
     init(
         appKey: String, platform: String = "ios", enabled: Bool,
@@ -85,7 +93,7 @@ actor StateMachine {
         guard enabled, last.status == .softUpdate, let key = requestKey() else { return last }
         let gen = generation
         let source = last.source
-        let decision: Decision? = await locked {
+        let decided: Decided? = await locked {
             let now = clock.nowMs()
             guard gen == generation, var record = await load(now: now), record.requestKey == key,
                 let response = record.response, response.status == .softUpdate
@@ -94,8 +102,8 @@ actor StateMachine {
             await store.save(record)
             return decide(record, source: source, now: now)
         }
-        guard let decision else { return last }
-        return await emit(decision, gen: gen)
+        guard let decided else { return last }
+        return await emit(decided.decision, ttl: decided.ttl, gen: gen)
     }
 
     /// Deletes the persisted record and returns to `ok` / `fallback`. Starts no request.
@@ -127,9 +135,10 @@ actor StateMachine {
     }
 
     /// Drops the value when a reset happened since `gen` was read.
-    private func emit(_ decision: Decision, gen: Int) async -> Decision {
+    private func emit(_ decision: Decision, ttl: TimeInterval? = nil, gen: Int) async -> Decision {
         guard gen == generation else { return last }
         last = decision
+        cacheTTL = ttl
         await publish(decision)
         return decision
     }
@@ -152,13 +161,14 @@ actor StateMachine {
         if let found = record, let response = found.response, !rolledBack, !force,
             now - found.fetchedAt < response.ttlMs
         {
-            return await emit(decide(found, source: .cache, now: now), gen: gen)
+            let decided = decide(found, source: .cache, now: now)
+            return await emit(decided.decision, ttl: decided.ttl, gen: gen)
         }
         let result = await client.fetch(
             key: key, locale: clean(env?.locale), osVersion: clean(env?.osVersion, limit: maxOsVersionLength))
         switch result {
         case .success(let response):
-            let decision: Decision? = await locked {
+            let decided: Decided? = await locked {
                 guard gen == generation else { return nil }
                 // Reload so a dismissal recorded while the request ran is kept.
                 let latest = await load(now: now)
@@ -167,23 +177,23 @@ actor StateMachine {
                 await store.save(next)
                 return decide(next, source: .network, now: now)
             }
-            guard let decision else { return last }
-            return await emit(decision, gen: gen)
+            guard let decided else { return last }
+            return await emit(decided.decision, ttl: decided.ttl, gen: gen)
         case .failure(let error):
             guard gen == generation else { return last }
             await reporter.report(error)
-            let decision = await locked { gen == generation ? await failOpen(record, now: now) : nil }
-            guard let decision else { return last }
-            return await emit(decision, gen: gen)
+            let decided = await locked { gen == generation ? await failOpen(record, now: now) : nil }
+            guard let decided else { return last }
+            return await emit(decided.decision, ttl: decided.ttl, gen: gen)
         }
     }
 
     /// Stale blocking cache inside its window, otherwise clear it (keeping dismissals) and fail open.
     /// A non-blocking cached response is left in place, as in the Flutter SDK and the reference.
-    private func failOpen(_ record: CacheRecord?, now: Int64) async -> Decision {
+    private func failOpen(_ record: CacheRecord?, now: Int64) async -> Decided {
         guard var found = record, let response = found.response,
             response.status == .forceUpdate || response.status == .maintenance
-        else { return .fallback }
+        else { return Decided(decision: .fallback, ttl: nil) }
         if now >= found.fetchedAt, now - found.fetchedAt < response.ttlMs + response.staleIfErrorMs {
             return decide(found, source: .staleCache, now: now)
         }
@@ -193,7 +203,7 @@ actor StateMachine {
             found.response = nil
             await store.save(found)
         }
-        return .fallback
+        return Decided(decision: .fallback, ttl: nil)
     }
 
     /// Loads the record and drops dismissals dated after `now` (clock moved back).
@@ -207,16 +217,17 @@ actor StateMachine {
         return record
     }
 
-    private func decide(_ record: CacheRecord, source: DecisionSource, now: Int64) -> Decision {
-        guard let response = record.response else { return .fallback }
+    private func decide(_ record: CacheRecord, source: DecisionSource, now: Int64) -> Decided {
+        guard let response = record.response else { return Decided(decision: .fallback, ttl: nil) }
         var shouldPrompt = response.status != .ok
         if response.status == .softUpdate, let at = record.dismissals[response.promptKey ?? ""] {
             shouldPrompt = now - at >= response.repromptAfterMs
         }
-        return Decision(
+        let decision = Decision(
             status: response.status, source: source, shouldPrompt: shouldPrompt,
             update: response.update, maintenance: response.maintenance,
             revision: response.revision, ruleId: response.ruleId,
             fetchedAt: Date(timeIntervalSince1970: Double(record.fetchedAt) / 1000))
+        return Decided(decision: decision, ttl: TimeInterval(response.ttlMs) / 1000)
     }
 }

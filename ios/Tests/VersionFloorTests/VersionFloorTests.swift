@@ -30,7 +30,7 @@ final class Collector<T: Sendable>: @unchecked Sendable {
     }
 }
 
-private func makeSDK(
+func makeSDK(
     _ outcomes: [TransportResult] = [], options: VersionFloorOptions = VersionFloorOptions(autoCheck: false),
     opener: RecordingOpener? = nil, storage: MemoryStorage = MemoryStorage(), osMinor: Int = 4
 ) -> (sdk: VersionFloor, transport: QueueTransport, storage: MemoryStorage, clock: ManualClock) {

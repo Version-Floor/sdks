@@ -13,7 +13,7 @@ brings them back. Issues live on this repository.
 | --- | --- |
 | Flutter | filled by TASK-059 |
 | React Native | `pnpm --dir sdks install --frozen-lockfile`, then `pnpm --dir sdks --filter @versionfloor/react-native run lint`, `run typecheck`, `run test`, `run build` |
-| iOS | filled by TASK-065 |
+| iOS | from `sdks/`: `swift build -Xswiftc -warnings-as-errors && swift test`, then `xcodebuild test -scheme VersionFloor -destination 'platform=iOS Simulator,name=<iPhone simulator>'` and `xcodebuild build -project examples/ios/VersionFloorExample.xcodeproj -scheme VersionFloorExample -destination 'platform=iOS Simulator,name=<iPhone simulator>'` |
 | Android | filled by TASK-068 |
 | Stub server | `node --test tools/` |
 

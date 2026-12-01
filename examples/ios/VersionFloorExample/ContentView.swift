@@ -1,0 +1,35 @@
+import SwiftUI
+import VersionFloor
+
+struct ContentView: View {
+    @State private var decision = VersionFloor.shared.decision
+
+    var body: some View {
+        if ExampleConfig.usesPresenter {
+            page.onAppear(perform: attachPresenter)
+        } else {
+            page.versionFloor()
+        }
+    }
+
+    private var page: some View {
+        VStack(spacing: 16) {
+            Text("VersionFloor example").font(.title2.bold())
+            Text(ExampleConfig.usesPresenter ? "UIKit presenter" : "SwiftUI modifier")
+                .accessibilityIdentifier("mode")
+            Text("status: \(String(describing: decision.status)), source: \(String(describing: decision.source))")
+                .accessibilityIdentifier("status")
+            Button("Check now") { Task { await VersionFloor.shared.check(force: true) } }
+            Button("Reset") { Task { await VersionFloor.shared.reset() } }
+        }
+        .padding()
+        .task {
+            for await value in VersionFloor.shared.decisions { decision = value }
+        }
+    }
+
+    private func attachPresenter() {
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        if let scene { VersionFloorPresenter.attach(to: scene) }
+    }
+}

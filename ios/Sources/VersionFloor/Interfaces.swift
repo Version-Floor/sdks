@@ -32,7 +32,7 @@ protocol Storage: Sendable {
     func clear() throws
 }
 
-/// Opens a URL for the user. The UIKit implementation arrives with the UI layer.
+/// Opens a URL for the user. The UIKit implementation is `UIApplicationOpener`.
 protocol URLOpening: Sendable {
     @MainActor func open(_ url: URL) async -> Bool
 }
@@ -40,4 +40,13 @@ protocol URLOpening: Sendable {
 /// Used until a UI layer provides a real opener: reports failure instead of opening anything.
 struct UnavailableURLOpener: URLOpening {
     @MainActor func open(_ url: URL) async -> Bool { false }
+}
+
+/// The opener a configured SDK uses by default: `UIApplication` on iOS, a refusing stub elsewhere.
+func makeDefaultOpener() -> any URLOpening {
+    #if canImport(UIKit)
+    UIApplicationOpener()
+    #else
+    UnavailableURLOpener()
+    #endif
 }
