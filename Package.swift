@@ -9,7 +9,11 @@ let package = Package(
         .library(name: "VersionFloor", targets: ["VersionFloor"])
     ],
     targets: [
-        .target(name: "VersionFloor", path: "ios/Sources/VersionFloor"),
+        .target(
+            name: "VersionFloor",
+            path: "ios/Sources/VersionFloor",
+            resources: [.copy("PrivacyInfo.xcprivacy")]
+        ),
         .testTarget(
             name: "VersionFloorTests",
             dependencies: ["VersionFloor"],

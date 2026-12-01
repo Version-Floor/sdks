@@ -19,7 +19,7 @@ The product name is VersionFloor. Package names, the npm scope and the Maven gro
 | --- | --- |
 | Flutter | `cd flutter && flutter pub get && dart format --output=none --set-exit-if-changed . && flutter analyze && flutter test` |
 | React Native | `pnpm --dir sdks install --frozen-lockfile`, then `pnpm --dir sdks --filter @versionfloor/react-native run lint`, `run typecheck`, `run test`, `run build` |
-| iOS | `swift build --package-path . -Xswiftc -warnings-as-errors && swift test --package-path . && xcodebuild test -scheme VersionFloor -destination 'platform=iOS Simulator,name=<iPhone simulator>'` (macOS with Xcode, run from `sdks/`; the example app has its own project in `examples/ios`) |
+| iOS | `swift build --package-path . -Xswiftc -warnings-as-errors && swift test --package-path . && xcodebuild test -scheme VersionFloor -destination 'platform=iOS Simulator,name=<iPhone simulator>' && examples/ios/scripts/ui-smoke.sh` (macOS with Xcode, run from `sdks/`; the example app has its own project in `examples/ios`; the smoke script creates and deletes its own simulator) |
 | Android | `cd android && ./gradlew test lint apiCheck` |
 | Stub server | `node --test tools/` |
 

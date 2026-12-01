@@ -1,13 +1,99 @@
-# Native iOS SDK
+# VersionFloor for iOS
 
-Swift package `VersionFloor`: core state machine, cache and decision client (TASK-065), and the iOS presentation (TASK-066): SwiftUI `VersionFloorView` and `.versionFloor()`, UIKit `VersionFloorPresenter.attach(to:)`. UI files live in `Sources/VersionFloor/UI` and are wrapped in `#if canImport(UIKit)`; the platform-independent presentation model is `Sources/VersionFloor/Presentation.swift`. The example app is in `../examples/ios`. `Package.swift` sits in the parent directory (`sdks/`); sources are in `Sources/VersionFloor`, tests in `Tests/VersionFloorTests`.
+Force update, soft update and maintenance screens for iOS apps, driven by a hosted policy. The SDK sends the app version to the decision API and shows what the server decides. It contains no rule logic and has no third-party dependency.
 
-Supported platform: iOS 15 and later. The manifest also declares macOS 12 only so `swift test` runs on the host; macOS is not a supported consumer platform.
+Requirements: iOS 15 or later. `Package.swift` also declares macOS 12, only so `swift test` runs on a development Mac; macOS is not a supported platform.
+
+## Install
+
+Swift Package Manager, in Xcode (File > Add Package Dependencies) or in `Package.swift`:
+
+```swift
+.package(url: "https://example.invalid/versionfloor-ios.git", from: "0.1.0")  // placeholder URL
+```
+
+Then add the `VersionFloor` product to your app target.
+
+## Use
+
+Configure once at launch with your public app key:
+
+```swift
+import SwiftUI
+import VersionFloor
+
+@main
+struct MyApp: App {
+    init() { VersionFloor.configure(appKey: "vf_pub_...") }
+
+    var body: some Scene {
+        WindowGroup { ContentView().versionFloor() }
+    }
+}
+```
+
+`.versionFloor()` draws the force update, maintenance and soft update screens over the view. Pass `theme:` or the `forceUpdate:`, `softUpdate:` and `maintenance:` builders to change them.
+
+UIKit apps attach a presenter to each window scene instead:
+
+```swift
+VersionFloorPresenter.attach(to: windowScene, theme: VersionFloorTheme())
+```
+
+Headless use, with your own UI:
+
+```swift
+for await decision in VersionFloor.shared.decisions {
+    switch decision.status {
+    case .forceUpdate, .maintenance, .softUpdate: /* show your screen */ break
+    case .ok: break
+    }
+}
+// or: let decision = await VersionFloor.shared.check(force: true)
+```
+
+Actions: `openStore()`, `openMaintenanceLink()`, `dismissSoftUpdate()`, `reset()`.
+
+## Options
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `baseURL` | production host | Decision API host |
+| `appVersion` | `CFBundleShortVersionString` | Version sent to the server |
+| `buildNumber` | `CFBundleVersion` | Build sent to the server |
+| `locale` | first preferred language | Locale sent to the server |
+| `requestTimeout` | 5 seconds | Per request |
+| `autoCheck` | `true` | One check when `configure` is called |
+| `enabled` | `true` | When `false` there is no network call and the decision stays `ok` |
+| `holdUntilFirstDecision` | `false` | SwiftUI only: blank view until the first decision, at most 2 seconds |
+| `logLevel` | `.warning` | Logging through `os.Logger` |
+| `onError` | none | Called on the main actor with every failure |
+
+## Failure behavior
+
+The same in all four SDKs ([plan 05, section 12](../../docs/plan/05-SECURITY-AND-RELIABILITY.md#failure-behavior)):
+
+- Fresh cache: used, no request. Cache is bound to app key, platform, version and build.
+- No cache and the request fails: `ok`. The app keeps working.
+- Cache expired and the request fails: a cached force update or maintenance stays for its stale window (`stale_cache`), then `ok`. A cached soft update or `ok` becomes `ok`.
+- Malformed response or unknown status: a failed request, or `ok` for an unknown status.
+- Any internal error is caught, the decision is `ok`, and the error goes to `onError`.
+- One retry after 500 ms on a network error or 5xx, none on 4xx.
+
+## Privacy
+
+The SDK stores no identifier and tracks nothing. The package ships a privacy manifest declaring no tracking, no collected data and no required-reason API use. What a check sends and what the server keeps is in [PRIVACY.md](../PRIVACY.md).
+
+## Development
+
+From `sdks/`:
 
 ```sh
-cd sdks
 swift build -Xswiftc -warnings-as-errors
 swift test
-xcodebuild build -scheme VersionFloor -destination 'generic/platform=iOS'
-xcodebuild test -scheme VersionFloor -destination 'platform=iOS Simulator,name=<iPhone simulator>'
+xcodebuild docbuild -scheme VersionFloor -destination 'generic/platform=iOS'
+ios/scripts/undocumented-symbols.sh    # public symbols without a doc comment
+examples/ios/scripts/ui-smoke.sh   # XCUITest smoke on a throwaway simulator
 ```
+
+UI sources live in `Sources/VersionFloor/UI` inside `#if canImport(UIKit)`; the platform-independent presentation model is `Sources/VersionFloor/Presentation.swift`. The example app is in [../examples/ios](../examples/ios). Releases are plain semver tags (`0.1.0`); notes come from [CHANGELOG.md](CHANGELOG.md).

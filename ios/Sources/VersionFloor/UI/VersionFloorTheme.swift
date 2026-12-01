@@ -4,15 +4,24 @@ import UIKit
 
 /// Look of the default screens. Every value left nil follows the host environment.
 public struct VersionFloorTheme {
+    /// Image shown above the title.
     public var logo: Image?
+    /// Screen background.
     public var backgroundColor: Color?
+    /// Title and message color.
     public var textColor: Color?
+    /// Primary button background and link color.
     public var accentColor: Color?
+    /// Text color on the accent color.
     public var onAccentColor: Color?
+    /// Title font.
     public var titleFont: Font?
+    /// Message font.
     public var messageFont: Font?
+    /// Button label font.
     public var buttonFont: Font?
 
+    /// Creates a theme; every value left nil follows the host environment.
     public init(
         logo: Image? = nil, backgroundColor: Color? = nil, textColor: Color? = nil,
         accentColor: Color? = nil, onAccentColor: Color? = nil, titleFont: Font? = nil,

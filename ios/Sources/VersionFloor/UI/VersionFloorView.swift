@@ -48,6 +48,7 @@ public struct VersionFloorView<Content: View>: View {
     private let softUpdate: VersionFloorScreenBuilder?
     private let maintenance: VersionFloorScreenBuilder?
 
+    /// Wraps `content` and draws the default or custom screens over it, driven by `VersionFloor.shared`.
     public init(
         theme: VersionFloorTheme = VersionFloorTheme(),
         forceUpdate: VersionFloorScreenBuilder? = nil,
@@ -74,6 +75,7 @@ public struct VersionFloorView<Content: View>: View {
         self.content = content
     }
 
+    /// The wrapped content with the screens drawn over it.
     public var body: some View {
         ZStack {
             if model.isHolding {

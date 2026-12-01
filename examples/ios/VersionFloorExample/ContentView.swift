@@ -3,6 +3,7 @@ import VersionFloor
 
 struct ContentView: View {
     @State private var decision = VersionFloor.shared.decision
+    @SwiftUI.Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         if ExampleConfig.usesPresenter {
@@ -25,6 +26,15 @@ struct ContentView: View {
         .padding()
         .task {
             for await value in VersionFloor.shared.decisions { decision = value }
+        }
+        .onChange(of: scenePhase) { phase in
+            // UI tests only: skip the cache TTL. Waits so the SDK's own activation check cannot absorb it.
+            if phase == .active, ExampleConfig.forceCheckOnActive {
+                Task {
+                    try? await Task.sleep(nanoseconds: 700_000_000)
+                    await VersionFloor.shared.check(force: true)
+                }
+            }
         }
     }
 

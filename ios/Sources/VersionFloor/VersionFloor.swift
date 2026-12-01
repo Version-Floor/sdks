@@ -1,27 +1,50 @@
 import Foundation
 import os
 
+/// How much the SDK logs through `os.Logger`.
 public enum VersionFloorLogLevel: Int, Sendable, Comparable {
-    case none = 0, error, warning, info, debug
+    /// Nothing is logged.
+    case none = 0
+    /// Failures only.
+    case error
+    /// Failures and recoverable problems.
+    case warning
+    /// Lifecycle events.
+    case info
+    /// Request and state machine detail.
+    case debug
 
+    /// Orders levels from `none` to `debug`.
     public static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
 }
 
+/// Settings passed to `configure`. Every value has a default.
 public struct VersionFloorOptions: Sendable {
     /// The one constant holding the production decision host (placeholder until the domain decision).
     public static let defaultBaseURL = URL(string: "https://check.versionfloor.invalid")!
 
+    /// Decision API host.
     public var baseURL: URL
+    /// App version to send; defaults to `CFBundleShortVersionString`.
     public var appVersion: String?
+    /// Build number to send; defaults to `CFBundleVersion`.
     public var buildNumber: String?
+    /// Locale to send; defaults to the first preferred language.
     public var locale: String?
+    /// Request timeout in seconds.
     public var requestTimeout: TimeInterval
+    /// Run one check as soon as `configure` is called.
     public var autoCheck: Bool
+    /// When false the SDK never calls the network and the decision stays `ok`.
     public var enabled: Bool
+    /// Hold the SwiftUI content behind a blank view until the first decision, for at most 2 seconds.
     public var holdUntilFirstDecision: Bool
+    /// Log threshold.
     public var logLevel: VersionFloorLogLevel
+    /// Called on the main actor with every check failure.
     public var onError: (@Sendable @MainActor (VersionFloorError) -> Void)?
 
+    /// Creates options; see each property for its default.
     public init(
         baseURL: URL = VersionFloorOptions.defaultBaseURL, appVersion: String? = nil,
         buildNumber: String? = nil, locale: String? = nil, requestTimeout: TimeInterval = 5,
@@ -62,8 +85,11 @@ struct Environment: Sendable {
     var sleep: @Sendable (UInt64) async -> Void = { try? await Task.sleep(nanoseconds: $0) }
 }
 
+/// The SDK entry point. Use `VersionFloor.shared`.
 public final class VersionFloor: @unchecked Sendable {
+    /// SDK version sent in the `X-VersionFloor-SDK` header.
     public static let sdkVersion = "0.1.0"
+    /// The process-wide instance.
     public static let shared = VersionFloor()
 
     private struct State {
@@ -165,8 +191,10 @@ public final class VersionFloor: @unchecked Sendable {
         return result
     }
 
+    /// Opens the store URL of the current update decision, if there is one.
     public func openStore() async { _ = await openStoreResult() }
 
+    /// Opens the support link of the current maintenance decision, if there is one.
     public func openMaintenanceLink() async { _ = await openMaintenanceLinkResult() }
 
     /// False when there is nothing to open or the URL was refused or not opened.
@@ -217,6 +245,7 @@ public final class VersionFloor: @unchecked Sendable {
         waiters.forEach { $0.resume() }
     }
 
+    /// Hides the soft update card until its re-prompt interval has passed.
     public func dismissSoftUpdate() async {
         guard let machine = snapshot().machine else { return }
         _ = await machine.dismissSoftUpdate()
