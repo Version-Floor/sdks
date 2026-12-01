@@ -157,6 +157,26 @@ describe('blocking screens', () => {
     expect(screen.UNSAFE_queryByType(Modal as never)).toBeNull();
   });
 
+  it.each([
+    ['force_update.json', 'Update required'],
+    ['maintenance.json', 'Down for maintenance'],
+  ])('%s is a transparent dialog over the app and a scrim tap does nothing', async (fixture, title) => {
+    const { transport } = boot();
+    transport.script = [ok(200, fixture)];
+    mount(HOST);
+    await check();
+    const modalProps = screen.UNSAFE_getByType(Modal as never).props as Record<string, unknown>;
+    expect(modalProps.transparent).toBe(true);
+    expect(modalProps.presentationStyle).toBeUndefined();
+    expect(screen.getByText('host content', { includeHiddenElements: true })).toBeTruthy();
+    const scrim = screen.getByTestId('vf-scrim');
+    expect((scrim.props as { onPress?: unknown }).onPress).toBeUndefined();
+    fireEvent.press(scrim);
+    backRequest();
+    expect(screen.getByText(title)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /close|dismiss/i })).toBeNull();
+  });
+
   it('go away after reset()', async () => {
     const { transport } = boot();
     transport.script = [ok(200, 'force_update.json')];

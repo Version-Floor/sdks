@@ -32,7 +32,7 @@ struct MyApp: App {
 }
 ```
 
-`.versionFloor()` draws the force update, maintenance and soft update screens over the view. Pass `theme:` or the `forceUpdate:`, `softUpdate:` and `maintenance:` builders to change them.
+`.versionFloor()` draws the force update, maintenance and soft update screens as dialogs over the view, which stays visible behind a dim scrim. The blocking ones have no close control and ignore taps on the scrim. Pass `theme:` or the `forceUpdate:`, `softUpdate:` and `maintenance:` builders to change them.
 
 UIKit apps attach a presenter to each window scene instead:
 

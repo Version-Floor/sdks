@@ -4,6 +4,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  SafeAreaView,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -109,29 +110,67 @@ function Content({ theme, title, message, children }: FrameProps) {
   );
 }
 
-function Blocking({ theme, children }: { theme: ResolvedTheme; children: ReactNode }) {
+/** Dim layer. iOS needs the safe area; Android does not, and SafeAreaView is deprecated from RN 0.81. */
+function Scrim({ children }: { children: ReactNode }) {
+  const Safe = Platform.OS === 'ios' ? SafeAreaView : View;
+  return (
+    <View accessibilityViewIsModal style={styles.dim} testID="vf-scrim">
+      <Safe style={styles.fill}>
+        <View style={styles.scrim}>{children}</View>
+      </Safe>
+    </View>
+  );
+}
+
+interface CardModalProps {
+  theme: ResolvedTheme;
+  onRequestClose: () => void;
+  label?: string | undefined;
+  children: ReactNode;
+}
+
+/** Centered card over a dim scrim; the app stays visible behind. Long content scrolls inside the card. */
+function CardModal({ theme, onRequestClose, label, children }: CardModalProps) {
   return (
     <Modal
       visible
+      transparent
       animationType="fade"
-      presentationStyle="fullScreen"
       statusBarTranslucent
       supportedOrientations={ORIENTATIONS}
-      onRequestClose={noop}
+      onRequestClose={onRequestClose}
     >
-      <View
-        accessibilityViewIsModal
-        style={[styles.fill, { backgroundColor: theme.background }]}
-      >
-        <ScrollView
-          contentInsetAdjustmentBehavior="automatic"
-          contentContainerStyle={[styles.scroll, { paddingTop: 24 + STATUS_BAR }]}
-          keyboardShouldPersistTaps="handled"
+      <Scrim>
+        <View
+          accessibilityLabel={label}
+          style={[styles.card, { backgroundColor: theme.background }]}
         >
-          <View style={styles.column}>{children}</View>
-        </ScrollView>
-      </View>
+          <ScrollView
+            bounces={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.cardScroll}
+          >
+            {children}
+          </ScrollView>
+        </View>
+      </Scrim>
     </Modal>
+  );
+}
+
+function Blocking({
+  theme,
+  label,
+  children,
+}: {
+  theme: ResolvedTheme;
+  label?: string | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <CardModal theme={theme} label={label} onRequestClose={noop}>
+      {children}
+    </CardModal>
   );
 }
 
@@ -161,7 +200,7 @@ export function ForceUpdateBlock({
   };
   const bodyFont = theme.fonts.body ? { fontFamily: theme.fonts.body } : null;
   return (
-    <Blocking theme={theme}>
+    <Blocking theme={theme} label={update.title}>
       <Content theme={theme} title={update.title} message={update.message}>
         <Button label={update.primaryLabel ?? update.title} onPress={open} theme={theme} />
         {failed ? (
@@ -195,7 +234,7 @@ export function MaintenanceBlock({
   const { endsAt, link } = maintenance;
   const bodyFont = theme.fonts.body ? { fontFamily: theme.fonts.body } : null;
   return (
-    <Blocking theme={theme}>
+    <Blocking theme={theme} label={maintenance.title}>
       <Content theme={theme} title={maintenance.title} message={maintenance.message}>
         {endsAt ? (
           <Text style={[styles.end, { color: theme.text }, bodyFont]}>{formatEnd(endsAt)}</Text>
@@ -230,52 +269,28 @@ export function SoftUpdateDialog({
   const update = decision.update;
   if (!render && !update) return null;
   return (
-    <Modal
-      visible
-      transparent
-      animationType="fade"
-      statusBarTranslucent
-      supportedOrientations={ORIENTATIONS}
-      onRequestClose={onBack}
-    >
-      <View accessibilityViewIsModal style={styles.scrim}>
-        <View
-          accessibilityLabel={update?.title}
-          style={[styles.card, { backgroundColor: theme.background }]}
-        >
-          <ScrollView bounces={false} contentContainerStyle={styles.cardScroll}>
-            {render ? (
-              render(decision, actions)
-            ) : update ? (
-              <Content theme={theme} title={update.title} message={update.message}>
-                <Button
-                  label={update.primaryLabel ?? update.title}
-                  onPress={() => {
-                    void actions.openStore();
-                  }}
-                  theme={theme}
-                />
-                {update.secondaryLabel ? (
-                  <Button
-                    label={update.secondaryLabel}
-                    onPress={onBack}
-                    theme={theme}
-                    primary={false}
-                  />
-                ) : null}
-              </Content>
-            ) : null}
-          </ScrollView>
-        </View>
-      </View>
-    </Modal>
+    <CardModal theme={theme} label={update?.title} onRequestClose={onBack}>
+      {render ? (
+        render(decision, actions)
+      ) : update ? (
+        <Content theme={theme} title={update.title} message={update.message}>
+          <Button
+            label={update.primaryLabel ?? update.title}
+            onPress={() => {
+              void actions.openStore();
+            }}
+            theme={theme}
+          />
+          {update.secondaryLabel ? (
+            <Button label={update.secondaryLabel} onPress={onBack} theme={theme} primary={false} />
+          ) : null}
+        </Content>
+      ) : null}
+    </CardModal>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  scroll: { flexGrow: 1, justifyContent: 'center', padding: 24 },
-  column: { width: '100%', maxWidth: 480, alignSelf: 'center' },
   logo: { alignSelf: 'center', width: 192, height: 64, marginBottom: 24 },
   title: { fontSize: 24, fontWeight: '600', textAlign: 'center' },
   message: { fontSize: 16, lineHeight: 24, textAlign: 'center', marginTop: 16, marginBottom: 32 },
@@ -292,13 +307,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   buttonText: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
+  fill: { flex: 1 },
+  dim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.54)' },
   scrim: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.54)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
+    paddingTop: 24 + STATUS_BAR,
   },
-  card: { width: '100%', maxWidth: 400, maxHeight: '90%', borderRadius: 16, overflow: 'hidden' },
+  card: { width: '100%', maxWidth: 400, maxHeight: '100%', borderRadius: 16, overflow: 'hidden' },
   cardScroll: { padding: 24 },
 });

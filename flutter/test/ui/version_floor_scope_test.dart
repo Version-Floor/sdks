@@ -224,6 +224,28 @@ void main() {
       expect(find.text('Update required'), findsOneWidget);
     });
 
+    testWidgets('a tap on the scrim does nothing on force update and maintenance', (tester) async {
+      final rig = UiRig();
+      await mount(tester, rig.app());
+      for (final entry in {
+        'force_update.json': 'Update required',
+        'maintenance_with_link.json': 'Down for maintenance',
+      }.entries) {
+        rig.script(entry.key);
+        await rig.check(tester);
+        final card = tester.getRect(find.byKey(const ValueKey('vf-card')));
+        final size = tester.view.physicalSize / tester.view.devicePixelRatio;
+        expect(card.size.width, lessThan(size.width), reason: entry.key);
+        expect(find.text(hostText), findsOneWidget, reason: 'host stays visible');
+        for (final at in [const Offset(2, 2), Offset(card.center.dx, card.bottom + 8)]) {
+          await tester.tapAt(at);
+          await tester.pump();
+        }
+        expect(find.text(entry.value), findsOneWidget, reason: entry.key);
+        expect(rig.opener.opened, isEmpty, reason: entry.key);
+      }
+    });
+
     testWidgets('the screen goes away when a later check returns another status', (tester) async {
       final rig = UiRig();
       await mount(tester, rig.app());
@@ -871,6 +893,10 @@ void main() {
         rig.script(name);
         await rig.check(tester);
         expect(tester.takeException(), isNull, reason: name);
+        final card = tester.getRect(find.byKey(const ValueKey('vf-card')));
+        expect(card.top, greaterThanOrEqualTo(0), reason: name);
+        expect(card.bottom, lessThanOrEqualTo(480), reason: name);
+        expect(find.byType(SingleChildScrollView), findsOneWidget, reason: name);
       }
     });
 

@@ -6,11 +6,11 @@ import 'vf_actions.dart';
 import 'vf_theme.dart';
 
 const double _minTarget = 48;
-const double _maxContentWidth = 480;
+const double _maxContentWidth = 400;
 
-/// Full-screen scrollable frame shared by the force update and maintenance screens.
-class _Frame extends StatelessWidget {
-  const _Frame({required this.theme, required this.title, required this.children});
+/// Centered card over a dim scrim, shared by all three default screens; the app stays visible behind.
+class _Card extends StatelessWidget {
+  const _Card({required this.theme, required this.title, required this.children});
 
   final VfResolvedTheme theme;
   final String title;
@@ -18,34 +18,42 @@ class _Frame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      scopesRoute: true,
-      explicitChildNodes: true,
-      child: ColoredBox(
-        color: theme.backgroundColor,
-        child: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const ModalBarrier(dismissible: false, color: Color(0x8A000000)),
+        SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Center(
               child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight - 48),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: _maxContentWidth),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (theme.logo != null) ...[
-                          Center(child: theme.logo),
-                          const SizedBox(height: 24),
-                        ],
-                        Semantics(
-                          header: true,
-                          child: Text(title, style: theme.titleStyle, textAlign: TextAlign.center),
+                constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+                child: Semantics(
+                  scopesRoute: true,
+                  namesRoute: true,
+                  explicitChildNodes: true,
+                  label: title,
+                  child: Material(
+                    key: const ValueKey('vf-card'),
+                    color: theme.backgroundColor,
+                    elevation: 6,
+                    borderRadius: BorderRadius.circular(16),
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (theme.logo != null) ...[
+                              Center(child: theme.logo),
+                              const SizedBox(height: 16),
+                            ],
+                            Semantics(header: true, child: Text(title, style: theme.titleStyle)),
+                            ...children,
+                          ],
                         ),
-                        ...children,
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -53,7 +61,7 @@ class _Frame extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -66,8 +74,8 @@ class _Message extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 16),
-    child: Text(text, style: theme.messageStyle, textAlign: TextAlign.center),
+    padding: const EdgeInsets.only(top: 12),
+    child: Text(text, style: theme.messageStyle),
   );
 }
 
@@ -102,7 +110,7 @@ class VfButton extends StatelessWidget {
   }
 }
 
-/// Default force update screen: not dismissible, one primary button.
+/// Default force update dialog: not dismissible, one primary button.
 class VfForceUpdateScreen extends StatefulWidget {
   const VfForceUpdateScreen({
     super.key,
@@ -137,22 +145,18 @@ class _VfForceUpdateScreenState extends State<VfForceUpdateScreen> {
     final update = widget.decision.update;
     final theme = widget.theme;
     if (update == null) return const SizedBox.shrink();
-    return _Frame(
+    return _Card(
       theme: theme,
       title: update.title,
       children: [
         _Message(update.message, theme),
-        const SizedBox(height: 32),
+        const SizedBox(height: 24),
         VfButton(label: update.primaryLabel ?? update.title, onPressed: _open, theme: theme),
         if (_failed) ...[
           const SizedBox(height: 16),
           Semantics(
             label: update.storeUrl,
-            child: SelectableText(
-              update.storeUrl,
-              style: theme.messageStyle,
-              textAlign: TextAlign.center,
-            ),
+            child: SelectableText(update.storeUrl, style: theme.messageStyle),
           ),
         ],
       ],
@@ -160,7 +164,7 @@ class _VfForceUpdateScreenState extends State<VfForceUpdateScreen> {
   }
 }
 
-/// Default maintenance screen: not dismissible, optional end time and link.
+/// Default maintenance dialog: not dismissible, optional end time and link.
 class VfMaintenanceScreen extends StatelessWidget {
   const VfMaintenanceScreen({
     super.key,
@@ -179,7 +183,7 @@ class VfMaintenanceScreen extends StatelessWidget {
     if (maintenance == null) return const SizedBox.shrink();
     final endsAt = maintenance.endsAt;
     final link = maintenance.link;
-    return _Frame(
+    return _Card(
       theme: theme,
       title: maintenance.title,
       children: [
@@ -189,15 +193,11 @@ class VfMaintenanceScreen extends StatelessWidget {
           Semantics(
             label: formatEnd(context, endsAt),
             excludeSemantics: true,
-            child: Text(
-              formatEnd(context, endsAt),
-              style: theme.messageStyle,
-              textAlign: TextAlign.center,
-            ),
+            child: Text(formatEnd(context, endsAt), style: theme.messageStyle),
           ),
         ],
         if (link != null) ...[
-          const SizedBox(height: 32),
+          const SizedBox(height: 24),
           VfButton(label: link.label, onPressed: actions.openMaintenanceLink, theme: theme),
         ],
       ],
@@ -234,64 +234,26 @@ class VfSoftUpdateDialog extends StatelessWidget {
     final update = decision.update;
     if (update == null) return const SizedBox.shrink();
     final secondary = update.secondaryLabel;
-    return Stack(
-      fit: StackFit.expand,
+    return _Card(
+      theme: theme,
+      title: update.title,
       children: [
-        const ModalBarrier(dismissible: false, color: Color(0x8A000000)),
-        SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 400),
-              child: Semantics(
-                scopesRoute: true,
-                namesRoute: true,
-                explicitChildNodes: true,
-                label: update.title,
-                child: Material(
-                  color: theme.backgroundColor,
-                  elevation: 6,
-                  borderRadius: BorderRadius.circular(16),
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (theme.logo != null) ...[
-                            Center(child: theme.logo),
-                            const SizedBox(height: 16),
-                          ],
-                          Semantics(
-                            header: true,
-                            child: Text(update.title, style: theme.titleStyle),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(update.message, style: theme.messageStyle),
-                          const SizedBox(height: 24),
-                          VfButton(
-                            label: update.primaryLabel ?? update.title,
-                            onPressed: actions.openStore,
-                            theme: theme,
-                          ),
-                          if (secondary != null) ...[
-                            const SizedBox(height: 8),
-                            VfButton(
-                              label: secondary,
-                              onPressed: actions.dismissSoftUpdate,
-                              theme: theme,
-                              primary: false,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
+        _Message(update.message, theme),
+        const SizedBox(height: 24),
+        VfButton(
+          label: update.primaryLabel ?? update.title,
+          onPressed: actions.openStore,
+          theme: theme,
         ),
+        if (secondary != null) ...[
+          const SizedBox(height: 8),
+          VfButton(
+            label: secondary,
+            onPressed: actions.dismissSoftUpdate,
+            theme: theme,
+            primary: false,
+          ),
+        ],
       ],
     );
   }

@@ -33,7 +33,7 @@ Profile use `Info.plist` without it. Keep the two plists in step.
 ## Integration test
 
 `integration_test/force_update_test.dart` starts a `dart:io` HTTP server on loopback that serves
-the force update fixture, launches the app against it and checks the screen and that back does not
+the force update fixture, launches the app against it and checks the dialog and that a scrim tap and back do not
 remove it. It needs no Worker.
 
 ```sh

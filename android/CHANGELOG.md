@@ -7,4 +7,5 @@ First version, not published yet.
 - Core: `VersionFloor.configure`, `check`, `decision` as a `StateFlow`, Java callbacks, `reset`, and the state machine from the shared scenarios. Depends on `kotlinx-coroutines` and `lifecycle-process` only.
 - Default View UI through `VersionFloorPresenter.attach` with theming and custom view factories.
 - `versionfloor-compose`: the `VersionFloor { }` gate, `rememberVersionFloorDecision()` and default Compose screens.
+- Force update and maintenance default screens are dialog cards over the dimmed app (the Compose gate draws the same card), still non-dismissible.
 - Publishing setup for Maven Central (not uploaded), Dokka documentation, a 150 KB AAR size check and an instrumented smoke test.

@@ -9,9 +9,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
@@ -38,6 +36,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -53,15 +52,14 @@ import dev.versionfloor.ui.ResolvedVersionFloorTheme
 import dev.versionfloor.ui.VersionFloorActions
 
 private val MinTarget = 48.dp
-private val MaxContent = 480.dp
 private val SoftMax = 400.dp
 
 @Composable
 internal fun ForceUpdateScreen(update: UpdateInfo, actions: VersionFloorActions, theme: ResolvedVersionFloorTheme) {
     var failed by remember { mutableStateOf(false) }
-    FullScreenFrame(theme, update.title) {
-        Message(update.message, theme, TextAlign.Center)
-        Spacer(Modifier.padding(top = 32.dp))
+    BlockingCard(theme, update.title) {
+        DialogBody(update.title, update.message, theme, theme.logo)
+        Spacer(Modifier.padding(top = 24.dp))
         VfButton(update.primaryLabel ?: update.title, theme, primary = true) {
             failed = !(try {
                 actions.openStore()
@@ -75,7 +73,7 @@ internal fun ForceUpdateScreen(update: UpdateInfo, actions: VersionFloorActions,
                 BasicText(
                     update.storeUrl,
                     modifier = Modifier.fillMaxWidth().semantics { contentDescription = update.storeUrl },
-                    style = bodyStyle(theme, TextAlign.Center),
+                    style = bodyStyle(theme, TextAlign.Start),
                 )
             }
         }
@@ -85,19 +83,19 @@ internal fun ForceUpdateScreen(update: UpdateInfo, actions: VersionFloorActions,
 @Composable
 internal fun MaintenanceScreen(info: MaintenanceInfo, actions: VersionFloorActions, theme: ResolvedVersionFloorTheme) {
     val context = LocalContext.current
-    FullScreenFrame(theme, info.title) {
-        Message(info.message, theme, TextAlign.Center)
+    BlockingCard(theme, info.title) {
+        DialogBody(info.title, info.message, theme, theme.logo)
         info.endsAt?.let { endsAt ->
             val text = remember(endsAt) { formatEnd(context, endsAt) }
-            Spacer(Modifier.padding(top = 16.dp))
+            Spacer(Modifier.padding(top = 12.dp))
             BasicText(
                 text,
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = text },
-                style = bodyStyle(theme, TextAlign.Center),
+                style = bodyStyle(theme, TextAlign.Start),
             )
         }
         info.link?.let { link ->
-            Spacer(Modifier.padding(top = 32.dp))
+            Spacer(Modifier.padding(top = 24.dp))
             VfButton(link.label, theme, primary = true) { actions.openMaintenanceLink() }
         }
     }
@@ -107,23 +105,8 @@ internal fun MaintenanceScreen(info: MaintenanceInfo, actions: VersionFloorActio
 @Composable
 internal fun SoftUpdateScreen(update: UpdateInfo, actions: VersionFloorActions, theme: ResolvedVersionFloorTheme) {
     SoftScrim(actions) {
-        val shape = RoundedCornerShape(16.dp)
-        Column(
-            Modifier
-                .padding(24.dp)
-                .widthIn(max = SoftMax)
-                .shadow(6.dp, shape)
-                .clip(shape)
-                .background(Color(theme.backgroundColor))
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-                .semantics { paneTitle = update.title }
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-        ) {
-            theme.logo?.let { LogoImage(it, 16) }
-            BasicText(update.title, Modifier.semantics { heading() }, titleStyle(theme, TextAlign.Start))
-            Spacer(Modifier.padding(top = 12.dp))
-            BasicText(update.message, style = bodyStyle(theme, TextAlign.Start))
+        DialogCard(theme, update.title) {
+            DialogBody(update.title, update.message, theme, theme.logo)
             Spacer(Modifier.padding(top = 24.dp))
             VfButton(update.primaryLabel ?: update.title, theme, primary = true) { actions.openStore() }
             update.secondaryLabel?.let { label ->
@@ -137,48 +120,54 @@ internal fun SoftUpdateScreen(update: UpdateInfo, actions: VersionFloorActions, 
 /** Dimmed full-window layer that centers [content]; a tap outside the content is the secondary action. */
 @Composable
 internal fun SoftScrim(actions: VersionFloorActions, content: @Composable () -> Unit) {
+    Scrim({ actions.dismissSoftUpdate() }, content)
+}
+
+/** Force update and maintenance card: the scrim takes taps and does nothing with them. */
+@Composable
+internal fun BlockingCard(theme: ResolvedVersionFloorTheme, title: String, content: @Composable ColumnScope.() -> Unit) {
+    Scrim(null) { DialogCard(theme, title, content) }
+}
+
+@Composable
+private fun Scrim(onTap: (() -> Unit)?, content: @Composable () -> Unit) {
+    val source = remember { MutableInteractionSource() }
     Box(
         Modifier
             .fillMaxSize()
+            .testTag(SCRIM_TAG)
             .background(Color(SCRIM))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                actions.dismissSoftUpdate()
-            }
+            .clickable(interactionSource = source, indication = null) { onTap?.invoke() }
             .safeDrawingPadding(),
         contentAlignment = Alignment.Center,
     ) { content() }
 }
 
+/** The card shared by the three screens; it scrolls when text or font scale make it tall. */
 @Composable
-internal fun FullScreenFrame(theme: ResolvedVersionFloorTheme, title: String, content: @Composable ColumnScope.() -> Unit) {
-    BoxWithConstraints(
+private fun DialogCard(theme: ResolvedVersionFloorTheme, title: String, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(
         Modifier
-            .fillMaxSize()
+            .padding(24.dp)
+            .widthIn(max = SoftMax)
+            .shadow(6.dp, shape)
+            .clip(shape)
             .background(Color(theme.backgroundColor))
-            .safeDrawingPadding()
-            .semantics { paneTitle = title },
-    ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = maxHeight)
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Column(Modifier.widthIn(max = MaxContent).fillMaxWidth()) {
-                theme.logo?.let { LogoImage(it, 24) }
-                BasicText(title, Modifier.fillMaxWidth().semantics { heading() }, titleStyle(theme, TextAlign.Center))
-                content()
-            }
-        }
-    }
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+            .semantics { paneTitle = title }
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        content = content,
+    )
 }
 
 @Composable
-private fun Message(text: String, theme: ResolvedVersionFloorTheme, align: TextAlign) {
-    BasicText(text, Modifier.fillMaxWidth().padding(top = 16.dp), style = bodyStyle(theme, align))
+private fun ColumnScope.DialogBody(title: String, message: String, theme: ResolvedVersionFloorTheme, logo: Drawable?) {
+    logo?.let { LogoImage(it, 16) }
+    BasicText(title, Modifier.semantics { heading() }, titleStyle(theme, TextAlign.Start))
+    Spacer(Modifier.padding(top = 12.dp))
+    BasicText(message, style = bodyStyle(theme, TextAlign.Start))
 }
 
 @Composable
@@ -231,3 +220,6 @@ internal fun formatEnd(context: android.content.Context, endsAtMillis: Long): St
 )
 
 internal const val SCRIM: Long = 0x8A000000
+
+/** Test tag of the dimmed layer behind the default cards. */
+internal const val SCRIM_TAG: String = "vf_scrim"

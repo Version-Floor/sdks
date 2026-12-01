@@ -33,6 +33,30 @@ import UIKit
         }
     }
 
+    @Test(arguments: ["force_update.json", "maintenance_with_link.json"])
+    func scrimTapLeavesTheBlockingDialogUp(fixture: String) async throws {
+        let s = makeSDK([try okBody(fixture)])
+        _ = await s.sdk.check()
+        let model = PresentationModel(engine: s.sdk, hold: false)
+        model.start()
+        defer { model.stop() }
+        let shown = model.screen
+        let host = UIHostingController(
+            rootView: VersionFloorOverlay(
+                model: model, theme: VersionFloorTheme(), forceUpdate: nil, softUpdate: nil, maintenance: nil))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = host
+        window.isHidden = false
+        host.view.frame = window.bounds
+        host.view.layoutIfNeeded()
+        #expect(shown.isBlocking)
+        for point in [CGPoint(x: 4, y: 4), CGPoint(x: 195, y: 20), CGPoint(x: 386, y: 840)] {
+            #expect(window.hitTest(point, with: nil) != nil)
+        }
+        #expect(model.screen == shown)
+        window.isHidden = true
+    }
+
     @Test func gateShowsAScreenAfterTheHoldEndsAndKeepsObserving() async throws {
         let s = makeSDK([try okBody("force_update.json"), try okBody("ok.json")], options: VersionFloorOptions(autoCheck: false))
         let model = PresentationModel(engine: s.sdk, hold: true)

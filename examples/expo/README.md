@@ -81,4 +81,4 @@ VoiceOver, TalkBack, dark mode.
 
 ## Smoke test
 
-`scripts/smoke.sh <android|ios>` starts the stub server (`--ttl 2`), Metro and the Maestro flow `.maestro/force-update.yaml` against the development build. Start your own emulator or simulator first and pass it: `ANDROID_SERIAL=emulator-5554 scripts/smoke.sh android` or `SIM_UDID=<udid> scripts/smoke.sh ios`. Needs the Maestro CLI. Stub and Metro stop when the script exits.
+`scripts/smoke.sh <android|ios>` starts the stub server (`--ttl 2`), Metro and the Maestro flow `.maestro/force-update.yaml` against the development build. The flow checks that a tap on the scrim leaves the force update and maintenance dialogs up (and back on Android). Start your own emulator or simulator first and pass it: `ANDROID_SERIAL=emulator-5554 scripts/smoke.sh android` or `SIM_UDID=<udid> scripts/smoke.sh ios`. Needs the Maestro CLI. Stub and Metro stop when the script exits.

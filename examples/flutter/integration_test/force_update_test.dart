@@ -27,7 +27,9 @@ const _forceUpdate = {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('the force update screen shows and back does not remove it', (tester) async {
+  testWidgets('the force update dialog shows and scrim tap and back do not remove it', (
+    tester,
+  ) async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));
     server.listen((request) async {
@@ -50,6 +52,7 @@ void main() {
     expect(find.text('Please update to continue.'), findsOneWidget);
     expect(find.text('Update'), findsOneWidget);
 
+    await tester.tapAt(const Offset(4, 4));
     await tester.binding.handlePopRoute();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Update required'), findsOneWidget);

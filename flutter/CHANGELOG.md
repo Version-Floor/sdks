@@ -3,6 +3,7 @@
 ## 0.1.0
 
 - First release: `VersionFloor.configure`, `VersionFloor.instance.check` and `decision`, the `VersionFloorScope` gate widget with default force update, soft update and maintenance screens, theming and per-state custom builders.
+- All three default screens are dialogs over the dimmed app; force update and maintenance stay non-dismissible.
 - Decisions come from the server; the package contains no rule logic and never compares versions.
 - Fails open when the service is unreachable, unless a still-valid cached blocking decision exists.
 - Dart only: no platform code. iOS and Android. Requires Flutter 3.38 and Dart 3.10.

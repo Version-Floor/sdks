@@ -20,12 +20,35 @@ env:
     visible: 'Update required'
     timeout: 120000
 - assertVisible: 'Update'
+# A tap on the scrim, outside the card, leaves the dialog up (D-83).
+- tapOn:
+    point: '5%,8%'
+- assertVisible: 'Update required'
 - runFlow:
     when:
       platform: Android
     commands:
       - pressKey: back
       - assertVisible: 'Update required'
+- runScript:
+    file: set-fixture.js
+    env:
+      FIXTURE: maintenance
+- pressKey: home
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: 'Down for maintenance'
+    timeout: 30000
+- tapOn:
+    point: '5%,8%'
+- assertVisible: 'Down for maintenance'
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - pressKey: back
+      - assertVisible: 'Down for maintenance'
 - runScript: set-fixture.js
 - pressKey: home
 - launchApp:
@@ -33,4 +56,4 @@ env:
 - extendedWaitUntil:
     visible: 'VersionFloor Expo example'
     timeout: 30000
-- assertNotVisible: 'Update required'
+- assertNotVisible: 'Down for maintenance'

@@ -37,7 +37,7 @@ Use an emulator you start yourself for this, and shut it down afterwards.
 
 ## Instrumented smoke
 
-`scripts/smoke.sh` starts `../../tools/stub-server.mjs` on a free port, runs `connectedDebugAndroidTest` against it and stops the stub on exit. Two cases, each on the View activity and the Compose activity: the force update screen shows its title and button and survives back; after the stub is switched to `ok` and the app returns to the foreground, the home content shows.
+`scripts/smoke.sh` starts `../../tools/stub-server.mjs` on a free port, runs `connectedDebugAndroidTest` against it and stops the stub on exit. Two cases, each on the View activity and the Compose activity: the force update card shows its title and button over the dimmed app and survives a tap on the scrim and back; after the stub is switched to `ok` and the app returns to the foreground, the home content shows.
 
 ```sh
 ANDROID_SERIAL=emulator-5554 scripts/smoke.sh             # debug build

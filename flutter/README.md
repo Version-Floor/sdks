@@ -14,7 +14,7 @@ flutter pub add versionfloor
 
 ## Use
 
-Configure once at start, then put `VersionFloorScope` in the app builder so the screens can cover the whole app:
+Configure once at start, then put `VersionFloorScope` in the app builder so the dialogs are drawn over the whole app, which stays visible behind a dim scrim:
 
 ```dart
 void main() {

@@ -1,6 +1,5 @@
 package dev.versionfloor.ui
 
-import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Dialog
 import android.content.Context
@@ -33,26 +32,11 @@ import kotlin.math.min
 internal enum class ScreenKind { FORCE_UPDATE, MAINTENANCE, SOFT_UPDATE }
 
 private const val MIN_TARGET_DP = 48
-private const val MAX_CONTENT_DP = 480
 private const val SOFT_MAX_DP = 400
 private const val SCRIM_DIM = 0.54f
 
 private fun Context.dp(value: Int): Int =
     TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
-
-/** A column that never grows wider than [maxWidth]. */
-@SuppressLint("ViewConstructor")
-private class CappedColumn(context: Context, private val maxWidth: Int) : LinearLayout(context) {
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val size = MeasureSpec.getSize(widthMeasureSpec)
-        val capped = if (MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED && size > maxWidth) {
-            MeasureSpec.makeMeasureSpec(maxWidth, MeasureSpec.EXACTLY)
-        } else {
-            widthMeasureSpec
-        }
-        super.onMeasure(capped, heightMeasureSpec)
-    }
-}
 
 /** Builds the dialog of one state; a custom factory supplies the content view instead of the default. */
 internal fun buildDialog(
@@ -78,15 +62,18 @@ internal fun buildDialog(
         }
     }
     val title = (if (kind == ScreenKind.MAINTENANCE) decision.maintenance?.title else decision.update?.title).orEmpty()
-    return if (kind == ScreenKind.SOFT_UPDATE) {
-        softDialog(activity, theme, title, custom, decision.update, actions)
-    } else {
-        val content = custom ?: if (kind == ScreenKind.FORCE_UPDATE) {
-            forceContent(activity, theme, decision.update, actions)
-        } else {
-            maintenanceContent(activity, theme, decision.maintenance, actions)
+    return when {
+        kind == ScreenKind.SOFT_UPDATE -> cardDialog(activity, theme, title, custom, cancelable = true, actions = actions) { dialog ->
+            softContent(activity, theme, decision.update, actions) { dialog.cancel() }
         }
-        fullScreenDialog(activity, theme, title, content)
+        custom != null -> fullScreenDialog(activity, theme, title, custom)
+        else -> cardDialog(activity, theme, title, null, cancelable = false, actions = actions) {
+            if (kind == ScreenKind.FORCE_UPDATE) {
+                forceContent(activity, theme, decision.update, actions)
+            } else {
+                maintenanceContent(activity, theme, decision.maintenance, actions)
+            }
+        }
     }
 }
 
@@ -114,22 +101,27 @@ private fun fullScreenDialog(activity: Activity, theme: ResolvedVersionFloorThem
     return dialog
 }
 
-private fun softDialog(
+/** A centered card over the dimmed app; [custom] replaces the card content and only the soft update is cancelable. */
+private fun cardDialog(
     activity: Activity,
     theme: ResolvedVersionFloorTheme,
     title: String,
     custom: View?,
-    update: UpdateInfo?,
+    cancelable: Boolean,
     actions: VersionFloorActions,
+    content: (Dialog) -> View,
 ): Dialog {
     val dialog = Dialog(activity)
     dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-    val content = custom ?: softContent(activity, theme, update, actions) { dialog.cancel() }
-    dialog.setContentView(content)
+    dialog.setContentView(custom ?: content(dialog))
     dialog.setTitle(title)
-    dialog.setCancelable(true)
-    dialog.setCanceledOnTouchOutside(true)
-    dialog.setOnCancelListener { actions.dismissSoftUpdate() }
+    dialog.setCancelable(cancelable)
+    dialog.setCanceledOnTouchOutside(cancelable)
+    if (cancelable) {
+        dialog.setOnCancelListener { actions.dismissSoftUpdate() }
+    } else {
+        dialog.setOnKeyListener { _, keyCode, _ -> keyCode == KeyEvent.KEYCODE_BACK }
+    }
     dialog.window?.apply {
         if (custom == null) {
             val card = GradientDrawable().apply {
@@ -150,16 +142,16 @@ private fun softDialog(
 
 private fun forceContent(activity: Activity, theme: ResolvedVersionFloorTheme, update: UpdateInfo?, actions: VersionFloorActions): View {
     if (update == null) return View(activity)
-    val column = columnOf(activity)
-    logo(activity, theme, 24)?.let(column::addView)
-    column.addView(titleView(activity, theme, update.title, center = true))
-    column.addView(messageView(activity, theme, update.message, center = true, top = 16))
+    val column = cardColumn(activity)
+    logo(activity, theme, 16)?.let(column::addView)
+    column.addView(titleView(activity, theme, update.title, center = false))
+    column.addView(messageView(activity, theme, update.message, center = false, top = 12))
     val url = TextView(activity).apply {
         text = update.storeUrl
         contentDescription = update.storeUrl
         setTextColor(theme.textColor)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-        textAlignment = View.TEXT_ALIGNMENT_CENTER
+        textAlignment = View.TEXT_ALIGNMENT_VIEW_START
         setTextIsSelectable(true)
         visibility = View.GONE
     }
@@ -171,27 +163,27 @@ private fun forceContent(activity: Activity, theme: ResolvedVersionFloorTheme, u
         }
         url.visibility = if (opened) View.GONE else View.VISIBLE
     }
-    column.addView(button, rowParams(activity, top = 32))
+    column.addView(button, rowParams(activity, top = 24))
     column.addView(url, rowParams(activity, top = 16))
-    return frame(activity, theme, column, update.title)
+    return cardScroll(activity, column, update.title)
 }
 
 private fun maintenanceContent(activity: Activity, theme: ResolvedVersionFloorTheme, info: MaintenanceInfo?, actions: VersionFloorActions): View {
     if (info == null) return View(activity)
-    val column = columnOf(activity)
-    logo(activity, theme, 24)?.let(column::addView)
-    column.addView(titleView(activity, theme, info.title, center = true))
-    column.addView(messageView(activity, theme, info.message, center = true, top = 16))
+    val column = cardColumn(activity)
+    logo(activity, theme, 16)?.let(column::addView)
+    column.addView(titleView(activity, theme, info.title, center = false))
+    column.addView(messageView(activity, theme, info.message, center = false, top = 12))
     info.endsAt?.let { endsAt ->
         val text = formatEnd(activity, endsAt)
-        val end = messageView(activity, theme, text, center = true, top = 16)
+        val end = messageView(activity, theme, text, center = false, top = 12)
         end.contentDescription = text
         column.addView(end)
     }
     info.link?.let { link ->
-        column.addView(button(activity, theme, link.label, primary = true) { actions.openMaintenanceLink() }, rowParams(activity, top = 32))
+        column.addView(button(activity, theme, link.label, primary = true) { actions.openMaintenanceLink() }, rowParams(activity, top = 24))
     }
-    return frame(activity, theme, column, info.title)
+    return cardScroll(activity, column, info.title)
 }
 
 private fun softContent(
@@ -202,10 +194,7 @@ private fun softContent(
     onSecondary: () -> Unit,
 ): View {
     if (update == null) return View(activity)
-    val column = LinearLayout(activity).apply {
-        orientation = LinearLayout.VERTICAL
-        setPaddingRelative(activity.dp(24), activity.dp(24), activity.dp(24), activity.dp(24))
-    }
+    val column = cardColumn(activity)
     logo(activity, theme, 16)?.let(column::addView)
     column.addView(titleView(activity, theme, update.title, center = false))
     column.addView(messageView(activity, theme, update.message, center = false, top = 12))
@@ -213,27 +202,19 @@ private fun softContent(
     update.secondaryLabel?.let { label ->
         column.addView(button(activity, theme, label, primary = false) { onSecondary() }, rowParams(activity, top = 8))
     }
-    val scroll = ScrollView(activity)
-    scroll.addView(column, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-    if (Build.VERSION.SDK_INT >= 28) scroll.accessibilityPaneTitle = update.title
-    return scroll
+    return cardScroll(activity, column, update.title)
 }
 
-private fun columnOf(activity: Activity): LinearLayout = CappedColumn(activity, activity.dp(MAX_CONTENT_DP)).apply {
+private fun cardColumn(activity: Activity): LinearLayout = LinearLayout(activity).apply {
     orientation = LinearLayout.VERTICAL
     setPaddingRelative(activity.dp(24), activity.dp(24), activity.dp(24), activity.dp(24))
 }
 
-private fun frame(activity: Activity, theme: ResolvedVersionFloorTheme, column: View, title: String): View {
-    val holder = FrameLayout(activity)
-    holder.addView(column, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER))
-    val scroll = ScrollView(activity).apply {
-        isFillViewport = true
-        fitsSystemWindows = true
-        setBackgroundColor(theme.backgroundColor)
-        if (Build.VERSION.SDK_INT >= 28) accessibilityPaneTitle = title
-    }
-    scroll.addView(holder, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+/** The card content scrolls inside the window when text or font scale make it tall. */
+private fun cardScroll(activity: Activity, column: View, title: String): View {
+    val scroll = ScrollView(activity)
+    scroll.addView(column, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+    if (Build.VERSION.SDK_INT >= 28) scroll.accessibilityPaneTitle = title
     return scroll
 }
 

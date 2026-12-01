@@ -46,6 +46,11 @@ class SmokeTest {
         assertTrue("title", waitFor(text = "Update required"))
         assertTrue("button", device.hasObject(By.text("Update")))
 
+        // A tap on the scrim above the card does nothing.
+        device.click(device.displayWidth / 2, device.displayHeight / 12)
+        Thread.sleep(1_000)
+        assertTrue("title stays after scrim tap", device.hasObject(By.text("Update required")))
+
         device.pressBack()
         Thread.sleep(1_500)
         assertTrue("title stays after back", device.hasObject(By.text("Update required")))

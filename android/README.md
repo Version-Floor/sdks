@@ -34,7 +34,7 @@ Without `VersionFloorPresenter.attach` the SDK stays headless: it checks and pub
 
 ### Views
 
-`attach` shows the default screens as non-cancelable dialogs over the resumed activity. Pass a `VersionFloorUi` to change the theme or replace one screen:
+`attach` shows the default screens as dialog cards over the dimmed resumed activity. Force update and maintenance cannot be dismissed: back and a tap outside do nothing. Pass a `VersionFloorUi` to change the theme or replace one screen:
 
 ```kotlin
 VersionFloorPresenter.attach(

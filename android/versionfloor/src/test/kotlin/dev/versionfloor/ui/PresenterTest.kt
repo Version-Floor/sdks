@@ -180,15 +180,37 @@ class PresenterTest {
     }
 
     @Test
+    fun forceAndMaintenanceAreCardsOverTheDimmedApp() {
+        attach()
+        backend.decision = decisionOf("force_update.json")
+        launch()
+        for (fixture in listOf("force_update.json", "maintenance.json")) {
+            backend.emit(decisionOf(fixture))
+            val attrs = dialog().window!!.attributes
+            assertTrue(attrs.width in 1 until app.resources.displayMetrics.widthPixels)
+            assertEquals(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, attrs.height)
+            assertTrue(attrs.flags and android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND != 0)
+            assertTrue(attrs.dimAmount > 0f)
+        }
+    }
+
+    @Test
     fun forceAndMaintenanceIgnoreBackAndTouchOutside() {
         attach()
         backend.decision = decisionOf("force_update.json")
         launch()
-        val d = dialog()
-        d.onBackPressed()
-        d.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK))
-        d.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK))
-        assertTrue(d.isShowing)
+        for (fixture in listOf("force_update.json", "maintenance.json")) {
+            backend.emit(decisionOf(fixture))
+            val d = dialog()
+            d.onBackPressed()
+            d.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK))
+            d.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK))
+            val outside = { action: Int -> android.view.MotionEvent.obtain(0, 0, action, -50f, -50f, 0) }
+            d.dispatchTouchEvent(outside(android.view.MotionEvent.ACTION_DOWN))
+            d.dispatchTouchEvent(outside(android.view.MotionEvent.ACTION_UP))
+            assertTrue(d.isShowing)
+            assertEquals(0, backend.dismissals + backend.stores + backend.links)
+        }
     }
 
     @Test

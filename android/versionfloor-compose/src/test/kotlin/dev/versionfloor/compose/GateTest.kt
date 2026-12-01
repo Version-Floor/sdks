@@ -4,10 +4,14 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import dev.versionfloor.Decision
 import dev.versionfloor.DecisionSource
 import dev.versionfloor.DecisionStatus
@@ -193,6 +197,32 @@ class GateTest {
         rule.waitForIdle()
         rule.onNodeWithText(source.decision.value.update!!.title).assertIsDisplayed()
         assertEquals(0, source.dismissals)
+    }
+
+    @Test
+    fun forceUpdateIsACardOnADimmedScrimThatIgnoresTaps() = checkCardIgnoresTaps("force_update.json")
+
+    @Test
+    fun maintenanceIsACardOnADimmedScrimThatIgnoresTaps() = checkCardIgnoresTaps("maintenance.json")
+
+    private fun checkCardIgnoresTaps(fixture: String) {
+        run {
+            val source = FakeSource(fixtureDecision(fixture))
+            gate(source)
+            val title = source.decision.value.let { it.update?.title ?: it.maintenance!!.title }
+            rule.onNodeWithTag(SCRIM_TAG).assertIsDisplayed()
+            val card = rule.onNodeWithText(title).getUnclippedBoundsInRoot()
+            val scrim = rule.onNodeWithTag(SCRIM_TAG).getUnclippedBoundsInRoot()
+            assertTrue(card.right - card.left <= 400.dp && card.right - card.left < scrim.right - scrim.left)
+            rule.onNodeWithTag(SCRIM_TAG).performTouchInput { click(androidx.compose.ui.geometry.Offset(2f, 2f)) }
+            rule.waitForIdle()
+            rule.onNodeWithText(title).assertIsDisplayed()
+            assertEquals(0, source.dismissals + source.stores + source.links)
+            rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            rule.waitForIdle()
+            rule.onNodeWithText(title).assertIsDisplayed()
+            assertEquals(0, source.dismissals)
+        }
     }
 
     @Test

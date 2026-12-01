@@ -32,12 +32,22 @@ final class SmokeTests: XCTestCase {
         return app
     }
 
+    /// A tap near the top edge lands on the scrim, outside the centered card.
+    private func tapScrim(_ app: XCUIApplication) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.03)).tap()
+    }
+
     private func forceUpdateCase(presenter: Bool) {
         setFixture("force_update")
         let app = launch(version: freshVersion(), presenter: presenter, forceCheckOnActive: true)
         let title = app.staticTexts["Update required"]
         XCTAssertTrue(title.waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons["Update"].exists)
+
+        tapScrim(app)
+        XCTAssertTrue(title.exists)
+        XCTAssertTrue(app.buttons["Update"].exists)
+        XCTAssertFalse(app.buttons["Check now"].isHittable)
 
         app.swipeDown()
         XCTAssertTrue(title.exists)
@@ -55,6 +65,17 @@ final class SmokeTests: XCTestCase {
     func testForceUpdateWithModifier() { forceUpdateCase(presenter: false) }
 
     func testForceUpdateWithUIKitPresenter() { forceUpdateCase(presenter: true) }
+
+    func testMaintenanceScrimTapLeavesTheDialogUp() {
+        setFixture("maintenance_with_link")
+        let app = launch(version: freshVersion(), presenter: false)
+        let title = app.staticTexts["Down for maintenance"]
+        XCTAssertTrue(title.waitForExistence(timeout: 15))
+        tapScrim(app)
+        XCTAssertTrue(title.exists)
+        XCTAssertTrue(app.buttons["Status page"].exists)
+        XCTAssertFalse(app.buttons["Check now"].isHittable)
+    }
 
     func testSoftUpdateDismissalSurvivesRelaunch() {
         setFixture("soft_update")

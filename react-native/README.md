@@ -31,7 +31,7 @@ function Debug() {
 }
 ```
 
-The provider configures the SDK, draws the blocking and soft update screens above your content and accepts `theme` and per-state render props (`VfTheme`, `VfRenderScreen`). Blocking screens are a full-screen `Modal` that ignores the Android back button.
+The provider configures the SDK, draws the blocking and soft update screens above your content and accepts `theme` and per-state render props (`VfTheme`, `VfRenderScreen`). All three screens are a centered card over a dim scrim, with your app visible behind. The blocking ones (force update, maintenance) have no close control and ignore the Android back button and taps on the scrim.
 
 ## Imperative API
 
