@@ -12,7 +12,7 @@ brings them back. Issues live on this repository.
 | SDK | Command |
 | --- | --- |
 | Flutter | filled by TASK-059 |
-| React Native | filled by TASK-062 |
+| React Native | `pnpm --dir sdks install --frozen-lockfile`, then `pnpm --dir sdks --filter @versionfloor/react-native run lint`, `run typecheck`, `run test`, `run build` |
 | iOS | filled by TASK-065 |
 | Android | filled by TASK-068 |
 | Stub server | `node --test tools/` |
