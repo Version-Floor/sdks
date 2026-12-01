@@ -1,8 +1,20 @@
 // swift-tools-version: 6.0
-// Placeholder. TASK-065 adds the products, targets and resources.
 import PackageDescription
 
+// macOS is declared only so `swift test` runs on the host; it is not a supported consumer platform.
 let package = Package(
     name: "VersionFloor",
-    platforms: [.iOS(.v15)]
+    platforms: [.iOS(.v15), .macOS(.v12)],
+    products: [
+        .library(name: "VersionFloor", targets: ["VersionFloor"])
+    ],
+    targets: [
+        .target(name: "VersionFloor", path: "ios/Sources/VersionFloor"),
+        .testTarget(
+            name: "VersionFloorTests",
+            dependencies: ["VersionFloor"],
+            path: "ios/Tests/VersionFloorTests"
+        ),
+    ],
+    swiftLanguageModes: [.v6]
 )

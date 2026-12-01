@@ -19,7 +19,7 @@ The product name is VersionFloor. Package names, the npm scope and the Maven gro
 | --- | --- |
 | Flutter | `cd flutter && flutter pub get && dart format --output=none --set-exit-if-changed . && flutter analyze && flutter test` |
 | React Native | filled by TASK-062 |
-| iOS | filled by TASK-065 |
+| iOS | `swift build --package-path . -Xswiftc -warnings-as-errors && swift test --package-path . && xcodebuild build -scheme VersionFloor -destination 'generic/platform=iOS'` (macOS with Xcode, run from `sdks/`) |
 | Android | filled by TASK-068 |
 | Stub server | `node --test tools/` |
 

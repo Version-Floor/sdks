@@ -1,0 +1,229 @@
+import Foundation
+import os
+
+public enum VersionFloorLogLevel: Int, Sendable, Comparable {
+    case none = 0, error, warning, info, debug
+
+    public static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
+}
+
+public struct VersionFloorOptions: Sendable {
+    /// The one constant holding the production decision host (placeholder until the domain decision).
+    public static let defaultBaseURL = URL(string: "https://check.versionfloor.invalid")!
+
+    public var baseURL: URL
+    public var appVersion: String?
+    public var buildNumber: String?
+    public var locale: String?
+    public var requestTimeout: TimeInterval
+    public var autoCheck: Bool
+    public var enabled: Bool
+    public var holdUntilFirstDecision: Bool
+    public var logLevel: VersionFloorLogLevel
+    public var onError: (@Sendable @MainActor (VersionFloorError) -> Void)?
+
+    public init(
+        baseURL: URL = VersionFloorOptions.defaultBaseURL, appVersion: String? = nil,
+        buildNumber: String? = nil, locale: String? = nil, requestTimeout: TimeInterval = 5,
+        autoCheck: Bool = true, enabled: Bool = true, holdUntilFirstDecision: Bool = false,
+        logLevel: VersionFloorLogLevel = .warning,
+        onError: (@Sendable @MainActor (VersionFloorError) -> Void)? = nil
+    ) {
+        self.baseURL = baseURL
+        self.appVersion = appVersion
+        self.buildNumber = buildNumber
+        self.locale = locale
+        self.requestTimeout = requestTimeout
+        self.autoCheck = autoCheck
+        self.enabled = enabled
+        self.holdUntilFirstDecision = holdUntilFirstDecision
+        self.logLevel = logLevel
+        self.onError = onError
+    }
+}
+
+/// Everything the SDK touches outside itself, replaceable in tests.
+struct Environment: Sendable {
+    var clock: any Clock = SystemClock()
+    var transport: (@Sendable (TimeInterval) -> any Transport) = { URLSessionTransport(timeout: $0) }
+    var storage: (@Sendable (String) -> any Storage) = { FileStorage(appKey: $0) }
+    var opener: any URLOpening = UnavailableURLOpener()
+    var osVersion: @Sendable () -> String = {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        return formatOSVersion(major: v.majorVersion, minor: v.minorVersion, patch: v.patchVersion)
+    }
+    var appInfo: @Sendable () -> (version: String?, build: String?, locale: String?) = {
+        let info = Bundle.main.infoDictionary
+        return (
+            info?["CFBundleShortVersionString"] as? String, info?["CFBundleVersion"] as? String,
+            Locale.preferredLanguages.first
+        )
+    }
+    var sleep: @Sendable (UInt64) async -> Void = { try? await Task.sleep(nanoseconds: $0) }
+}
+
+public final class VersionFloor: @unchecked Sendable {
+    public static let sdkVersion = "0.1.0"
+    public static let shared = VersionFloor()
+
+    private struct State {
+        var machine: StateMachine?
+        var options: VersionFloorOptions?
+        var opener: any URLOpening = UnavailableURLOpener()
+        var current: Decision = .fallback
+        var continuations: [UUID: AsyncStream<Decision>.Continuation] = [:]
+    }
+
+    private let lock = NSLock()
+    private var state = State()
+
+    init() {}
+
+    /// Configures the SDK once. A second call is ignored. Does no disk or network IO.
+    public static func configure(appKey: String, options: VersionFloorOptions = VersionFloorOptions()) {
+        shared.configure(appKey: appKey, options: options, environment: Environment())
+    }
+
+    func configure(appKey: String, options: VersionFloorOptions, environment env: Environment) {
+        let trimmedKey = appKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        lock.lock()
+        if state.machine != nil {
+            lock.unlock()
+            log(options.logLevel, .warning, "configure called twice; the second call is ignored")
+            return
+        }
+        let reporter = ErrorReporter { [options] error in
+            log(options.logLevel, .warning, "check failed: \(error)")
+            await MainActor.run { options.onError?(error) }
+        }
+        let client = DecisionClient(
+            baseURL: options.baseURL, transport: env.transport(options.requestTimeout),
+            sdkHeader: "ios/\(Self.sdkVersion)", timeout: options.requestTimeout, sleep: env.sleep)
+        let machine = StateMachine(
+            appKey: trimmedKey, enabled: options.enabled && !trimmedKey.isEmpty,
+            detect: {
+                let info = env.appInfo()
+                return DetectedEnvironment(
+                    version: options.appVersion ?? info.version,
+                    build: options.buildNumber ?? info.build,
+                    locale: options.locale ?? info.locale, osVersion: env.osVersion())
+            },
+            clock: env.clock,
+            store: CacheStore(storage: env.storage(trimmedKey), reporter: reporter),
+            client: client, reporter: reporter,
+            publish: { [weak self] in self?.publish($0) })
+        state.machine = machine
+        state.options = options
+        state.opener = env.opener
+        lock.unlock()
+        if trimmedKey.isEmpty {
+            Task { await reporter.report(.invalidConfiguration("empty app key")) }
+        }
+        if options.autoCheck {
+            Task { _ = await machine.check() }
+        }
+    }
+
+    /// The current decision: `ok` with source `fallback` until the first resolution.
+    public var decision: Decision {
+        lock.lock()
+        defer { lock.unlock() }
+        return state.current
+    }
+
+    /// A new stream per access. It yields the current value first, then every change.
+    public var decisions: AsyncStream<Decision> {
+        let id = UUID()
+        return AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+            lock.lock()
+            state.continuations[id] = continuation
+            continuation.yield(state.current)
+            lock.unlock()
+            continuation.onTermination = { [weak self] _ in
+                guard let self else { return }
+                self.lock.lock()
+                self.state.continuations[id] = nil
+                self.lock.unlock()
+            }
+        }
+    }
+
+    /// Resolves the decision. Never throws; failures resolve to `ok` and reach `onError`.
+    @discardableResult
+    public func check(force: Bool = false) async -> Decision {
+        guard let machine = snapshot().machine else {
+            log(.warning, .warning, "check called before configure")
+            return decision
+        }
+        return await machine.check(force: force)
+    }
+
+    public func openStore() async {
+        let current = decision
+        guard current.status == .softUpdate || current.status == .forceUpdate,
+            let url = current.update?.storeURL
+        else { return }
+        await open(url)
+    }
+
+    public func openMaintenanceLink() async {
+        guard decision.status == .maintenance, let url = decision.maintenance?.link?.url else { return }
+        await open(url)
+    }
+
+    public func dismissSoftUpdate() async {
+        guard let machine = snapshot().machine else { return }
+        _ = await machine.dismissSoftUpdate()
+    }
+
+    /// Deletes the persisted record including dismissals. The next check fetches.
+    public func reset() async {
+        guard let machine = snapshot().machine else { return }
+        _ = await machine.reset()
+    }
+
+    var holdUntilFirstDecision: Bool { snapshot().options?.holdUntilFirstDecision ?? false }
+
+    private func snapshot() -> State {
+        lock.lock()
+        defer { lock.unlock() }
+        return state
+    }
+
+    func open(_ url: URL) async {
+        let s = snapshot()
+        let level = s.options?.logLevel ?? .warning
+        guard let scheme = url.scheme?.lowercased(), allowedURLSchemes.contains(scheme) else {
+            log(level, .warning, "refused to open a URL with a disallowed scheme")
+            await report(.urlRejected(url.scheme ?? ""))
+            return
+        }
+        if await s.opener.open(url) == false { await report(.urlOpenFailed) }
+    }
+
+    private func report(_ error: VersionFloorError) async {
+        let handler = snapshot().options?.onError
+        await MainActor.run { handler?(error) }
+    }
+
+    @MainActor private func publish(_ decision: Decision) {
+        lock.lock()
+        let changed = state.current != decision
+        state.current = decision
+        let targets = changed ? Array(state.continuations.values) : []
+        lock.unlock()
+        for continuation in targets { continuation.yield(decision) }
+    }
+}
+
+private let logger = Logger(subsystem: "dev.versionfloor", category: "sdk")
+
+private func log(_ configured: VersionFloorLogLevel, _ level: VersionFloorLogLevel, _ message: String) {
+    guard configured >= level, level != .none else { return }
+    switch level {
+    case .error: logger.error("\(message, privacy: .public)")
+    case .warning: logger.warning("\(message, privacy: .public)")
+    case .info: logger.info("\(message, privacy: .public)")
+    default: logger.debug("\(message, privacy: .public)")
+    }
+}
