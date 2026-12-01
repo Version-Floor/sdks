@@ -20,7 +20,7 @@ The product name is VersionFloor. Package names, the npm scope and the Maven gro
 | Flutter | `cd flutter && flutter pub get && dart format --output=none --set-exit-if-changed . && flutter analyze && flutter test` |
 | React Native | `pnpm --dir sdks install --frozen-lockfile`, then `pnpm --dir sdks --filter @versionfloor/react-native run lint`, `run typecheck`, `run test`, `run build` |
 | iOS | `swift build --package-path . -Xswiftc -warnings-as-errors && swift test --package-path . && xcodebuild build -scheme VersionFloor -destination 'generic/platform=iOS'` (macOS with Xcode, run from `sdks/`) |
-| Android | filled by TASK-068 |
+| Android | `cd android && ./gradlew test lint apiCheck` |
 | Stub server | `node --test tools/` |
 
 `tools/stub-server.mjs` serves a fixture for smoke tests: `node tools/stub-server.mjs --port 8787 --fixture ok [--print-headers]`. `GET /__set?fixture=<name>` or `?http=<status>` switches the answer, `GET /__requests` returns the decision request count.
