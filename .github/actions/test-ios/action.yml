@@ -23,6 +23,16 @@ runs:
           echo "::warning::${XCODE} is not on this runner image, the default Xcode is used"
         fi
         xcodebuild -version
+    - name: Ensure the iOS platform
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}
+      run: |
+        # The macos-26 image README (2026-12-02) lists no iOS 26.0 platform for Xcode 26.0.1.
+        if xcodebuild -scheme VersionFloor -showdestinations 2>/dev/null | grep -q 'platform:iOS Simulator, arch:'; then
+          echo "An iOS Simulator is available."
+        else
+          xcodebuild -downloadPlatform iOS
+        fi
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ inputs.sdks-root }}/.build

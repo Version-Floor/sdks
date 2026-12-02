@@ -5,7 +5,10 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 dd="$(mktemp -d)"
 trap 'rm -rf "$dd"' EXIT
-xcodebuild docbuild -scheme VersionFloor -destination 'generic/platform=iOS' -derivedDataPath "$dd" >/dev/null
+# First concrete iOS Simulator the selected Xcode lists, else the generic simulator destination.
+sim="$(xcodebuild -scheme VersionFloor -showdestinations 2>/dev/null | sed -nE 's/.*platform:iOS Simulator, arch:[a-z0-9_]+, id:([0-9A-F-]{36}),.*name:iPhone.*/\1/p' | head -n 1)"
+if [ -n "$sim" ]; then dest="id=$sim"; else dest='generic/platform=iOS Simulator'; fi
+xcodebuild docbuild -scheme VersionFloor -destination "$dest" -derivedDataPath "$dd" >/dev/null
 python3 -I - "$dd" <<'PY'
 import glob, json, sys
 path = glob.glob(sys.argv[1] + '/Build/Intermediates.noindex/**/VersionFloor.symbols.json', recursive=True)[0]
