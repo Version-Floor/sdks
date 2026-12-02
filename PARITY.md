@@ -92,7 +92,7 @@ Cell values: `todo`, `done` or `n/a` with a reason. An SDK is at parity when eve
 
 ### Budgets measured (TASK-072, 2026-12-02)
 
-Audited commit f54a2ca plus the uncommitted working tree. Android image: AVD `task072b_api35` (Pixel 8, API 35 Google APIs Play Store, arm64-v8a), serial `emulator-5590`. iOS image: simulator `task072b-iphone` (iPhone 17, iOS 26.0 23A343). Host load average was 96 (1 minute) before the first set and 35 before the rerun; the Mac had other background work, so single values are noisy and the median of 10 is reported.
+Audited commit b29fe2c plus the uncommitted working tree. Android image: AVD `task072b_api35` (Pixel 8, API 35 Google APIs Play Store, arm64-v8a), serial `emulator-5590`. iOS image: simulator `task072b-iphone` (iPhone 17, iOS 26.0 23A343). Host load average was 96 (1 minute) before the first set and 35 before the rerun; the Mac had other background work, so single values are noisy and the median of 10 is reported.
 
 | Budget | SDK | Method | Number | Target | Result |
 | --- | --- | --- | --- | --- | --- |
@@ -183,7 +183,7 @@ Notes: the Flutter Android run showed 10 requests in 10 launches because the har
 
 ## Audit TASK-072
 
-Date 2026-12-02, base commit `f54a2ca` plus the uncommitted TASK-072 working tree (the commit hash is added by the orchestrator when the task is committed).
+Date 2026-12-02, base commit `b29fe2c` plus the uncommitted TASK-072 working tree (the commit hash is added by the orchestrator when the task is committed).
 
 ### Scenario and fixture counts
 
@@ -257,4 +257,4 @@ All four packages are at `0.1.0` (`pubspec.yaml`, `package.json`, `VERSION_NAME`
 None touching 06 section 3, section 4 or a scenario.
 
 - HTTP cache on React Native: `fetch` with `cache: 'no-store'` appends `_=<timestamp>` (an undeclared query parameter) and a `Cache-Control` request header would break the rule that `X-VersionFloor-SDK` is the only custom header. The bypass relies on the server's `Cache-Control: no-store` (04 section 5.1), which the decision API always sends. Covered by the contract, not a gap.
-- Host modals: a blocking dialog of the SwiftUI view, the Compose gate and React Native on iOS renders under a modal the host already shows and appears when it closes; see `docs/plan/review/p4-host-modal-layering.md` (owner decision pending).
+- Host modals (documented, D-86): a blocking dialog of the SwiftUI view, the Compose gate and React Native on iOS renders under a modal the host already shows and appears when it closes. The iOS UIKit presenter, the Android View presenter and Flutter show it on top; React Native on Android is inferred on top, not run. No SDK change; see 06 section 5 and `docs/plan/review/p4-host-modal-layering.md`.

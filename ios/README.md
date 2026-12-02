@@ -40,6 +40,8 @@ UIKit apps attach a presenter to each window scene instead:
 VersionFloorPresenter.attach(to: windowScene, theme: VersionFloorTheme())
 ```
 
+The `.versionFloor()` modifier shows the blocking dialog under a sheet or alert your app already presents, and it appears when that modal closes. If the block must sit on top of your own modals, use the UIKit presenter.
+
 Headless use, with your own UI:
 
 ```swift
