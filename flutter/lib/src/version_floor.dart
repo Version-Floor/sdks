@@ -106,27 +106,8 @@ class VersionFloor {
     }
   }
 
-  /// Retries the resume listener when the widgets binding was not ready at configure time.
-  @internal
-  void ensureResumeListener() {
-    final machine = _machine;
-    if (machine != null) _listenForResume(machine);
-  }
-
   /// Current decision. `ok` with source `fallback` until the first check resolves.
   ValueListenable<VfDecision> get decision => _decision;
-
-  /// Whether the gate widget should hold host content until the first decision.
-  bool get holdUntilFirstDecision => _options.holdUntilFirstDecision;
-
-  /// Turns true when the first check finishes, whatever its outcome.
-  ValueListenable<bool> get firstResolved => _firstResolved;
-
-  /// TTL of the last response in the decision; null before the first one.
-  Duration? get cacheTtl {
-    final seconds = _machine?.ttlSeconds;
-    return seconds == null ? null : Duration(seconds: seconds);
-  }
 
   /// Runs a check and returns the resulting decision. Concurrent calls share one request.
   /// With [force] the cached record is ignored.
@@ -218,5 +199,26 @@ class VersionFloor {
         version: version,
         build: build.isEmpty ? null : build,
       );
+  }
+}
+
+/// Scope-only members. Not exported, so they are not public API.
+extension VersionFloorInternals on VersionFloor {
+  /// Retries the resume listener when the widgets binding was not ready at configure time.
+  void ensureResumeListener() {
+    final machine = _machine;
+    if (machine != null) _listenForResume(machine);
+  }
+
+  /// Whether the gate widget should hold host content until the first decision.
+  bool get holdUntilFirstDecision => _options.holdUntilFirstDecision;
+
+  /// Turns true when the first check finishes, whatever its outcome.
+  ValueListenable<bool> get firstResolved => _firstResolved;
+
+  /// TTL of the last response in the decision; null before the first one.
+  Duration? get cacheTtl {
+    final seconds = _machine?.ttlSeconds;
+    return seconds == null ? null : Duration(seconds: seconds);
   }
 }

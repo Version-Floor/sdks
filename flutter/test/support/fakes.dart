@@ -23,6 +23,7 @@ class MemoryStorage implements VfStorage {
   final List<String> calls = [];
   bool failReads = false;
   bool failWrites = false;
+  Completer<void>? writeGate;
 
   @override
   Future<String?> read(String key) async {
@@ -34,6 +35,7 @@ class MemoryStorage implements VfStorage {
   @override
   Future<void> write(String key, String value) async {
     calls.add('write');
+    await writeGate?.future;
     if (failWrites) throw StateError('write failed');
     data[key] = value;
   }

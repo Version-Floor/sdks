@@ -41,6 +41,7 @@ export class StateMachine {
   private current: Decision = FALLBACK_DECISION;
   private readonly listeners = new Set<Listener>();
   private inFlight: Promise<Decision> | null = null;
+  private inFlightForced = false;
   private tail: Promise<unknown> = Promise.resolve();
   private generation = 0;
 
@@ -71,9 +72,14 @@ export class StateMachine {
     return storageKeyFor(this.appKey);
   }
 
-  /** Concurrent calls share one request. Never rejects. */
+  /** Concurrent calls share one request. A forced call joining a check answered from cache runs its own forced check. Never rejects. */
   check(force = false): Promise<Decision> {
-    if (this.inFlight) return this.inFlight;
+    if (this.inFlight) {
+      if (!force || this.inFlightForced) return this.inFlight;
+      const gen = this.generation;
+      return this.inFlight.then((d) => (d.source === 'cache' && gen === this.generation ? this.check(true) : d));
+    }
+    this.inFlightForced = force;
     const run: Promise<Decision> = this.run(force).finally(() => {
       if (this.inFlight === run) this.inFlight = null;
     });

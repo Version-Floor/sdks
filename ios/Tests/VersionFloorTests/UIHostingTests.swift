@@ -24,6 +24,18 @@ import UIKit
     return host.sizeThatFits(in: CGSize(width: 390, height: CGFloat.greatestFiniteMagnitude))
 }
 
+@MainActor private final class EnabledProbe { var enabled: Bool? }
+
+private struct EnabledContent: View {
+    let probe: EnabledProbe
+    @SwiftUI.Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        probe.enabled = isEnabled
+        return Color.clear
+    }
+}
+
 @Suite(.serialized) @MainActor struct UIHostingTests {
     @Test(arguments: ["force_update.json", "maintenance_with_link.json", "soft_update.json"])
     func eachStateHostsAtTheLargestSizeAndRightToLeft(fixture: String) async throws {
@@ -83,6 +95,29 @@ import UIKit
         #expect(window.hitTest(CGPoint(x: 50, y: 50), with: nil) == nil)
         window.passesTouches = false
         #expect(window.hitTest(CGPoint(x: 50, y: 50), with: nil) != nil)
+    }
+
+    @Test func softUpdateLeavesHostEnabledAndBlockingDisablesIt() async throws {
+        #expect(try await hostEnabledAfterScreen("soft_update.json") == true)
+        #expect(try await hostEnabledAfterScreen("force_update.json") == false)
+    }
+
+    private func hostEnabledAfterScreen(_ fixture: String) async throws -> Bool? {
+        let s = makeSDK([try okBody(fixture), try okBody("ok.json")])
+        _ = await s.sdk.check()
+        let probe = EnabledProbe()
+        let model = PresentationModel(engine: s.sdk, hold: false)
+        let view = VersionFloorView(
+            model: model, theme: VersionFloorTheme(), forceUpdate: nil, softUpdate: nil, maintenance: nil,
+            content: EnabledContent(probe: probe))
+        let host = UIHostingController(rootView: view)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        #expect(await eventuallyOnMain { model.screen != .none })
+        try await Task.sleep(nanoseconds: 300_000_000)
+        return probe.enabled
     }
 
     @Test func defaultOpenerIsTheUIKitOne() {

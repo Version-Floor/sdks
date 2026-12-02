@@ -13,14 +13,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -69,7 +73,7 @@ public fun VersionFloor(
     VersionFloorGate(SdkGateSource, modifier, theme, forceUpdate, softUpdate, maintenance, content)
 }
 
-@OptIn(VersionFloorInternalApi::class)
+@OptIn(VersionFloorInternalApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 internal fun VersionFloorGate(
     source: GateSource,
@@ -82,7 +86,6 @@ internal fun VersionFloorGate(
 ) {
     val context = LocalContext.current
     val resolved = remember(theme, context, LocalConfiguration.current) { theme.resolve(context) }
-    val scope = rememberCoroutineScope()
     val actions = source.actions
     val decision by source.decision.collectAsState()
 
@@ -92,14 +95,6 @@ internal fun VersionFloorGate(
             onDispose { VersionFloorPresenter.hostLeft(activity) }
         }
     }
-    DisposableEffect(source) {
-        // The process lifecycle replays ON_START to a late observer; only real transitions count.
-        var armed = false
-        val remove = source.onProcessStart { if (armed) scope.launch { source.check(false) } }
-        armed = true
-        onDispose { remove() }
-    }
-
     var holding by remember { mutableStateOf(source.holdUntilFirstDecision && !source.firstResolved.value) }
     if (holding) {
         LaunchedEffect(Unit) {
@@ -137,8 +132,15 @@ internal fun VersionFloorGate(
         }
     }
 
-    BackHandler(enabled = modal && !holding) {
-        if (softVisible) actions.dismissSoftUpdate()
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val dialogFocus = remember { FocusRequester() }
+    LaunchedEffect(modal && !holding) {
+        if (modal && !holding) {
+            focus.clearFocus(force = true)
+            keyboard?.hide()
+            runCatching { dialogFocus.requestFocus() }
+        }
     }
 
     if (holding) {
@@ -146,28 +148,43 @@ internal fun VersionFloorGate(
         return
     }
     Box(modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().then(if (modal) Modifier.clearAndSetSemantics {} else Modifier)) { content() }
+        // The group with a cancelled `enter` also stops lazy lists and first-frame focus entry.
+        val blockContent = if (modal) {
+            Modifier.clearAndSetSemantics {}
+                .focusProperties { canFocus = false; enter = { FocusRequester.Cancel } }
+                .focusGroup()
+        } else {
+            Modifier
+        }
+        Box(Modifier.fillMaxSize().then(blockContent)) { content() }
+        // Composed after the content so it is the newest back callback; re-added when `modal` flips.
+        key(modal) {
+            BackHandler(enabled = modal) {
+                if (softVisible) actions.dismissSoftUpdate()
+            }
+        }
         if (modal) {
-            Box(
-                Modifier.fillMaxSize().pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
-                    }
-                },
-            )
+            Box(Modifier.fillMaxSize().absorbGestures())
             val update = decision.update
             val info = decision.maintenance
-            when {
-                forceVisible -> Screen(forceUpdate, decision, actions, resolved.backgroundColor) {
-                    ForceUpdateScreen(update!!, actions, resolved)
-                }
-                maintenanceVisible -> Screen(maintenance, decision, actions, resolved.backgroundColor) {
-                    MaintenanceScreen(info!!, actions, resolved)
-                }
-                else -> if (softUpdate != null) {
-                    SoftScrim(actions) { softUpdate(decision, actions) }
-                } else {
-                    SoftUpdateScreen(update!!, actions, resolved)
+            Box(
+                Modifier.fillMaxSize()
+                    .focusRequester(dialogFocus)
+                    .focusProperties { exit = { FocusRequester.Cancel } }
+                    .focusGroup(),
+            ) {
+                when {
+                    forceVisible -> Screen(forceUpdate, decision, actions, resolved.backgroundColor) {
+                        ForceUpdateScreen(update!!, actions, resolved)
+                    }
+                    maintenanceVisible -> Screen(maintenance, decision, actions, resolved.backgroundColor) {
+                        MaintenanceScreen(info!!, actions, resolved)
+                    }
+                    else -> if (softUpdate != null) {
+                        SoftScrim { softUpdate(decision, actions) }
+                    } else {
+                        SoftUpdateScreen(update!!, actions, resolved)
+                    }
                 }
             }
         }

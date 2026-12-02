@@ -7,6 +7,7 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.text.format.DateUtils
@@ -33,6 +34,7 @@ internal enum class ScreenKind { FORCE_UPDATE, MAINTENANCE, SOFT_UPDATE }
 
 private const val MIN_TARGET_DP = 48
 private const val SOFT_MAX_DP = 400
+private const val CARD_MARGIN_DP = 24
 private const val SCRIM_DIM = 0.54f
 
 private fun Context.dp(value: Int): Int =
@@ -116,7 +118,7 @@ private fun cardDialog(
     dialog.setContentView(custom ?: content(dialog))
     dialog.setTitle(title)
     dialog.setCancelable(cancelable)
-    dialog.setCanceledOnTouchOutside(cancelable)
+    dialog.setCanceledOnTouchOutside(false)
     if (cancelable) {
         dialog.setOnCancelListener { actions.dismissSoftUpdate() }
     } else {
@@ -128,7 +130,8 @@ private fun cardDialog(
                 setColor(theme.backgroundColor)
                 cornerRadius = activity.dp(16).toFloat()
             }
-            setBackgroundDrawable(card)
+            val margin = activity.dp(CARD_MARGIN_DP)
+            setBackgroundDrawable(InsetDrawable(card, 0, margin, 0, margin))
             val width = min(activity.resources.displayMetrics.widthPixels - activity.dp(48), activity.dp(SOFT_MAX_DP))
             setLayout(width, WRAP_CONTENT)
         } else {

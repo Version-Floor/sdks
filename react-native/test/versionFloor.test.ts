@@ -76,6 +76,16 @@ describe('check', () => {
     expect(a).toBe(b);
   });
 
+  it('runs a forced check that joined a check answered from cache', async () => {
+    const { transport } = setup();
+    transport.script = [ok()];
+    await VersionFloor.check();
+    transport.script = [ok(200, 'force_update.json')];
+    const [, forced] = await Promise.all([VersionFloor.check(), VersionFloor.check({ force: true })]);
+    expect(transport.requests).toHaveLength(2);
+    expect([forced.status, forced.source]).toEqual(['forceUpdate', 'network']);
+  });
+
   it('notifies subscribers until they unsubscribe', async () => {
     const { transport } = setup();
     const seen: Decision[] = [];

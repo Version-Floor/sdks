@@ -5,6 +5,12 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URL
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicReference
 import java.net.URLEncoder
 
 private const val RETRY_DELAY_MS = 500L
@@ -92,10 +98,31 @@ internal class DecisionClient(
 internal class HttpUrlConnectionTransport : Transport {
     override fun get(request: Request): TransportResult {
         val timeout = request.timeoutMillis.coerceIn(1, Int.MAX_VALUE.toLong()).toInt()
+        val connection = AtomicReference<HttpURLConnection?>()
+        // One cap per attempt, DNS included: the caller stops waiting at the deadline.
+        val task = WORKERS.submit<TransportResult> { attempt(request, timeout, connection) }
+        return try {
+            task.get(timeout.toLong(), TimeUnit.MILLISECONDS)
+        } catch (_: TimeoutException) {
+            task.cancel(true)
+            // disconnect() can wait for the blocked reader, so it must not hold the caller.
+            WORKERS.execute { connection.get()?.disconnect() }
+            TransportResult.Timeout
+        } catch (e: ExecutionException) {
+            TransportResult.NetworkError(e.cause ?: e)
+        } catch (e: InterruptedException) {
+            task.cancel(true)
+            Thread.currentThread().interrupt()
+            TransportResult.NetworkError(e)
+        }
+    }
+
+    private fun attempt(request: Request, timeout: Int, holder: AtomicReference<HttpURLConnection?>): TransportResult {
         val deadline = System.nanoTime() + timeout * 1_000_000L
         var connection: HttpURLConnection? = null
         return try {
             connection = URL(request.url).openConnection() as HttpURLConnection
+            holder.set(connection)
             connection.requestMethod = "GET"
             connection.useCaches = false
             connection.instanceFollowRedirects = false
@@ -132,4 +159,10 @@ internal class HttpUrlConnectionTransport : Transport {
     }
 
     private class DeadlineExceeded : IOException()
+
+    private companion object {
+        val WORKERS: ExecutorService = Executors.newCachedThreadPool { r ->
+            Thread(r, "versionfloor-http").apply { isDaemon = true }
+        }
+    }
 }

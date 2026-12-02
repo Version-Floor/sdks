@@ -104,4 +104,15 @@ val checkAarSize = tasks.register("checkAarSize") {
     }
 }
 
-tasks.named("check") { dependsOn(checkAarSize) }
+// The SDK header constant must equal the published version.
+val verifySdkVersion = tasks.register("verifySdkVersion") {
+    val source = layout.projectDirectory.file("src/main/kotlin/dev/versionfloor/Version.kt")
+    val expected = providers.gradleProperty("VERSION_NAME")
+    doLast {
+        val text = source.asFile.readText()
+        check(text.contains("SDK_VERSION = \"${expected.get()}\"")) { "Version.kt SDK_VERSION does not match VERSION_NAME ${expected.get()}" }
+    }
+}
+
+tasks.named("check") { dependsOn(checkAarSize, verifySdkVersion) }
+tasks.matching { it.name == "test" }.configureEach { dependsOn(verifySdkVersion) }

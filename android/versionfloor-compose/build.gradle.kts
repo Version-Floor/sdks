@@ -66,8 +66,8 @@ mavenPublishing {
 
 dependencies {
     api(project(":versionfloor"))
-    implementation(libs.compose.runtime)
-    implementation(libs.compose.ui)
+    api(libs.compose.runtime)
+    api(libs.compose.ui)
     implementation(libs.compose.foundation)
     implementation(libs.activity.compose)
 

@@ -1,6 +1,10 @@
 import Foundation
 import os
 
+#if canImport(UIKit)
+    import UIKit
+#endif
+
 /// How much the SDK logs through `os.Logger`.
 public enum VersionFloorLogLevel: Int, Sendable, Comparable {
     /// Nothing is logged.
@@ -83,7 +87,15 @@ struct Environment: Sendable {
         )
     }
     var sleep: @Sendable (UInt64) async -> Void = { try? await Task.sleep(nanoseconds: $0) }
+    var foregroundCenter: NotificationCenter = .default
+    var foregroundName: Notification.Name? = defaultForegroundName
 }
+
+#if canImport(UIKit)
+    private let defaultForegroundName: Notification.Name? = UIApplication.willEnterForegroundNotification
+#else
+    private let defaultForegroundName: Notification.Name? = nil
+#endif
 
 /// The SDK entry point. Use `VersionFloor.shared`.
 public final class VersionFloor: @unchecked Sendable {
@@ -92,7 +104,8 @@ public final class VersionFloor: @unchecked Sendable {
     /// The process-wide instance.
     public static let shared = VersionFloor()
 
-    private struct State {
+    // A class so the compiler emits no value witnesses for this large aggregate; every access holds `lock`.
+    private final class State {
         var machine: StateMachine?
         var options: VersionFloorOptions?
         var opener: any URLOpening = UnavailableURLOpener()
@@ -100,10 +113,11 @@ public final class VersionFloor: @unchecked Sendable {
         var continuations: [UUID: AsyncStream<Decision>.Continuation] = [:]
         var firstResolved = false
         var firstWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
+        var foregroundObserver: (any NSObjectProtocol)?
     }
 
     private let lock = NSLock()
-    private var state = State()
+    private let state = State()
 
     init() {}
 
@@ -147,6 +161,13 @@ public final class VersionFloor: @unchecked Sendable {
         if trimmedKey.isEmpty {
             Task { await reporter.report(.invalidConfiguration("empty app key")) }
         }
+        // 06 section 4: every transition to foreground checks, with or without a UI layer.
+        if let name = env.foregroundName {
+            let token = env.foregroundCenter.addObserver(forName: name, object: nil, queue: nil) { [weak self] _ in
+                Task { _ = await self?.check() }
+            }
+            locked { $0.foregroundObserver = token }
+        }
         if options.autoCheck {
             Task {
                 _ = await machine.check()
@@ -182,7 +203,7 @@ public final class VersionFloor: @unchecked Sendable {
     /// Resolves the decision. Never throws; failures resolve to `ok` and reach `onError`.
     @discardableResult
     public func check(force: Bool = false) async -> Decision {
-        guard let machine = snapshot().machine else {
+        guard let machine = currentMachine else {
             log(.warning, .warning, "check called before configure")
             return decision
         }
@@ -212,7 +233,7 @@ public final class VersionFloor: @unchecked Sendable {
     }
 
     /// `cache.ttl_seconds` of the response behind the current decision; nil before one exists.
-    func cacheTTL() async -> TimeInterval? { await snapshot().machine?.cacheTTL }
+    func cacheTTL() async -> TimeInterval? { await currentMachine?.cacheTTL }
 
     /// Returns once the first check has finished, whatever its outcome, or when the calling task is cancelled.
     func firstResolution() async {
@@ -247,34 +268,36 @@ public final class VersionFloor: @unchecked Sendable {
 
     /// Hides the soft update card until its re-prompt interval has passed.
     public func dismissSoftUpdate() async {
-        guard let machine = snapshot().machine else { return }
+        guard let machine = currentMachine else { return }
         _ = await machine.dismissSoftUpdate()
     }
 
     /// Deletes the persisted record including dismissals. The next check fetches.
     public func reset() async {
-        guard let machine = snapshot().machine else { return }
+        guard let machine = currentMachine else { return }
         _ = await machine.reset()
     }
 
-    var holdUntilFirstDecision: Bool { snapshot().options?.holdUntilFirstDecision ?? false }
+    var holdUntilFirstDecision: Bool { locked { $0.options }?.holdUntilFirstDecision ?? false }
 
-    private func snapshot() -> State {
+    private var currentMachine: StateMachine? { locked { $0.machine } }
+
+    private func locked<T>(_ read: (State) -> T) -> T {
         lock.lock()
         defer { lock.unlock() }
-        return state
+        return read(state)
     }
 
     @discardableResult
     func open(_ url: URL) async -> Bool {
-        let s = snapshot()
-        let level = s.options?.logLevel ?? .warning
+        let (options, opener) = locked { ($0.options, $0.opener) }
+        let level = options?.logLevel ?? .warning
         guard let scheme = url.scheme?.lowercased(), allowedURLSchemes.contains(scheme) else {
             log(level, .warning, "refused to open a URL with a disallowed scheme")
             await report(.urlRejected(url.scheme ?? ""))
             return false
         }
-        if await s.opener.open(url) == false {
+        if await opener.open(url) == false {
             await report(.urlOpenFailed)
             return false
         }
@@ -282,7 +305,7 @@ public final class VersionFloor: @unchecked Sendable {
     }
 
     private func report(_ error: VersionFloorError) async {
-        let handler = snapshot().options?.onError
+        let handler = locked { $0.options }?.onError
         await MainActor.run { handler?(error) }
     }
 

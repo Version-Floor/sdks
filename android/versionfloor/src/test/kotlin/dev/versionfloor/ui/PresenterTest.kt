@@ -419,16 +419,45 @@ class PresenterTest {
     }
 
     @Test
-    fun processStartTriggersOneCheckEach() {
+    fun processStartLeavesTheCheckToTheCoreSdk() {
         attach()
         registry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
-        scheduler.advanceUntilIdle()
-        assertEquals(listOf(false), backend.checks)
         registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
         registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
         scheduler.advanceUntilIdle()
-        assertEquals(listOf(false, false), backend.checks)
+        assertTrue(backend.checks.isEmpty())
+    }
+
+    @Test
+    fun attachFromABackgroundThreadIsPostedToTheMainThreadAndNeverThrows() {
+        var failure: Throwable? = null
+        val t = Thread {
+            try {
+                VersionFloorPresenter.attach(app)
+            } catch (e: Throwable) {
+                failure = e
+            }
+        }
+        t.start()
+        t.join()
+        assertNull(failure)
+        assertFalse(VersionFloorPresenter.isAttachedForTesting())
+        idle()
+        assertTrue(VersionFloorPresenter.isAttachedForTesting())
+    }
+
+    @Test
+    fun outsideTapOnTheSoftDialogKeepsItShowingAndRecordsNothing() {
+        attach()
+        backend.decision = decisionOf("soft_update.json")
+        launch()
+        val d = dialog()
+        val outside = { action: Int -> android.view.MotionEvent.obtain(0, 0, action, -50f, -50f, 0) }
+        d.dispatchTouchEvent(outside(android.view.MotionEvent.ACTION_DOWN))
+        d.dispatchTouchEvent(outside(android.view.MotionEvent.ACTION_UP))
+        assertTrue(d.isShowing)
+        assertEquals(0, backend.dismissals)
     }
 
     @Test

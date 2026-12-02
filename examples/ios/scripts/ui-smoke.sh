@@ -14,7 +14,7 @@ cleanup() {
     xcrun simctl shutdown "$created_udid" 2>/dev/null || true
     xcrun simctl delete "$created_udid" 2>/dev/null || true
   fi
-  [ -f "$work/stub.log" ] && sort -u "$work/stub.log" | grep '^user-agent' || true
+  [ -f "$work/stub.log" ] && sort -u "$work/stub.log" | grep -E '^(user-agent|query)' || true
   rm -rf "$work"
 }
 trap cleanup EXIT

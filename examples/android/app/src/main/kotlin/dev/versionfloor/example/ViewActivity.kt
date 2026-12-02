@@ -6,10 +6,13 @@ import android.os.Bundle
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import dev.versionfloor.ListenerHandle
 import dev.versionfloor.VersionFloor
 
 /** A plain View activity: the presenter draws the screens over it. */
 class ViewActivity : Activity() {
+    private var listener: ListenerHandle? = null
+
     override fun onStart() {
         super.onStart()
         forceFreshCheckForSmoke()
@@ -30,7 +33,12 @@ class ViewActivity : Activity() {
             addView(open)
         }
         setContentView(column)
-        VersionFloor.addDecisionListener { status.text = "Status: ${it.status}, source: ${it.source}" }
+        listener = VersionFloor.addDecisionListener { status.text = "Status: ${it.status}, source: ${it.source}" }
         status.text = "Status: ${VersionFloor.decision.value.status}"
+    }
+
+    override fun onDestroy() {
+        listener?.remove()
+        super.onDestroy()
     }
 }

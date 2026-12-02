@@ -38,15 +38,25 @@ class VfStateMachine {
   int? ttlSeconds;
 
   Future<VfDecision>? _inFlight;
+  bool _inFlightForced = false;
   Future<void> _tail = Future.value();
   int _generation = 0;
 
   String get _storageKey => storageKeyFor(appKey);
 
-  /// Concurrent calls share one request. Never throws.
+  /// Concurrent calls share one request. A forced call joining a check answered
+  /// from cache (no request) runs its own forced check. Never throws.
   Future<VfDecision> check({bool force = false}) {
     final running = _inFlight;
-    if (running != null) return running;
+    if (running != null) {
+      if (!force || _inFlightForced) return running;
+      final gen = _generation;
+      return running.then((d) {
+        if (gen != _generation) return decision.value;
+        return d.source == VfSource.cache ? check(force: true) : d;
+      });
+    }
+    _inFlightForced = force;
     late final Future<VfDecision> run;
     run = _run(force).whenComplete(() {
       if (identical(_inFlight, run)) _inFlight = null;
@@ -57,6 +67,7 @@ class VfStateMachine {
 
   /// Records a dismissal for the current soft update; changes nothing otherwise.
   Future<VfDecision> dismissSoft() async {
+    final gen = _generation;
     try {
       return await _locked(() async {
         final current = decision.value;
@@ -70,7 +81,7 @@ class VfStateMachine {
         final now = clock.nowMs();
         rec.dismissals[response.promptKey] = now;
         await _save(rec);
-        return _emit(_decide(rec, current.source, now), _generation);
+        return _emit(_decide(rec, current.source, now), gen);
       });
     } catch (e, s) {
       reporter.report(e, s);

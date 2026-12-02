@@ -4,12 +4,12 @@ import {
   Modal,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StatusBar,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
   type ModalProps,
   type StyleProp,
   type TextStyle,
@@ -19,6 +19,8 @@ import type { ResolvedTheme, VfActions } from './types';
 
 const MIN_TARGET = Platform.OS === 'ios' ? 44 : 48;
 // The translucent Android status bar draws over the modal, so content starts below it.
+// Largest iPhone safe inset (top 62 pt, sides 62 pt in landscape), rounded up.
+const IOS_INSET = 64;
 const STATUS_BAR = Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0;
 const ORIENTATIONS: ModalProps['supportedOrientations'] = [
   'portrait',
@@ -27,6 +29,35 @@ const ORIENTATIONS: ModalProps['supportedOrientations'] = [
   'landscape-left',
   'landscape-right',
 ];
+
+const CHAR_EM = 0.62;
+const LARGE_TEXT = 1.5;
+
+interface Metrics {
+  large: boolean;
+  scrimPad: number;
+  cardPad: number;
+  buttonPad: number;
+  inner: number;
+}
+
+/** Tighter padding at large text sizes and the width left for text inside the card. */
+function useMetrics(): Metrics {
+  const { width, height, fontScale } = useWindowDimensions();
+  const large = fontScale >= LARGE_TEXT;
+  const scrimPad = large ? 12 : 24;
+  const cardPad = large ? 16 : 24;
+  const buttonPad = large ? 8 : 16;
+  const sides = Platform.OS === 'ios' && width > height ? 2 * IOS_INSET : 0;
+  const card = Math.min(400, width - 2 * scrimPad - sides);
+  return { large, scrimPad, cardPad, buttonPad, inner: card - 2 * cardPad };
+}
+
+/** Largest font multiplier at which the longest word still fits one line, so words never break. */
+function fitMultiplier(text: string, size: number, width: number): number | undefined {
+  const longest = Math.max(0, ...text.split(/\s+/).map((w) => Array.from(w).length));
+  return longest === 0 ? undefined : Math.max(1, width / (longest * size * CHAR_EM));
+}
 
 function noop(): void {
   // Back is ignored on blocking screens.
@@ -66,15 +97,23 @@ interface ButtonProps {
 }
 
 function Button({ label, onPress, theme, primary = true }: ButtonProps) {
+  const metrics = useMetrics();
   const font: StyleProp<TextStyle> = theme.fonts.button ? { fontFamily: theme.fonts.button } : null;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={[styles.button, primary ? { backgroundColor: theme.accent } : null]}
+      style={[
+        styles.button,
+        { paddingHorizontal: metrics.buttonPad },
+        primary ? { backgroundColor: theme.accent } : null,
+      ]}
     >
-      <Text style={[styles.buttonText, { color: primary ? theme.onAccent : theme.accent }, font]}>
+      <Text
+        maxFontSizeMultiplier={fitMultiplier(label, 16, metrics.inner - 2 * metrics.buttonPad)}
+        style={[styles.buttonText, { color: primary ? theme.onAccent : theme.accent }, font]}
+      >
         {label}
       </Text>
     </Pressable>
@@ -90,6 +129,7 @@ interface FrameProps {
 
 /** Scrollable column shared by the three default screens. */
 function Content({ theme, title, message, children }: FrameProps) {
+  const metrics = useMetrics();
   const titleFont = theme.fonts.title ? { fontFamily: theme.fonts.title } : null;
   const bodyFont = theme.fonts.body ? { fontFamily: theme.fonts.body } : null;
   return (
@@ -100,24 +140,44 @@ function Content({ theme, title, message, children }: FrameProps) {
       <Text
         accessibilityRole="header"
         accessibilityLiveRegion="polite"
+        maxFontSizeMultiplier={fitMultiplier(title, 24, metrics.inner)}
         style={[styles.title, { color: theme.text }, titleFont]}
       >
         {title}
       </Text>
-      <Text style={[styles.message, { color: theme.text }, bodyFont]}>{message}</Text>
+      <Text
+        maxFontSizeMultiplier={fitMultiplier(message, 16, metrics.inner)}
+        style={[styles.message, { color: theme.text }, bodyFont]}
+      >
+        {message}
+      </Text>
       {children}
     </>
   );
 }
 
-/** Dim layer. iOS needs the safe area; Android does not, and SafeAreaView is deprecated from RN 0.81. */
+/** Dim layer. On iOS a fixed inset keeps the card clear of the notch and home indicator (no SafeAreaView). */
 function Scrim({ children }: { children: ReactNode }) {
-  const Safe = Platform.OS === 'ios' ? SafeAreaView : View;
+  const { width, height } = useWindowDimensions();
+  const metrics = useMetrics();
+  const inset =
+    Platform.OS !== 'ios'
+      ? null
+      : width > height
+        ? { paddingLeft: IOS_INSET, paddingRight: IOS_INSET }
+        : { paddingTop: IOS_INSET, paddingBottom: IOS_INSET };
   return (
     <View accessibilityViewIsModal style={styles.dim} testID="vf-scrim">
-      <Safe style={styles.fill}>
-        <View style={styles.scrim}>{children}</View>
-      </Safe>
+      <View
+        style={[
+          styles.scrim,
+          { padding: metrics.scrimPad, paddingTop: metrics.scrimPad + STATUS_BAR },
+          inset,
+        ]}
+        testID="vf-scrim-pad"
+      >
+        {children}
+      </View>
     </View>
   );
 }
@@ -131,12 +191,14 @@ interface CardModalProps {
 
 /** Centered card over a dim scrim; the app stays visible behind. Long content scrolls inside the card. */
 function CardModal({ theme, onRequestClose, label, children }: CardModalProps) {
+  const { cardPad } = useMetrics();
   return (
     <Modal
       visible
       transparent
       animationType="fade"
       statusBarTranslucent
+      navigationBarTranslucent
       supportedOrientations={ORIENTATIONS}
       onRequestClose={onRequestClose}
     >
@@ -148,7 +210,7 @@ function CardModal({ theme, onRequestClose, label, children }: CardModalProps) {
           <ScrollView
             bounces={false}
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.cardScroll}
+            contentContainerStyle={{ padding: cardPad }}
           >
             {children}
           </ScrollView>
@@ -300,22 +362,13 @@ const styles = StyleSheet.create({
     minHeight: MIN_TARGET,
     minWidth: MIN_TARGET,
     borderRadius: 8,
-    paddingHorizontal: 16,
     paddingVertical: 12,
     marginBottom: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   buttonText: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
-  fill: { flex: 1 },
   dim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.54)' },
-  scrim: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-    paddingTop: 24 + STATUS_BAR,
-  },
+  scrim: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   card: { width: '100%', maxWidth: 400, maxHeight: '100%', borderRadius: 16, overflow: 'hidden' },
-  cardScroll: { padding: 24 },
 });

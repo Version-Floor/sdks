@@ -8,7 +8,6 @@ import android.text.format.DateUtils
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -35,6 +34,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -101,10 +105,10 @@ internal fun MaintenanceScreen(info: MaintenanceInfo, actions: VersionFloorActio
     }
 }
 
-/** Scrim and card; a tap on the scrim acts as the secondary button, like back. */
+/** Scrim and card; back acts as the secondary button, a tap on the scrim does nothing. */
 @Composable
 internal fun SoftUpdateScreen(update: UpdateInfo, actions: VersionFloorActions, theme: ResolvedVersionFloorTheme) {
-    SoftScrim(actions) {
+    SoftScrim {
         DialogCard(theme, update.title) {
             DialogBody(update.title, update.message, theme, theme.logo)
             Spacer(Modifier.padding(top = 24.dp))
@@ -117,31 +121,40 @@ internal fun SoftUpdateScreen(update: UpdateInfo, actions: VersionFloorActions, 
     }
 }
 
-/** Dimmed full-window layer that centers [content]; a tap outside the content is the secondary action. */
+/** Dimmed full-window layer that centers [content]; taps on it do nothing. */
 @Composable
-internal fun SoftScrim(actions: VersionFloorActions, content: @Composable () -> Unit) {
-    Scrim({ actions.dismissSoftUpdate() }, content)
+internal fun SoftScrim(content: @Composable () -> Unit) {
+    Scrim(content)
 }
 
 /** Force update and maintenance card: the scrim takes taps and does nothing with them. */
 @Composable
 internal fun BlockingCard(theme: ResolvedVersionFloorTheme, title: String, content: @Composable ColumnScope.() -> Unit) {
-    Scrim(null) { DialogCard(theme, title, content) }
+    Scrim { DialogCard(theme, title, content) }
 }
 
 @Composable
-private fun Scrim(onTap: (() -> Unit)?, content: @Composable () -> Unit) {
-    val source = remember { MutableInteractionSource() }
-    Box(
-        Modifier
-            .fillMaxSize()
-            .testTag(SCRIM_TAG)
-            .background(Color(SCRIM))
-            .clickable(interactionSource = source, indication = null) { onTap?.invoke() }
-            .safeDrawingPadding(),
-        contentAlignment = Alignment.Center,
-    ) { content() }
+private fun Scrim(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().testTag(SCRIM_TAG).background(Color(SCRIM))) {
+        // Sibling below the card: it gets touches outside the card only, so the card keeps scrolling.
+        Box(Modifier.fillMaxSize().absorbGestures())
+        Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) { content() }
+    }
 }
+
+/** Swallows taps and drags without click semantics or a focus target. */
+internal fun Modifier.absorbGestures(): Modifier = pointerInput(Unit) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false).consume()
+        do {
+            val event = awaitPointerEvent()
+            event.changes.forEach { it.consume() }
+        } while (event.changes.any { it.pressed })
+    }
+}
+
+/** Swallows taps only, so the card's own scroll still gets drags. */
+private fun Modifier.absorbTaps(): Modifier = pointerInput(Unit) { detectTapGestures { } }
 
 /** The card shared by the three screens; it scrolls when text or font scale make it tall. */
 @Composable
@@ -154,7 +167,7 @@ private fun DialogCard(theme: ResolvedVersionFloorTheme, title: String, content:
             .shadow(6.dp, shape)
             .clip(shape)
             .background(Color(theme.backgroundColor))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+            .absorbTaps()
             .semantics { paneTitle = title }
             .verticalScroll(rememberScrollState())
             .padding(24.dp),

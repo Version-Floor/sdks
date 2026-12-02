@@ -1,4 +1,4 @@
-import { Modal, Text, View } from 'react-native';
+import { Dimensions, Modal, Platform, StyleSheet, Text, View } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { VersionFloor, internals } from '../../VersionFloor';
 import { APP_KEY, ok } from '../../../test/support/fakes';
@@ -101,8 +101,65 @@ describe('default screens', () => {
     for (const b of buttons) {
       expect((b.props as { accessibilityLabel?: string }).accessibilityLabel).toBeTruthy();
     }
-    expect(screen.UNSAFE_getAllByProps({ accessibilityViewIsModal: true }).length).toBeGreaterThan(0);
-    expect(screen.UNSAFE_getAllByProps({ accessibilityLabel: 'Update available' })).not.toHaveLength(0);
+    expect(screen.UNSAFE_getAllByProps({ accessibilityViewIsModal: true }).length).toBeGreaterThan(
+      0,
+    );
+    expect(
+      screen.UNSAFE_getAllByProps({ accessibilityLabel: 'Update available' }),
+    ).not.toHaveLength(0);
+  });
+});
+
+describe('safe area handling', () => {
+  function padStyle() {
+    const pad = screen.getByTestId('vf-scrim-pad') as { props: { style: unknown } };
+    return StyleSheet.flatten(pad.props.style as never) as Record<string, number>;
+  }
+
+  async function showForce(): Promise<void> {
+    const { transport } = boot();
+    transport.script = [ok(200, 'force_update.json')];
+    mount();
+    await check();
+  }
+
+  afterEach(() => {
+    Platform.OS = 'ios';
+  });
+
+  it('insets the card vertically on iOS in portrait', async () => {
+    await showForce();
+    expect(padStyle()).toMatchObject({ paddingTop: 64, paddingBottom: 64 });
+  });
+
+  it('insets the card at the sides on iOS in landscape', async () => {
+    jest
+      .spyOn(Dimensions, 'get')
+      .mockReturnValue({ width: 800, height: 400, scale: 2, fontScale: 1 });
+    await showForce();
+    expect(padStyle()).toMatchObject({ paddingLeft: 64, paddingRight: 64 });
+  });
+
+  it('adds no iOS inset on Android', async () => {
+    Platform.OS = 'android';
+    jest
+      .spyOn(Dimensions, 'get')
+      .mockReturnValue({ width: 400, height: 800, scale: 2, fontScale: 1 });
+    await showForce();
+    expect(padStyle()).toMatchObject({ padding: 24 });
+    expect(padStyle().paddingBottom).toBeUndefined();
+  });
+
+  it('tightens the padding and caps title growth at large text sizes', async () => {
+    jest
+      .spyOn(Dimensions, 'get')
+      .mockReturnValue({ width: 375, height: 667, scale: 2, fontScale: 3 });
+    await showForce();
+    expect(padStyle()).toMatchObject({ padding: 12 });
+    const title = screen.UNSAFE_getAllByProps({ accessibilityRole: 'header' })[0];
+    expect(
+      (title?.props as { maxFontSizeMultiplier?: number }).maxFontSizeMultiplier,
+    ).toBeGreaterThanOrEqual(1);
   });
 });
 
@@ -114,7 +171,9 @@ describe('render props', () => {
       renderForceUpdate: (d, a) => {
         seen.push(d.status, Object.keys(a).sort());
         return (
-          <Text onPress={() => void a.openStore()}>{`custom force ${d.update?.latestVersion ?? ''}`}</Text>
+          <Text
+            onPress={() => void a.openStore()}
+          >{`custom force ${d.update?.latestVersion ?? ''}`}</Text>
         );
       },
       renderSoftUpdate: (d) => <Text>{`custom soft ${d.status}`}</Text>,
@@ -124,7 +183,10 @@ describe('render props', () => {
     await check();
     expect(screen.getByText('custom force 2.1.0')).toBeTruthy();
     expect(screen.queryByText('Update required')).toBeNull();
-    expect(seen).toEqual(['forceUpdate', ['dismissSoftUpdate', 'openMaintenanceLink', 'openStore']]);
+    expect(seen).toEqual([
+      'forceUpdate',
+      ['dismissSoftUpdate', 'openMaintenanceLink', 'openStore'],
+    ]);
     await act(async () => {
       fireEvent.press(screen.getByText('custom force 2.1.0'));
     });
@@ -160,22 +222,25 @@ describe('blocking screens', () => {
   it.each([
     ['force_update.json', 'Update required'],
     ['maintenance.json', 'Down for maintenance'],
-  ])('%s is a transparent dialog over the app and a scrim tap does nothing', async (fixture, title) => {
-    const { transport } = boot();
-    transport.script = [ok(200, fixture)];
-    mount(HOST);
-    await check();
-    const modalProps = screen.UNSAFE_getByType(Modal as never).props as Record<string, unknown>;
-    expect(modalProps.transparent).toBe(true);
-    expect(modalProps.presentationStyle).toBeUndefined();
-    expect(screen.getByText('host content', { includeHiddenElements: true })).toBeTruthy();
-    const scrim = screen.getByTestId('vf-scrim');
-    expect((scrim.props as { onPress?: unknown }).onPress).toBeUndefined();
-    fireEvent.press(scrim);
-    backRequest();
-    expect(screen.getByText(title)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /close|dismiss/i })).toBeNull();
-  });
+  ])(
+    '%s is a transparent dialog over the app and a scrim tap does nothing',
+    async (fixture, title) => {
+      const { transport } = boot();
+      transport.script = [ok(200, fixture)];
+      mount(HOST);
+      await check();
+      const modalProps = screen.UNSAFE_getByType(Modal as never).props as Record<string, unknown>;
+      expect(modalProps.transparent).toBe(true);
+      expect(modalProps.presentationStyle).toBeUndefined();
+      expect(screen.getByText('host content', { includeHiddenElements: true })).toBeTruthy();
+      const scrim = screen.getByTestId('vf-scrim');
+      expect((scrim.props as { onPress?: unknown }).onPress).toBeUndefined();
+      fireEvent.press(scrim);
+      backRequest();
+      expect(screen.getByText(title)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: /close|dismiss/i })).toBeNull();
+    },
+  );
 
   it('go away after reset()', async () => {
     const { transport } = boot();
@@ -439,7 +504,11 @@ describe('configure failure', () => {
 describe('useVersionFloor', () => {
   function Probe() {
     const { decision } = useVersionFloor();
-    return <View testID="probe"><Text>{decision.status}</Text></View>;
+    return (
+      <View testID="probe">
+        <Text>{decision.status}</Text>
+      </View>
+    );
   }
 
   it('does not throw outside a provider', () => {

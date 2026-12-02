@@ -4,6 +4,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
@@ -74,6 +75,44 @@ class StateMachineTest {
         } finally {
             pool.shutdownNow()
         }
+    }
+
+    @Test
+    fun aForcedCheckJoiningACacheAnsweredCheckStillFetches() {
+        val rig = Rig()
+        rig.transport.enqueue(fixture("soft_update.json"))
+        check(rig)
+        rig.transport.enqueue(fixture("force_update.json"))
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val gated = object : Storage {
+            override fun read(key: String): String? {
+                entered.countDown()
+                assertTrue(release.await(5, TimeUnit.SECONDS))
+                return rig.storage.read(key)
+            }
+
+            override fun write(key: String, value: String) = rig.storage.write(key, value)
+
+            override fun remove(key: String) = rig.storage.remove(key)
+        }
+        val machine = StateMachine(
+            rig.clock, CacheStore(gated, TEST_APP_KEY, rig.clock, rig.reporter),
+            DecisionClient(rig.transport, rig.clock, "https://x.test", 5_000),
+            rig.reporter, testScope(), true, { RequestContext(rig.key, rig.locale, rig.osVersion) },
+        )
+        val results = runBlocking {
+            val hit = async(Dispatchers.Default) { machine.check() }
+            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            val forced = async(Dispatchers.Default) { machine.check(true) }
+            Thread.sleep(150)
+            release.countDown()
+            listOf(hit.await(), forced.await())
+        }
+        assertEquals(DecisionSource.CACHE, results[0].source)
+        assertEquals(DecisionSource.NETWORK, results[1].source)
+        assertEquals(DecisionStatus.FORCE_UPDATE, results[1].status)
+        assertEquals(2, rig.transport.calls.size)
     }
 
     @Test

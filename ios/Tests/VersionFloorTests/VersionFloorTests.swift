@@ -32,7 +32,8 @@ final class Collector<T: Sendable>: @unchecked Sendable {
 
 func makeSDK(
     _ outcomes: [TransportResult] = [], options: VersionFloorOptions = VersionFloorOptions(autoCheck: false),
-    opener: RecordingOpener? = nil, storage: MemoryStorage = MemoryStorage(), osMinor: Int = 4
+    opener: RecordingOpener? = nil, storage: MemoryStorage = MemoryStorage(), osMinor: Int = 4,
+    foreground: (center: NotificationCenter, name: Notification.Name)? = nil
 ) -> (sdk: VersionFloor, transport: QueueTransport, storage: MemoryStorage, clock: ManualClock) {
     let transport = QueueTransport(outcomes)
     let clock = ManualClock()
@@ -44,6 +45,8 @@ func makeSDK(
     env.appInfo = { ("2.0.0", "57", "tr-TR") }
     env.osVersion = { formatOSVersion(major: 17, minor: osMinor, patch: 0) }
     env.sleep = { _ in }
+    env.foregroundName = foreground?.name
+    if let foreground { env.foregroundCenter = foreground.center }
     if let opener { env.opener = opener }
     let sdk = VersionFloor()
     sdk.configure(appKey: testAppKey, options: options, environment: env)

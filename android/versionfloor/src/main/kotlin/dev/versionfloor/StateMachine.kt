@@ -37,23 +37,38 @@ internal class StateMachine(
     private val storeLock = Mutex()
     private val stateLock = Any()
     private var inFlight: Deferred<Decision>? = null
+    private var inFlightForced = false
     private var operations: Job? = null
     private val generation = AtomicInteger()
 
-    /** Concurrent calls share one request. Never throws, except to propagate the caller's cancellation. */
+    /**
+     * Concurrent calls share one request. A forced call joining a check answered from cache
+     * (no request) runs its own forced check. Never throws, except to propagate the caller's cancellation.
+     */
     suspend fun check(force: Boolean = false): Decision {
+        var rejoin = false
+        var gen = 0
         val running = synchronized(stateLock) {
-            inFlight ?: generation.get().let { gen -> scope.async { run(force, gen) } }.also { job ->
-                inFlight = job
-                job.invokeOnCompletion { synchronized(stateLock) { if (inFlight === job) inFlight = null } }
+            gen = generation.get()
+            val current = inFlight?.takeIf { !it.isCompleted }
+            if (current != null) {
+                rejoin = force && !inFlightForced
+                current
+            } else {
+                inFlightForced = force
+                scope.async { run(force, gen) }.also { job ->
+                    inFlight = job
+                    job.invokeOnCompletion { synchronized(stateLock) { if (inFlight === job) inFlight = null } }
+                }
             }
         }
-        return try {
+        val result = try {
             running.await()
         } catch (e: CancellationException) {
             currentCoroutineContext().ensureActive()
             decision.value
         }
+        return if (rejoin && result.source == DecisionSource.CACHE && gen == generation.get()) check(true) else result
     }
 
     /** Records a dismissal for the current soft update. Ordered before the next check. */
@@ -64,10 +79,12 @@ internal class StateMachine(
 
     /** Deletes the record and its dismissals and sets `ok`/`fallback`; starts no request. */
     fun reset() {
-        generation.incrementAndGet()
-        synchronized(stateLock) { inFlight = null }
+        val gen = synchronized(stateLock) {
+            inFlight = null
+            generation.incrementAndGet()
+        }
         cacheTtlSeconds = null
-        emit(Decision.FALLBACK, generation.get())
+        emit(Decision.FALLBACK, gen)
         enqueue { storeLock.withLock { store.remove() } }
     }
 

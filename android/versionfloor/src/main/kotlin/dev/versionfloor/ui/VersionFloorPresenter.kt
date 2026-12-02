@@ -43,7 +43,17 @@ public object VersionFloorPresenter {
     @JvmStatic
     @JvmOverloads
     public fun attach(application: Application, ui: VersionFloorUi = VersionFloorUi()) {
-        attach(application, ui, VersionFloorBackend, mainScope(), ProcessLifecycleOwner.get().lifecycle)
+        val main = Looper.getMainLooper()
+        if (Looper.myLooper() !== main) {
+            Handler(main).post { attach(application, ui) }
+            return
+        }
+        try {
+            attach(application, ui, VersionFloorBackend, mainScope(), ProcessLifecycleOwner.get().lifecycle)
+        } catch (e: Throwable) {
+            synchronized(lock) { engine = null }
+            VersionFloorBackend.report(e)
+        }
     }
 
     /** An activity that hosts its own screens (the Compose gate) is skipped by the presenter. */
@@ -64,16 +74,6 @@ public object VersionFloorPresenter {
 
     internal fun isHostInternal(activity: Activity): Boolean = synchronized(lock) { activity in hosts }
 
-    /** Calls [block] on every process `ON_START`, for the Compose gate. Main thread only. */
-    @VersionFloorInternalApi
-    @JvmStatic
-    public fun onProcessStart(block: Runnable): ListenerHandle {
-        val lifecycle = ProcessLifecycleOwner.get().lifecycle
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_START) block.run() }
-        lifecycle.addObserver(observer)
-        return ListenerHandle { lifecycle.removeObserver(observer) }
-    }
-
     /** True while [activity] hosts a Compose gate. */
     @VersionFloorInternalApi
     @JvmStatic
@@ -93,6 +93,8 @@ public object VersionFloorPresenter {
         created.start(lifecycle)
         return created
     }
+
+    internal fun isAttachedForTesting(): Boolean = synchronized(lock) { engine != null }
 
     internal fun detachForTesting() {
         val old = synchronized(lock) { engine.also { engine = null; hosts.clear() } }
@@ -184,10 +186,8 @@ internal class PresenterEngine(
     }
 
     override fun onStateChanged(source: LifecycleOwner, event: Lifecycle.Event) {
-        if (event == Lifecycle.Event.ON_START) {
-            dismissedLocally = null
-            scope.launch { backend.check(false) }
-        }
+        // The foreground check itself lives in the core SDK.
+        if (event == Lifecycle.Event.ON_START) dismissedLocally = null
     }
 
     private fun wanted(d: Decision): ScreenKind? = if (d == dismissedLocally) null else when {

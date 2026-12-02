@@ -205,6 +205,24 @@ private let sampleKey = RequestKey(appKey: testAppKey, platform: "ios", version:
         #expect(h.published.all.map(\.status) == [.ok, .forceUpdate, .forceUpdate])
     }
 
+    @Test func forcedCheckJoiningACacheAnsweredCheckStillFetches() async throws {
+        let blocking = BlockingStorage()
+        let h = Harness([try okBody("soft_update.json")], storageOverride: blocking)
+        h.clock.set(1_000)
+        _ = await h.machine.check()
+        h.transport.push([try okBody("force_update.json")])
+        blocking.blockLoad(number: 1)
+        async let hit = h.machine.check()
+        #expect(await eventually { blocking.isBlocked })
+        async let forced = h.machine.check(force: true)
+        try await Task.sleep(nanoseconds: 50_000_000)
+        blocking.release()
+        let results = await (hit, forced)
+        #expect(results.0.source == .cache)
+        #expect(results.1.source == .network && results.1.status == .forceUpdate)
+        #expect(h.transport.requests.count == 2)
+    }
+
     @Test func resetDuringACacheHitLoadSuppressesTheStaleEmit() async throws {
         let blocking = BlockingStorage()
         let h = Harness([try okBody("force_update.json")], storageOverride: blocking)

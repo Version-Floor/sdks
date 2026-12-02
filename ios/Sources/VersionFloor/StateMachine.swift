@@ -20,9 +20,14 @@ private func clean(_ value: String?, limit: Int? = nil) -> String? {
 }
 
 /// A decision with the `cache.ttl_seconds` of the response behind it.
-private struct Decided {
-    var decision: Decision
-    var ttl: TimeInterval?
+private final class Decided {
+    let decision: Decision
+    let ttl: TimeInterval?
+
+    init(decision: Decision, ttl: TimeInterval?) {
+        self.decision = decision
+        self.ttl = ttl
+    }
 }
 
 /// Resolves the decision exactly as 06 section 4. No version comparison happens here.
@@ -42,6 +47,7 @@ actor StateMachine {
     private var env: DetectedEnvironment?
     private var inFlight: Task<Decision, Never>?
     private var inFlightID = 0
+    private var inFlightForced = false
     private var generation = 0
     private var busy = false
     private var waiters: [CheckedContinuation<Void, Never>] = []
@@ -66,9 +72,17 @@ actor StateMachine {
         self.publish = publish
     }
 
-    /// Concurrent calls share one resolution.
+    /// Concurrent calls share one resolution. A forced call joining a check answered
+    /// from cache (no request) runs its own forced check.
     func check(force: Bool = false) async -> Decision {
-        if let running = inFlight { return await running.value }
+        if let running = inFlight {
+            if !force || inFlightForced { return await running.value }
+            let gen = generation
+            let joined = await running.value
+            if joined.source == .cache && gen == generation { return await check(force: true) }
+            return joined
+        }
+        inFlightForced = force
         inFlightID += 1
         let id = inFlightID
         let task = Task { () -> Decision in
@@ -95,12 +109,14 @@ actor StateMachine {
         let source = last.source
         let decided: Decided? = await locked {
             let now = clock.nowMs()
-            guard gen == generation, var record = await load(now: now), record.requestKey == key,
+            guard gen == generation, let record = await load(now: now), record.requestKey == key,
                 let response = record.response, response.status == .softUpdate
             else { return nil }
-            record.dismissals[response.promptKey ?? ""] = now
-            await store.save(record)
-            return decide(record, source: source, now: now)
+            var dismissals = record.dismissals
+            dismissals[response.promptKey ?? ""] = now
+            let updated = record.with(dismissals: dismissals)
+            await store.save(updated)
+            return decide(updated, source: source, now: now)
         }
         guard let decided else { return last }
         return await emit(decided.decision, ttl: decided.ttl, gen: gen)
@@ -191,7 +207,7 @@ actor StateMachine {
     /// Stale blocking cache inside its window, otherwise clear it (keeping dismissals) and fail open.
     /// A non-blocking cached response is left in place, as in the Flutter SDK and the reference.
     private func failOpen(_ record: CacheRecord?, now: Int64) async -> Decided {
-        guard var found = record, let response = found.response,
+        guard let found = record, let response = found.response,
             response.status == .forceUpdate || response.status == .maintenance
         else { return Decided(decision: .fallback, ttl: nil) }
         if now >= found.fetchedAt, now - found.fetchedAt < response.ttlMs + response.staleIfErrorMs {
@@ -200,21 +216,22 @@ actor StateMachine {
         if found.dismissals.isEmpty {
             await store.clear()
         } else {
-            found.response = nil
-            await store.save(found)
+            await store.save(
+                CacheRecord(
+                    requestKey: found.requestKey, response: nil, fetchedAt: found.fetchedAt,
+                    dismissals: found.dismissals))
         }
         return Decided(decision: .fallback, ttl: nil)
     }
 
     /// Loads the record and drops dismissals dated after `now` (clock moved back).
     private func load(now: Int64) async -> CacheRecord? {
-        guard var record = await store.load() else { return nil }
+        guard let record = await store.load() else { return nil }
         let kept = record.dismissals.filter { $0.value <= now }
-        if kept.count != record.dismissals.count {
-            record.dismissals = kept
-            await store.save(record)
-        }
-        return record
+        if kept.count == record.dismissals.count { return record }
+        let pruned = record.with(dismissals: kept)
+        await store.save(pruned)
+        return pruned
     }
 
     private func decide(_ record: CacheRecord, source: DecisionSource, now: Int64) -> Decided {

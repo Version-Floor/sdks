@@ -114,10 +114,37 @@ final class FakeEngine: PresentationEngine, @unchecked Sendable {
         #expect(VersionFloorScreen(later.sdk.decision) == .softUpdate)
     }
 
-    @Test func sceneActivationRunsOneCheck() async throws {
-        let s = makeSDK([try okBody("ok.json")])
+    @Test func foregroundCheckRunsInTheCoreWithoutAnyUI() async throws {
+        let center = NotificationCenter()
+        let name = Notification.Name("vf.test.foreground")
+        let s = makeSDK([try okBody("force_update.json"), try okBody("ok.json")], foreground: (center, name))
+        _ = await s.sdk.check()
+        s.clock.set(1_800_000_000_000 + 400_000)
+        center.post(name: name, object: nil)
+        #expect(await eventually { s.transport.requests.count == 2 })
+        #expect(await eventually { s.sdk.decision.status == .ok })
+    }
+
+    @Test func foregroundWithinTheTTLMakesNoRequest() async throws {
+        let center = NotificationCenter()
+        let name = Notification.Name("vf.test.foreground")
+        let s = makeSDK([try okBody("force_update.json")], foreground: (center, name))
+        _ = await s.sdk.check()
+        center.post(name: name, object: nil)
+        try await Task.sleep(nanoseconds: 100_000_000)
+        #expect(s.transport.requests.count == 1)
+    }
+
+    @Test func sceneActivationWithAPresenterDoesNotAddASecondCheck() async throws {
+        let center = NotificationCenter()
+        let name = Notification.Name("vf.test.foreground")
+        let s = makeSDK([try okBody("ok.json"), try okBody("ok.json")], foreground: (center, name))
         let model = makeModel(s.sdk)
-        await model.sceneDidActivate().value
+        model.sceneDidActivate()
+        #expect(s.transport.requests.count == 0)
+        center.post(name: name, object: nil)
+        #expect(await eventually { s.transport.requests.count == 1 })
+        try await Task.sleep(nanoseconds: 100_000_000)
         #expect(s.transport.requests.count == 1)
     }
 

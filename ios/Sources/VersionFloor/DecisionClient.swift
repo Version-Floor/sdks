@@ -26,29 +26,26 @@ enum ResponseParser {
             let ttl = cache["ttl_seconds"]?.nonNegativeInt,
             let stale = cache["stale_if_error_seconds"]?.nonNegativeInt
         else { return nil }
-        var out = ParsedResponse(
-            status: .ok, revision: nil, ruleId: nil, promptKey: nil, update: nil,
-            maintenance: nil, repromptAfterMs: 0, ttlMs: ttl * 1000, staleIfErrorMs: stale * 1000)
-        out.revision = root["revision"]?.nonNegativeInt.map { Int($0) }
-        out.ruleId = root["rule_id"]?.string
+        var parsed: (status: DecisionStatus, update: UpdateInfo?, maintenance: MaintenanceInfo?, reprompt: Int64) =
+            (.ok, nil, nil, 0)
         switch status {
         case "soft_update", "force_update":
             guard let u = root["update"]?.object, let title = u["title"]?.string,
                 let message = u["message"]?.string,
                 let storeURL = u["store_url"]?.string.flatMap(safeURL)
             else { return nil }
-            out.status = status == "soft_update" ? .softUpdate : .forceUpdate
-            out.update = UpdateInfo(
+            parsed.status = status == "soft_update" ? .softUpdate : .forceUpdate
+            parsed.update = UpdateInfo(
                 storeURL: storeURL, latestVersion: u["latest_version"]?.string,
                 title: title, message: message, primaryLabel: u["primary_label"]?.string,
                 secondaryLabel: u["secondary_label"]?.string,
                 repromptAfterSeconds: u["reprompt_after_seconds"]?.nonNegativeInt.map { Int($0) })
-            out.repromptAfterMs = (u["reprompt_after_seconds"]?.nonNegativeInt ?? 0) * 1000
+            parsed.reprompt = (u["reprompt_after_seconds"]?.nonNegativeInt ?? 0) * 1000
         case "maintenance":
             guard let m = root["maintenance"]?.object, let title = m["title"]?.string,
                 let message = m["message"]?.string
             else { return nil }
-            out.status = .maintenance
+            parsed.status = .maintenance
             // A link with a disallowed scheme is dropped; the maintenance decision stays valid.
             var link: MaintenanceLink?
             if let l = m["link"]?.object, let label = l["label"]?.string,
@@ -56,14 +53,18 @@ enum ResponseParser {
             {
                 link = MaintenanceLink(label: label, url: url)
             }
-            out.maintenance = MaintenanceInfo(
+            parsed.maintenance = MaintenanceInfo(
                 title: title, message: message,
                 endsAt: m["ends_at"]?.string.flatMap(parseISODate), link: link)
         default:
-            return out
+            break
         }
-        out.promptKey = root["prompt_key"]?.string
-        return out
+        let known = parsed.status != .ok
+        return ParsedResponse(
+            status: parsed.status, revision: root["revision"]?.nonNegativeInt.map { Int($0) },
+            ruleId: root["rule_id"]?.string, promptKey: known ? root["prompt_key"]?.string : nil,
+            update: parsed.update, maintenance: parsed.maintenance, repromptAfterMs: parsed.reprompt,
+            ttlMs: ttl * 1000, staleIfErrorMs: stale * 1000)
     }
 
     private static func parseISODate(_ s: String) -> Date? {
@@ -148,10 +149,22 @@ struct DecisionClient: Sendable {
 }
 
 /// Real transport: ephemeral session, no URL cache, no cookies, one custom header.
-final class URLSessionTransport: Transport {
-    private let session: URLSession
+/// The session is built on first use, so `configure` does no URLSession setup on the main thread.
+final class URLSessionTransport: Transport, @unchecked Sendable {
+    private let lock = NSLock()
+    private var cached: URLSession?
+    private let timeout: TimeInterval
+    private let protocolClasses: [AnyClass]?
 
     init(timeout: TimeInterval, protocolClasses: [AnyClass]? = nil) {
+        self.timeout = timeout
+        self.protocolClasses = protocolClasses
+    }
+
+    private var session: URLSession {
+        lock.lock()
+        defer { lock.unlock() }
+        if let cached { return cached }
         let config = URLSessionConfiguration.ephemeral
         config.urlCache = nil
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
@@ -160,7 +173,9 @@ final class URLSessionTransport: Transport {
         config.timeoutIntervalForRequest = timeout
         config.timeoutIntervalForResource = timeout
         if let protocolClasses { config.protocolClasses = protocolClasses }
-        session = URLSession(configuration: config)
+        let made = URLSession(configuration: config)
+        cached = made
+        return made
     }
 
     func get(_ request: TransportRequest) async -> TransportResult {

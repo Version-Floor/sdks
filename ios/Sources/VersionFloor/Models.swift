@@ -108,16 +108,38 @@ public enum VersionFloorError: Error, Sendable, Equatable {
 }
 
 /// A parsed 200 response, also the shape persisted in the cache record.
-struct ParsedResponse: Sendable, Codable, Equatable {
-    var status: DecisionStatus
-    var revision: Int?
-    var ruleId: String?
-    var promptKey: String?
-    var update: UpdateInfo?
-    var maintenance: MaintenanceInfo?
-    var repromptAfterMs: Int64
-    var ttlMs: Int64
-    var staleIfErrorMs: Int64
+/// Immutable classes (this and `CacheRecord`) keep the compiler from emitting large value witnesses.
+final class ParsedResponse: Sendable, Codable, Equatable {
+    let status: DecisionStatus
+    let revision: Int?
+    let ruleId: String?
+    let promptKey: String?
+    let update: UpdateInfo?
+    let maintenance: MaintenanceInfo?
+    let repromptAfterMs: Int64
+    let ttlMs: Int64
+    let staleIfErrorMs: Int64
+
+    init(
+        status: DecisionStatus, revision: Int?, ruleId: String?, promptKey: String?, update: UpdateInfo?,
+        maintenance: MaintenanceInfo?, repromptAfterMs: Int64, ttlMs: Int64, staleIfErrorMs: Int64
+    ) {
+        self.status = status
+        self.revision = revision
+        self.ruleId = ruleId
+        self.promptKey = promptKey
+        self.update = update
+        self.maintenance = maintenance
+        self.repromptAfterMs = repromptAfterMs
+        self.ttlMs = ttlMs
+        self.staleIfErrorMs = staleIfErrorMs
+    }
+
+    static func == (a: ParsedResponse, b: ParsedResponse) -> Bool {
+        a.status == b.status && a.revision == b.revision && a.ruleId == b.ruleId && a.promptKey == b.promptKey
+            && a.update == b.update && a.maintenance == b.maintenance && a.repromptAfterMs == b.repromptAfterMs
+            && a.ttlMs == b.ttlMs && a.staleIfErrorMs == b.staleIfErrorMs
+    }
 }
 
 struct RequestKey: Sendable, Codable, Equatable {
@@ -128,11 +150,27 @@ struct RequestKey: Sendable, Codable, Equatable {
 }
 
 /// The persisted record: one per app key. `response` is nil after a blocking cache was cleared.
-struct CacheRecord: Sendable, Codable, Equatable {
-    var requestKey: RequestKey
-    var response: ParsedResponse?
-    var fetchedAt: Int64
-    var dismissals: [String: Int64]
+final class CacheRecord: Sendable, Codable, Equatable {
+    let requestKey: RequestKey
+    let response: ParsedResponse?
+    let fetchedAt: Int64
+    let dismissals: [String: Int64]
+
+    init(requestKey: RequestKey, response: ParsedResponse?, fetchedAt: Int64, dismissals: [String: Int64]) {
+        self.requestKey = requestKey
+        self.response = response
+        self.fetchedAt = fetchedAt
+        self.dismissals = dismissals
+    }
+
+    func with(dismissals: [String: Int64]) -> CacheRecord {
+        CacheRecord(requestKey: requestKey, response: response, fetchedAt: fetchedAt, dismissals: dismissals)
+    }
+
+    static func == (a: CacheRecord, b: CacheRecord) -> Bool {
+        a.requestKey == b.requestKey && a.response == b.response && a.fetchedAt == b.fetchedAt
+            && a.dismissals == b.dismissals
+    }
 }
 
 /// Loose JSON value used to parse responses without trusting their shape.

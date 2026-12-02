@@ -20,7 +20,7 @@ work="$(mktemp -d)"
 stub_pid=""
 cleanup() {
   if [ -n "$stub_pid" ]; then kill "$stub_pid" 2>/dev/null || true; wait "$stub_pid" 2>/dev/null || true; fi
-  [ -f "$work/stub.log" ] && sort -u "$work/stub.log" | grep '^user-agent' || true
+  [ -f "$work/stub.log" ] && sort -u "$work/stub.log" | grep -E '^(user-agent|query)' || true
   rm -rf "$work"
 }
 trap cleanup EXIT

@@ -5,6 +5,7 @@ import { VersionFloorProvider, useVersionFloor } from '@versionfloor/react-nativ
 const baseUrl = process.env.EXPO_PUBLIC_VF_BASE_URL;
 const appKey = process.env.EXPO_PUBLIC_VF_APP_KEY;
 const appVersion = process.env.EXPO_PUBLIC_VF_APP_VERSION;
+const buildNumber = process.env.EXPO_PUBLIC_VF_BUILD_NUMBER;
 
 function Home() {
   const { decision, check, reset } = useVersionFloor();
@@ -40,6 +41,7 @@ export default function App() {
       options={{
         ...(baseUrl ? { baseUrl } : {}),
         ...(appVersion ? { appVersion } : {}),
+        ...(buildNumber ? { buildNumber } : {}),
         logLevel: 'debug',
       }}
     >

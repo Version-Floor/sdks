@@ -112,6 +112,8 @@ Widget gateWithCustomBuilder(Widget? child) {
 
 `softUpdateBuilder` and `maintenanceBuilder` work the same way. The samples above are compiled from `example/lib`.
 
+The maintenance end time is formatted with the host's `MaterialLocalizations`. Add `GlobalMaterialLocalizations.delegates` from `flutter_localizations` to your app for languages other than English.
+
 ## Failure behavior
 
 - No cache and the request fails: the app runs normally (`VfSource.fallback`).

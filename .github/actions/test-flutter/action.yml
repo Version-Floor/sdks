@@ -7,6 +7,9 @@ inputs:
   flutter-version:
     description: Flutter version, the one the SDK was developed and verified with. The package floor is 3.38.1.
     default: '3.41.6'
+  floor-version:
+    description: Declared Flutter floor of the package (pubspec.yaml), analyzed and tested last.
+    default: '3.38.1'
   pana-version:
     description: Version of pana used for the pub points check.
     default: '0.23.19'
@@ -60,3 +63,21 @@ runs:
         else
           echo "::notice::TASK-061 files do not exist yet, pana skipped"
         fi
+    - name: Install the Flutter floor
+      uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      with:
+        flutter-version: ${{ inputs.floor-version }}
+        channel: stable
+        cache: false
+    - name: Floor, resolve dependencies
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}/flutter
+      run: flutter pub get
+    - name: Floor, analyze
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}/flutter
+      run: flutter analyze
+    - name: Floor, test
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}/flutter
+      run: flutter test

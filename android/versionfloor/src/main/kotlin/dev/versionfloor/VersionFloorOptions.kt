@@ -6,7 +6,7 @@ internal const val DEFAULT_BASE_URL: String = "https://check.versionfloor.invali
 /** How much the SDK logs. */
 public enum class LogLevel { NONE, ERROR, WARNING, INFO, DEBUG }
 
-/** Receives every error the SDK swallows. Called on the thread that hit the error. */
+/** Receives every error the SDK swallows. Called on the main thread. */
 public fun interface ErrorHandler {
     /** Called with the swallowed error. */
     public fun onError(error: Throwable)
@@ -28,7 +28,7 @@ public class VersionFloorOptions private constructor(builder: Builder) {
     public val locale: String? = builder.locale
     /** Timeout of one request in milliseconds. */
     public val requestTimeoutMillis: Long = builder.requestTimeoutMillis
-    /** Whether the SDK checks at configure and on every foreground. */
+    /** Whether the SDK checks at configure. Foreground checks run either way. */
     public val autoCheck: Boolean = builder.autoCheck
     /** False turns the SDK off: no request, decision stays `ok`. */
     public val enabled: Boolean = builder.enabled

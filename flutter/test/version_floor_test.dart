@@ -288,4 +288,16 @@ void main() {
     expect(await storage.read('versionfloor.v1.k'), isNull);
     expect(SharedPreferencesAsync, isNotNull);
   });
+
+  test('scope-only members are not public API', () {
+    final dynamic gate = VersionFloor.instance;
+    for (final probe in <Object? Function()>[
+      () => gate.cacheTtl,
+      () => gate.firstResolved,
+      () => gate.holdUntilFirstDecision,
+      () => gate.ensureResumeListener(),
+    ]) {
+      expect(probe, throwsNoSuchMethodError);
+    }
+  });
 }

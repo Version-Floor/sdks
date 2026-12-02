@@ -1,5 +1,5 @@
 name: Test iOS SDK
-description: Build with warnings as errors, run the tests, build the documentation and lint the privacy manifest. Needs a checked-out repository on a macOS runner.
+description: Build with warnings as errors, run the tests on the host and on an iOS Simulator, build the documentation and lint the privacy manifest. Needs a checked-out repository on a macOS runner.
 inputs:
   sdks-root:
     description: Directory of the SDK tree, "." in the mirror and "sdks" in the monorepo.
@@ -46,6 +46,10 @@ runs:
       shell: bash
       working-directory: ${{ inputs.sdks-root }}
       run: swift test
+    - name: Test on an iOS Simulator, including the UIKit tests
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}
+      run: ios/scripts/test-simulator.sh
     - name: Documentation build and undocumented symbols
       shell: bash
       working-directory: ${{ inputs.sdks-root }}

@@ -13,6 +13,11 @@ final class OverlayWindow: UIWindow {
     }
 }
 
+private struct HiddenHost {
+    weak var window: UIWindow?
+    let previous: Bool
+}
+
 /// Hosts the same SwiftUI screens as `VersionFloorView` in a window above the app's own windows.
 @MainActor public final class VersionFloorPresenter {
     private static var presenters: [ObjectIdentifier: VersionFloorPresenter] = [:]
@@ -23,6 +28,8 @@ final class OverlayWindow: UIWindow {
     private var makeRoot: (() -> UIViewController)?
     private var screenWatcher: AnyCancellable?
     private var observers: [any NSObjectProtocol] = []
+    private var hiddenHosts: [HiddenHost] = []
+    private var hostsHidden = false
 
     /// Creates the overlay window for `scene`. A second call for the same scene returns the first presenter.
     @discardableResult
@@ -92,6 +99,16 @@ final class OverlayWindow: UIWindow {
         observe(UIScene.didActivateNotification) { $0.model.sceneDidActivate() }
         observe(UIScene.didEnterBackgroundNotification) { $0.model.setForeground(false) }
         observe(UIScene.didDisconnectNotification) { $0.detach() }
+        // A window that becomes visible while a screen is up is hidden from accessibility too.
+        observers.append(
+            center.addObserver(forName: UIWindow.didBecomeVisibleNotification, object: nil, queue: .main) {
+                [weak self] note in
+                let other = note.object as? UIWindow
+                MainActor.assumeIsolated {
+                    guard let self, self.hostsHidden, let other, other.windowScene === self.scene else { return }
+                    self.hideFromAccessibility(other)
+                }
+            })
         model.start()
         if scene.activationState == .foregroundActive { model.sceneDidActivate() }
     }
@@ -100,6 +117,8 @@ final class OverlayWindow: UIWindow {
         guard let window else { return }
         let wasHidden = window.isHidden
         window.passesTouches = screen == .none
+        window.accessibilityViewIsModal = screen != .none
+        setHostAccessibilityHidden(screen != .none)
         if screen == .none {
             window.isHidden = true
             window.rootViewController = nil
@@ -111,12 +130,32 @@ final class OverlayWindow: UIWindow {
         }
     }
 
+    /// The app's own windows are not siblings of the overlay, so hide them from VoiceOver while a screen is up.
+    private func setHostAccessibilityHidden(_ hidden: Bool) {
+        if hidden {
+            guard !hostsHidden, let scene else { return }
+            hostsHidden = true
+            for other in scene.windows { hideFromAccessibility(other) }
+        } else {
+            for host in hiddenHosts { host.window?.accessibilityElementsHidden = host.previous }
+            hiddenHosts = []
+            hostsHidden = false
+        }
+    }
+
+    private func hideFromAccessibility(_ other: UIWindow) {
+        guard other !== window, !hiddenHosts.contains(where: { $0.window === other }) else { return }
+        hiddenHosts.append(HiddenHost(window: other, previous: other.accessibilityElementsHidden))
+        other.accessibilityElementsHidden = true
+    }
+
     /// Removes the window and stops every task. Called when the scene disconnects.
     public func detach() {
         model.stop()
         screenWatcher = nil
         observers.forEach(NotificationCenter.default.removeObserver)
         observers = []
+        setHostAccessibilityHidden(false)
         window?.isHidden = true
         window?.rootViewController = nil
         window?.windowScene = nil

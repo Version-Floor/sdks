@@ -14,6 +14,7 @@ restart Metro after a change.
 | `EXPO_PUBLIC_VF_BASE_URL` | Decision host. Empty uses the SDK default. |
 | `EXPO_PUBLIC_VF_APP_KEY` | Public app key. Required: without it the app shows a hint. |
 | `EXPO_PUBLIC_VF_APP_VERSION` | Optional `appVersion` override. |
+| `EXPO_PUBLIC_VF_BUILD_NUMBER` | Optional `buildNumber` override. Set it with the version in Expo Go, whose own build would otherwise be sent. |
 
 Host addresses for a decision server on your computer:
 
@@ -47,7 +48,7 @@ switch the stub fixture; the force update screen stays up until a check returns 
 ## Expo Go caveat
 
 Expo Go reports its own version and build, not the app's, so the version the SDK sends is Expo
-Go's. Pass `EXPO_PUBLIC_VF_APP_VERSION` (the SDK `appVersion` option), or use a development build
+Go's. Pass `EXPO_PUBLIC_VF_APP_VERSION` and `EXPO_PUBLIC_VF_BUILD_NUMBER` (the SDK `appVersion` and `buildNumber` options), or use a development build
 (`expo run:ios`, `expo run:android` or EAS) where `expo-application` returns the app's own values.
 
 Cleartext HTTP to the local server works in Expo Go. A development build needs cleartext allowed

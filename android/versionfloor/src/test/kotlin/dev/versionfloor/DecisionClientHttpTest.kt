@@ -99,6 +99,62 @@ class DecisionClientHttpTest {
     }
 
     @Test
+    fun oneAttemptIsCappedAtTheTimeoutEvenWhenTheBodyStalls() {
+        val raw = ServerSocket(0, 5, InetAddress.getLoopbackAddress())
+        val worker = Thread {
+            raw.accept().use { c ->
+                val input = c.getInputStream()
+                var tail = 0
+                while (tail != 0x0d0a0d0a) tail = (tail shl 8) or input.read()
+                val out = c.getOutputStream()
+                out.write("HTTP/1.1 200 X\r\nContent-Length: 100\r\n\r\n".toByteArray())
+                out.flush()
+                // One byte every 100 ms: the read timeout never fires, so only the attempt cap can end it.
+                repeat(100) {
+                    Thread.sleep(100)
+                    out.write('a'.code)
+                    out.flush()
+                }
+            }
+        }
+        worker.start()
+        val started = System.nanoTime()
+        val result = HttpUrlConnectionTransport().get(Request("http://127.0.0.1:${raw.localPort}/x", emptyMap(), 400))
+        val took = (System.nanoTime() - started) / 1_000_000
+        raw.close()
+        assertTrue(result is TransportResult.Timeout)
+        assertTrue("took $took ms", took in 390..4_000)
+    }
+
+    @Test
+    fun oneAttemptIsCappedAtTheTimeoutEvenWhenTheHeadersTrickle() {
+        val raw = ServerSocket(0, 5, InetAddress.getLoopbackAddress())
+        val worker = Thread {
+            raw.accept().use { c ->
+                val input = c.getInputStream()
+                var tail = 0
+                while (tail != 0x0d0a0d0a) tail = (tail shl 8) or input.read()
+                val out = c.getOutputStream()
+                out.write("HTTP/1.1 200 X\r\nX-Slow: ".toByteArray())
+                out.flush()
+                // Headers never finish and the read timeout never fires: only the attempt cap can end it.
+                repeat(100) {
+                    Thread.sleep(100)
+                    out.write('a'.code)
+                    out.flush()
+                }
+            }
+        }
+        worker.start()
+        val started = System.nanoTime()
+        val result = HttpUrlConnectionTransport().get(Request("http://127.0.0.1:${raw.localPort}/x", emptyMap(), 400))
+        val took = (System.nanoTime() - started) / 1_000_000
+        raw.close()
+        assertTrue(result is TransportResult.Timeout)
+        assertTrue("took $took ms", took in 390..4_000)
+    }
+
+    @Test
     fun clientErrorsAreNotRetried() {
         for (status in listOf(400, 404, 429)) {
             hits.clear()

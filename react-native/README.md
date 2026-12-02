@@ -50,7 +50,7 @@ const stop = VersionFloor.subscribe((d) => console.log(d.status));
 | `baseUrl` | Decision host. Empty uses the default |
 | `appVersion`, `buildNumber`, `locale` | Override what the adapters detect |
 | `requestTimeout` | Milliseconds, default 5000 |
-| `autoCheck` | Check on configure and on every return to the foreground, default true |
+| `autoCheck` | Check on configure, default true. The foreground check always runs |
 | `enabled` | Default true. False makes every check return `ok` |
 | `holdUntilFirstDecision` | Provider shows an empty view for up to 2 seconds while the first check runs, default false |
 | `logLevel` | Default `warning` |
@@ -62,7 +62,9 @@ const stop = VersionFloor.subscribe((d) => console.log(d.status));
 
 First match wins per field: explicit options, then `expo-application` (version, build) and `expo-localization` (locale), then `react-native-device-info`. Storage uses AsyncStorage when installed, otherwise memory only with one developer warning. Without a version source, pass `appVersion`.
 
-Expo Go reports its own version and build, not your app's. Pass `appVersion`, or use a development build.
+Expo Go reports its own version and build, not your app's. Pass `appVersion` and `buildNumber` (fields merge one by one, so a missing `buildNumber` would come from Expo Go), or use a development build.
+
+The adapters rely on optional `require` calls. Keep `transformer.allowOptionalDependencies` on in a custom `metro.config.js` (the React Native and Expo default), or install all four peers. With it off, the bundle fails when a peer is missing.
 
 ## Failure behavior
 

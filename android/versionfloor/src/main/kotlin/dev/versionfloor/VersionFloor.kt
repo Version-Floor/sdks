@@ -3,6 +3,9 @@ package dev.versionfloor
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ProcessLifecycleOwner
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -41,6 +44,7 @@ internal class Dependencies(
     val urlOpener: UrlOpener? = null,
     val io: CoroutineDispatcher? = null,
     val poster: MainPoster? = null,
+    val lifecycle: Lifecycle? = null,
 )
 
 /** Entry point of the SDK. Public methods never throw. */
@@ -52,7 +56,9 @@ public object VersionFloor {
         val poster: MainPoster,
         val opener: UrlOpener,
         val holdUntilFirstDecision: Boolean,
-    )
+    ) {
+        @Volatile var stopForeground: (() -> Unit)? = null
+    }
 
     private val lock = Any()
     private val flow = MutableStateFlow(Decision.FALLBACK)
@@ -124,7 +130,26 @@ public object VersionFloor {
                 return
             }
         }
+        poster.post { watchForeground(created, deps.lifecycle) }
         if (options.autoCheck) created.scope.launch { created.machine.check() }
+    }
+
+    /** Checks on every process transition to foreground (06 section 4), with or without a UI module. */
+    private fun watchForeground(created: Instance, override: Lifecycle?) {
+        try {
+            if (instance !== created) return
+            val lifecycle = override ?: ProcessLifecycleOwner.get().lifecycle
+            var armed = false
+            // A late observer gets the current state replayed; only real transitions count.
+            val observer = LifecycleEventObserver { _, event ->
+                if (armed && event == Lifecycle.Event.ON_START) created.scope.launch { check(false) }
+            }
+            lifecycle.addObserver(observer)
+            armed = true
+            created.stopForeground = { lifecycle.removeObserver(observer) }
+        } catch (e: Throwable) {
+            created.reporter.report(e)
+        }
     }
 
     /** Resolves the decision. Concurrent calls share one request. Never throws. */
@@ -212,6 +237,7 @@ public object VersionFloor {
 
     internal fun resetForTesting() {
         synchronized(lock) {
+            instance?.stopForeground?.invoke()
             instance?.scope?.cancel()
             instance = null
             listeners.clear()

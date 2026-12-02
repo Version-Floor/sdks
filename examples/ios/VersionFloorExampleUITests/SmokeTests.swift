@@ -48,6 +48,9 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(title.exists)
         XCTAssertTrue(app.buttons["Update"].exists)
         XCTAssertFalse(app.buttons["Check now"].isHittable)
+        // VoiceOver reads this tree: the host behind the dialog must not be in it.
+        XCTAssertFalse(app.buttons["Check now"].exists)
+        XCTAssertFalse(app.staticTexts["status"].exists)
 
         app.swipeDown()
         XCTAssertTrue(title.exists)

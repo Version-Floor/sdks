@@ -2,13 +2,43 @@
 import SwiftUI
 import UIKit
 
-/// Draws the screen of the current decision, if any. Shared by the gate and the presenter.
-struct VersionFloorOverlay: View {
-    @ObservedObject var model: PresentationModel
+/// Theme and screen builders in one reference, so the views carry a single stored pointer.
+final class ScreenConfig {
     let theme: VersionFloorTheme
     let forceUpdate: VersionFloorScreenBuilder?
     let softUpdate: VersionFloorScreenBuilder?
     let maintenance: VersionFloorScreenBuilder?
+
+    init(
+        theme: VersionFloorTheme, forceUpdate: VersionFloorScreenBuilder?, softUpdate: VersionFloorScreenBuilder?,
+        maintenance: VersionFloorScreenBuilder?
+    ) {
+        self.theme = theme
+        self.forceUpdate = forceUpdate
+        self.softUpdate = softUpdate
+        self.maintenance = maintenance
+    }
+}
+
+/// Draws the screen of the current decision, if any. Shared by the gate and the presenter.
+struct VersionFloorOverlay: View {
+    @ObservedObject var model: PresentationModel
+    let config: ScreenConfig
+
+    init(
+        model: PresentationModel, theme: VersionFloorTheme, forceUpdate: VersionFloorScreenBuilder?,
+        softUpdate: VersionFloorScreenBuilder?, maintenance: VersionFloorScreenBuilder?
+    ) {
+        self.init(
+            model: model,
+            config: ScreenConfig(
+                theme: theme, forceUpdate: forceUpdate, softUpdate: softUpdate, maintenance: maintenance))
+    }
+
+    init(model: PresentationModel, config: ScreenConfig) {
+        self.model = model
+        self.config = config
+    }
 
     var body: some View {
         let decision = model.decision
@@ -17,22 +47,22 @@ struct VersionFloorOverlay: View {
         case .none:
             EmptyView()
         case .forceUpdate:
-            if let custom = forceUpdate {
+            if let custom = config.forceUpdate {
                 custom(decision, actions)
             } else {
-                ForceUpdateScreen(decision: decision, actions: actions, theme: theme)
+                ForceUpdateScreen(context: ScreenContext(decision, actions, config.theme))
             }
         case .maintenance:
-            if let custom = maintenance {
+            if let custom = config.maintenance {
                 custom(decision, actions)
             } else {
-                MaintenanceScreen(decision: decision, actions: actions, theme: theme)
+                MaintenanceScreen(context: ScreenContext(decision, actions, config.theme))
             }
         case .softUpdate:
-            if let custom = softUpdate {
+            if let custom = config.softUpdate {
                 custom(decision, actions)
             } else {
-                SoftUpdateCard(decision: decision, actions: actions, theme: theme)
+                SoftUpdateCard(context: ScreenContext(decision, actions, config.theme))
             }
         }
     }
@@ -43,10 +73,7 @@ public struct VersionFloorView<Content: View>: View {
     @StateObject private var model: PresentationModel
     @SwiftUI.Environment(\.scenePhase) private var scenePhase
     private let content: Content
-    private let theme: VersionFloorTheme
-    private let forceUpdate: VersionFloorScreenBuilder?
-    private let softUpdate: VersionFloorScreenBuilder?
-    private let maintenance: VersionFloorScreenBuilder?
+    private let config: ScreenConfig
 
     /// Wraps `content` and draws the default or custom screens over it, driven by `VersionFloor.shared`.
     public init(
@@ -68,10 +95,8 @@ public struct VersionFloorView<Content: View>: View {
         maintenance: VersionFloorScreenBuilder?, content: Content
     ) {
         _model = StateObject(wrappedValue: model())
-        self.theme = theme
-        self.forceUpdate = forceUpdate
-        self.softUpdate = softUpdate
-        self.maintenance = maintenance
+        config = ScreenConfig(
+            theme: theme, forceUpdate: forceUpdate, softUpdate: softUpdate, maintenance: maintenance)
         self.content = content
     }
 
@@ -82,14 +107,14 @@ public struct VersionFloorView<Content: View>: View {
                 Color(UIColor.systemBackground).ignoresSafeArea()
             } else {
                 let inert = model.screen != .none
+                // Soft update must not disable the host: a sheet the host has open would lock, and the dialog is under it.
+                let blocking = model.screen.isBlocking
                 ZStack {
                     content
                         .allowsHitTesting(!inert)
-                        .disabled(model.screen.isBlocking)
+                        .disabled(blocking)
                         .accessibilityHidden(inert)
-                    VersionFloorOverlay(
-                        model: model, theme: theme, forceUpdate: forceUpdate, softUpdate: softUpdate,
-                        maintenance: maintenance)
+                    VersionFloorOverlay(model: model, config: config)
                 }
             }
         }

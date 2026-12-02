@@ -45,10 +45,21 @@ jobs:
             echo "Commit ${GITHUB_SHA} is not on main" >&2
             exit 1
           fi
+      - name: SDK version matches the tag
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          constant="$(sed -nE 's/.*static let sdkVersion = "([^"]+)".*/\1/p' ios/Sources/VersionFloor/VersionFloor.swift)"
+          if [ "${constant}" != "${VERSION}" ]; then
+            echo "VersionFloor.sdkVersion is '${constant}' but the version is ${VERSION}" >&2
+            exit 1
+          fi
       - name: Build
         run: swift build -Xswiftc -warnings-as-errors
       - name: Test
         run: swift test
+      - name: Test on an iOS Simulator, including the UIKit tests
+        run: ios/scripts/test-simulator.sh
       - name: Changelog section
         env:
           VERSION: ${{ steps.version.outputs.version }}

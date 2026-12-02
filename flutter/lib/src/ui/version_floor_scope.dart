@@ -280,7 +280,7 @@ class _VersionFloorScopeState extends State<VersionFloorScope> with WidgetsBindi
             ignoring: inert,
             child: ExcludeFocus(
               key: const ValueKey('vf-host-focus'),
-              excluding: _blocking,
+              excluding: inert,
               child: KeyedSubtree(key: _hostKey, child: widget.child ?? const SizedBox.shrink()),
             ),
           ),

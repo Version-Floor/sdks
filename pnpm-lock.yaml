@@ -186,6 +186,10 @@ overrides:
   postcss: 8.5.34
   tar: 8.0.5
 
+patchedDependencies:
+  metro@0.81.5: 5579e49a397b750131cfc073340e374449b83ef6da6c5a783c7966f69422ee86
+  metro@0.83.3: a81b317886ce2907fafceadd8b001e736c4212c7fe1e23e09987112c69068178
+
 importers:
 
   .: {}
@@ -6149,7 +6153,7 @@ snapshots:
 
   '@expo/metro@54.2.0(supports-color@8.1.1)':
     dependencies:
-      metro: 0.83.3(supports-color@8.1.1)
+      metro: 0.83.3(patch_hash=a81b317886ce2907fafceadd8b001e736c4212c7fe1e23e09987112c69068178)(supports-color@8.1.1)
       metro-babel-transformer: 0.83.3(supports-color@8.1.1)
       metro-cache: 0.83.3(supports-color@8.1.1)
       metro-cache-key: 0.83.3
@@ -6821,7 +6825,7 @@ snapshots:
       chalk: 4.1.2
       debug: 2.6.9(supports-color@8.1.1)
       invariant: 2.2.4
-      metro: 0.81.5(supports-color@8.1.1)
+      metro: 0.81.5(patch_hash=5579e49a397b750131cfc073340e374449b83ef6da6c5a783c7966f69422ee86)(supports-color@8.1.1)
       metro-config: 0.81.5(supports-color@8.1.1)
       metro-core: 0.81.5
       readline: 1.3.0
@@ -9230,7 +9234,7 @@ snapshots:
       cosmiconfig: 5.2.1
       flow-enums-runtime: 0.0.6
       jest-validate: 29.7.0
-      metro: 0.81.5(supports-color@8.1.1)
+      metro: 0.81.5(patch_hash=5579e49a397b750131cfc073340e374449b83ef6da6c5a783c7966f69422ee86)(supports-color@8.1.1)
       metro-cache: 0.81.5
       metro-core: 0.81.5
       metro-runtime: 0.81.5
@@ -9244,7 +9248,7 @@ snapshots:
       connect: 3.7.0(supports-color@8.1.1)
       flow-enums-runtime: 0.0.6
       jest-validate: 29.7.0
-      metro: 0.83.3(supports-color@8.1.1)
+      metro: 0.83.3(patch_hash=a81b317886ce2907fafceadd8b001e736c4212c7fe1e23e09987112c69068178)(supports-color@8.1.1)
       metro-cache: 0.83.3(supports-color@8.1.1)
       metro-core: 0.83.3
       metro-runtime: 0.83.3
@@ -9482,7 +9486,7 @@ snapshots:
       '@babel/parser': 7.29.15
       '@babel/types': 7.29.15
       flow-enums-runtime: 0.0.6
-      metro: 0.81.5(supports-color@8.1.1)
+      metro: 0.81.5(patch_hash=5579e49a397b750131cfc073340e374449b83ef6da6c5a783c7966f69422ee86)(supports-color@8.1.1)
       metro-babel-transformer: 0.81.5(supports-color@8.1.1)
       metro-cache: 0.81.5
       metro-cache-key: 0.81.5
@@ -9502,7 +9506,7 @@ snapshots:
       '@babel/parser': 7.29.15
       '@babel/types': 7.29.15
       flow-enums-runtime: 0.0.6
-      metro: 0.83.3(supports-color@8.1.1)
+      metro: 0.83.3(patch_hash=a81b317886ce2907fafceadd8b001e736c4212c7fe1e23e09987112c69068178)(supports-color@8.1.1)
       metro-babel-transformer: 0.83.3(supports-color@8.1.1)
       metro-cache: 0.83.3(supports-color@8.1.1)
       metro-cache-key: 0.83.3
@@ -9535,7 +9539,7 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  metro@0.81.5(supports-color@8.1.1):
+  metro@0.81.5(patch_hash=5579e49a397b750131cfc073340e374449b83ef6da6c5a783c7966f69422ee86)(supports-color@8.1.1):
     dependencies:
       '@babel/code-frame': 7.29.7
       '@babel/core': 7.29.16(supports-color@8.1.1)
@@ -9582,7 +9586,7 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  metro@0.83.3(supports-color@8.1.1):
+  metro@0.83.3(patch_hash=a81b317886ce2907fafceadd8b001e736c4212c7fe1e23e09987112c69068178)(supports-color@8.1.1):
     dependencies:
       '@babel/code-frame': 7.29.7
       '@babel/core': 7.29.16(supports-color@8.1.1)

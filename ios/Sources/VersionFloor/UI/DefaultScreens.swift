@@ -3,12 +3,27 @@ import SwiftUI
 
 private let minTarget: CGFloat = 44
 
+/// What one default screen needs, in a single reference so the views stay small.
+final class ScreenContext {
+    let decision: Decision
+    let actions: VersionFloorActions
+    let theme: VersionFloorTheme
+
+    init(_ decision: Decision, _ actions: VersionFloorActions, _ theme: VersionFloorTheme) {
+        self.decision = decision
+        self.actions = actions
+        self.theme = theme
+    }
+}
+
 /// Filled or plain button, at least 44 pt high.
 struct VFButton: View {
     let label: String
-    let theme: VersionFloorTheme
+    let context: ScreenContext
     var primary = true
     let action: () -> Void
+
+    private var theme: VersionFloorTheme { context.theme }
 
     var body: some View {
         Button(action: action) {
@@ -34,10 +49,12 @@ private struct CardHeight: PreferenceKey {
 
 /// Dim scrim with a centered card shared by all three screens. The scrim swallows taps, long content scrolls inside the card.
 struct VFDialog<Children: View>: View {
-    let theme: VersionFloorTheme
+    let context: ScreenContext
     let title: String
     @ViewBuilder let children: Children
     @State private var contentHeight: CGFloat = 0
+
+    private var theme: VersionFloorTheme { context.theme }
 
     var body: some View {
         ZStack {
@@ -81,7 +98,9 @@ struct VFDialog<Children: View>: View {
 
 struct VFMessage: View {
     let text: String
-    let theme: VersionFloorTheme
+    let context: ScreenContext
+
+    private var theme: VersionFloorTheme { context.theme }
 
     var body: some View {
         Text(text)
@@ -94,16 +113,18 @@ struct VFMessage: View {
 
 /// Default force update screen: a dialog over the app, not dismissible, one primary button.
 struct ForceUpdateScreen: View {
-    let decision: Decision
-    let actions: VersionFloorActions
-    let theme: VersionFloorTheme
+    let context: ScreenContext
+
+    private var decision: Decision { context.decision }
+    private var actions: VersionFloorActions { context.actions }
+    private var theme: VersionFloorTheme { context.theme }
     @State private var failed = false
 
     var body: some View {
         if let update = decision.update {
-            VFDialog(theme: theme, title: update.title) {
-                VFMessage(text: update.message, theme: theme)
-                VFButton(label: update.primaryLabel ?? update.title, theme: theme) {
+            VFDialog(context: context, title: update.title) {
+                VFMessage(text: update.message, context: context)
+                VFButton(label: update.primaryLabel ?? update.title, context: context) {
                     Task { failed = await actions.openStore() == false }
                 }
                 .padding(.top, 24)
@@ -122,19 +143,20 @@ struct ForceUpdateScreen: View {
 
 /// Default maintenance screen: a dialog over the app, not dismissible, optional end time and link.
 struct MaintenanceScreen: View {
-    let decision: Decision
-    let actions: VersionFloorActions
-    let theme: VersionFloorTheme
+    let context: ScreenContext
+
+    private var decision: Decision { context.decision }
+    private var actions: VersionFloorActions { context.actions }
 
     var body: some View {
         if let maintenance = decision.maintenance {
-            VFDialog(theme: theme, title: maintenance.title) {
-                VFMessage(text: maintenance.message, theme: theme)
+            VFDialog(context: context, title: maintenance.title) {
+                VFMessage(text: maintenance.message, context: context)
                 if let endsAt = maintenance.endsAt {
-                    VFMessage(text: formatMaintenanceEnd(endsAt), theme: theme)
+                    VFMessage(text: formatMaintenanceEnd(endsAt), context: context)
                 }
                 if let link = maintenance.link {
-                    VFButton(label: link.label, theme: theme) {
+                    VFButton(label: link.label, context: context) {
                         Task { await actions.openMaintenanceLink() }
                     }
                     .padding(.top, 24)
@@ -146,20 +168,21 @@ struct MaintenanceScreen: View {
 
 /// Default soft update dialog over the app.
 struct SoftUpdateCard: View {
-    let decision: Decision
-    let actions: VersionFloorActions
-    let theme: VersionFloorTheme
+    let context: ScreenContext
+
+    private var decision: Decision { context.decision }
+    private var actions: VersionFloorActions { context.actions }
 
     var body: some View {
         if let update = decision.update {
-            VFDialog(theme: theme, title: update.title) {
-                VFMessage(text: update.message, theme: theme)
-                VFButton(label: update.primaryLabel ?? update.title, theme: theme) {
+            VFDialog(context: context, title: update.title) {
+                VFMessage(text: update.message, context: context)
+                VFButton(label: update.primaryLabel ?? update.title, context: context) {
                     Task { await actions.openStore() }
                 }
                 .padding(.top, 24)
                 if let secondary = update.secondaryLabel {
-                    VFButton(label: secondary, theme: theme, primary: false) {
+                    VFButton(label: secondary, context: context, primary: false) {
                         Task { await actions.dismissSoftUpdate() }
                     }
                     .padding(.top, 8)

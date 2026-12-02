@@ -168,6 +168,16 @@ void main() {
     expect(results.toSet().length, 1);
   });
 
+  test('a forced check joining a check answered from cache still fetches', () async {
+    final rig = Rig()..clock.now = 1000;
+    rig.transport.script.add(respond(200, fixture('soft_update.json')));
+    await rig.machine.check();
+    rig.transport.script.add(respond(200, fixture('force_update.json')));
+    final results = await Future.wait([rig.machine.check(), rig.machine.check(force: true)]);
+    expect(rig.transport.requests.length, 2);
+    expect((results[1].status, results[1].source), (VfStatus.forceUpdate, VfSource.network));
+  });
+
   test('reset deletes the record, restores fallback and starts no request', () async {
     final rig = Rig()..clock.now = 1000;
     rig.transport.script.add(respond(200, fixture('soft_update.json')));
@@ -180,6 +190,21 @@ void main() {
     rig.transport.script.add(respond(200, fixture('soft_update.json')));
     final d = await rig.machine.check();
     expect((d.source, d.shouldPrompt), (VfSource.network, true));
+  });
+
+  test('a reset during a dismissal write is not overwritten by the dismissal result', () async {
+    final rig = Rig()..clock.now = 1000;
+    rig.transport.script.add(respond(200, fixture('soft_update.json')));
+    await rig.machine.check();
+    rig.storage.writeGate = Completer<void>();
+    final dismissal = rig.machine.dismissSoft();
+    await Future<void>.delayed(Duration.zero);
+    final reset = rig.machine.reset();
+    rig.storage.writeGate!.complete();
+    await dismissal;
+    await reset;
+    expect(rig.machine.decision.value, VfDecision.fallback);
+    expect(rig.storage.data, isEmpty);
   });
 
   test('a reset during a check discards that check result', () async {

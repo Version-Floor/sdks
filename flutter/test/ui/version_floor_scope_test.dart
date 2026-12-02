@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart' show CupertinoApp, CupertinoPageScaffold;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:versionfloor/versionfloor.dart';
@@ -108,6 +110,24 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Status page'));
       await tester.pump();
       expect(rig.opener.opened.single.toString(), 'https://status.example.com');
+    });
+
+    testWidgets('a word wider than the line shrinks instead of breaking mid-word', (tester) async {
+      final rig = UiRig();
+      await mount(tester, rig.app());
+      tester.view.physicalSize = const Size(320, 568);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      rig.script('maintenance_with_link.json');
+      await rig.check(tester);
+      final title = tester.renderObject<RenderParagraph>(find.text('Down for maintenance'));
+      const word = 'maintenance';
+      final start = 'Down for maintenance'.indexOf(word);
+      final boxes = title.getBoxesForSelection(
+        TextSelection(baseOffset: start, extentOffset: start + word.length),
+      );
+      expect(boxes.map((b) => b.top).toSet(), hasLength(1));
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('maintenance without ends_at or link shows neither', (tester) async {
@@ -278,6 +298,38 @@ void main() {
         'https://apps.apple.com/app/id123456789',
       );
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('open failure feedback', () {
+    testWidgets('a failed store launch on the soft dialog shows the URL', (tester) async {
+      final rig = UiRig(openResult: false);
+      await mount(tester, rig.app());
+      rig.script('soft_update.json');
+      await rig.check(tester);
+      expect(find.byType(SelectableText), findsNothing);
+      await tester.tap(find.widgetWithText(FilledButton, 'Update'));
+      await tester.pump();
+      expect(find.text('Update available'), findsOneWidget);
+      expect(
+        tester.widget<SelectableText>(find.byType(SelectableText)).data,
+        'https://apps.apple.com/app/id123456789',
+      );
+    });
+
+    testWidgets('a failed maintenance link launch shows the URL', (tester) async {
+      final rig = UiRig(openResult: false);
+      await mount(tester, rig.app());
+      rig.script('maintenance_with_link.json');
+      await rig.check(tester);
+      expect(find.byType(SelectableText), findsNothing);
+      await tester.tap(find.widgetWithText(FilledButton, 'Status page'));
+      await tester.pump();
+      expect(find.text('Down for maintenance'), findsOneWidget);
+      expect(
+        tester.widget<SelectableText>(find.byType(SelectableText)).data,
+        'https://status.example.com',
+      );
     });
   });
 
@@ -521,7 +573,7 @@ void main() {
       expect(tester.testTextInput.isVisible, isFalse);
     });
 
-    testWidgets('a soft update dialog does not take focus from the host', (tester) async {
+    testWidgets('a soft update dialog takes keyboard focus from the host', (tester) async {
       final rig = UiRig();
       await mount(tester, rig.app());
       final navigator = tester.state<NavigatorState>(find.byType(Navigator));
@@ -536,7 +588,7 @@ void main() {
       rig.script('soft_update.json');
       await rig.check(tester);
       await tester.pumpAndSettle();
-      expect(FocusManager.instance.primaryFocus, focused);
+      expect(focused!.hasPrimaryFocus, isFalse);
     });
 
     testWidgets('back stays blocked with a nested Navigator inside the host route', (tester) async {
@@ -960,4 +1012,38 @@ void main() {
     }
     expect(find.text('Update available'), findsOneWidget);
   });
+
+  testWidgets('a Cupertino host with Material localizations keeps its own date format', (
+    tester,
+  ) async {
+    final rig = UiRig();
+    await tester.pumpWidget(
+      CupertinoApp(
+        localizationsDelegates: const [_HostMaterialDelegate()],
+        home: const CupertinoPageScaffold(child: SizedBox.expand()),
+        builder: (context, child) => VersionFloorScope(child: child),
+      ),
+    );
+    rig.script('maintenance_with_link.json');
+    await rig.check(tester);
+    expect(find.textContaining('HOST-DATE'), findsOneWidget);
+  });
+}
+
+class _HostMaterialDelegate extends LocalizationsDelegate<MaterialLocalizations> {
+  const _HostMaterialDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<MaterialLocalizations> load(Locale locale) async => _HostMaterial();
+
+  @override
+  bool shouldReload(covariant LocalizationsDelegate<MaterialLocalizations> old) => false;
+}
+
+class _HostMaterial extends DefaultMaterialLocalizations {
+  @override
+  String formatShortDate(DateTime date) => 'HOST-DATE';
 }

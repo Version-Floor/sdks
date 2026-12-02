@@ -114,13 +114,8 @@ let holdCap: TimeInterval = 2
         poller = nil
     }
 
-    /// The scene became active: one check, which honors the cache TTL.
-    @discardableResult
-    func sceneDidActivate() -> Task<Void, Never> {
-        setForeground(true)
-        let engine = engine
-        return Task { await engine.refresh(force: false) }
-    }
+    /// The scene became active. The foreground check itself lives in the core (`VersionFloor.configure`).
+    func sceneDidActivate() { setForeground(true) }
 
     func setForeground(_ value: Bool) {
         foreground = value

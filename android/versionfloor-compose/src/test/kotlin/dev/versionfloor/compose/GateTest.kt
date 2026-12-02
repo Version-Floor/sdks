@@ -1,6 +1,22 @@
 package dev.versionfloor.compose
 
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
@@ -11,6 +27,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import dev.versionfloor.Decision
 import dev.versionfloor.DecisionSource
@@ -72,7 +89,6 @@ private class FakeSource(initial: Decision = Decision.FALLBACK, override var hol
     var storeResult = true
     var links = 0
     var ttl: Long? = 60
-    var processStart: Runnable? = null
 
     override val actions = object : VersionFloorActions {
         override fun openStore(): Boolean {
@@ -95,17 +111,9 @@ private class FakeSource(initial: Decision = Decision.FALLBACK, override var hol
     override suspend fun check(force: Boolean) {
         checks += force
     }
-
-    var replayOnRegister = false
-
-    override fun onProcessStart(block: Runnable): () -> Unit {
-        processStart = block
-        if (replayOnRegister) block.run()
-        return { processStart = null }
-    }
 }
 
-@OptIn(VersionFloorInternalApi::class)
+@OptIn(VersionFloorInternalApi::class, androidx.compose.ui.test.ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class GateTest {
@@ -117,8 +125,9 @@ class GateTest {
         force: VersionFloorSlot? = null,
         soft: VersionFloorSlot? = null,
         maintenance: VersionFloorSlot? = null,
+        host: @Composable () -> Unit = { BasicText("host content") },
     ) = rule.setContent {
-        VersionFloorGate(source, Modifier, VersionFloorTheme(), force, soft, maintenance) { BasicText("host content") }
+        VersionFloorGate(source, Modifier, VersionFloorTheme(), force, soft, maintenance, host)
     }
 
     @Test
@@ -204,6 +213,17 @@ class GateTest {
 
     @Test
     fun maintenanceIsACardOnADimmedScrimThatIgnoresTaps() = checkCardIgnoresTaps("maintenance.json")
+
+    @Test
+    fun softUpdateScrimTapDoesNothing() {
+        val source = FakeSource(fixtureDecision("soft_update.json"))
+        gate(source)
+        val title = source.decision.value.update!!.title
+        rule.onNodeWithTag(SCRIM_TAG).performTouchInput { click(androidx.compose.ui.geometry.Offset(2f, 2f)) }
+        rule.waitForIdle()
+        rule.onNodeWithText(title).assertIsDisplayed()
+        assertEquals(0, source.dismissals)
+    }
 
     private fun checkCardIgnoresTaps(fixture: String) {
         run {
@@ -331,24 +351,138 @@ class GateTest {
     }
 
     @Test
-    fun processStartTriggersACheck() {
+    fun aHostFieldLosesFocusAndKeysAreNotTypedIntoItWhenAForceUpdateArrives() {
         val source = FakeSource()
-        gate(source)
+        val text = mutableStateOf("")
+        val requester = FocusRequester()
+        var focused = false
+        gate(source) {
+            BasicTextField(
+                text.value, { text.value = it },
+                Modifier.focusRequester(requester).onFocusChanged { focused = it.isFocused },
+            )
+        }
+        rule.runOnIdle { requester.requestFocus() }
         rule.waitForIdle()
-        source.processStart!!.run()
+        assertTrue(focused)
+        source.decision.value = fixtureDecision("force_update.json")
         rule.waitForIdle()
-        assertEquals(listOf(false), source.checks)
+        assertFalse(focused)
+        rule.onRoot().performKeyInput { pressKey(Key.A) }
+        rule.waitForIdle()
+        assertEquals("", text.value)
     }
 
     @Test
-    fun aReplayedInitialStartDoesNotTriggerACheck() {
-        val source = FakeSource().apply { replayOnRegister = true }
-        gate(source)
+    fun tabAndEnterNeverReachAHostButtonBehindABlockingScreen() {
+        var hostClicks = 0
+        val source = FakeSource(fixtureDecision("force_update.json"))
+        gate(source) { Box(Modifier.testTag("host_button").clickable { hostClicks++ }) { BasicText("host button") } }
         rule.waitForIdle()
-        assertTrue(source.checks.isEmpty())
-        source.processStart!!.run()
+        repeat(3) {
+            rule.onRoot().performKeyInput { pressKey(Key.Tab) }
+            rule.onRoot().performKeyInput { pressKey(Key.Enter) }
+        }
         rule.waitForIdle()
-        assertEquals(listOf(false), source.checks)
+        assertEquals(0, hostClicks)
+    }
+
+    @Test
+    fun tabAndEnterNeverReachLazyHostItemsWhenTheScreenIsThereFromTheFirstFrame() {
+        var hostClicks = 0
+        val source = FakeSource(fixtureDecision("force_update.json"))
+        gate(source) {
+            androidx.compose.foundation.lazy.LazyColumn {
+                items(3) { i -> Box(Modifier.testTag("item$i").clickable { hostClicks++ }) { BasicText("item $i") } }
+            }
+        }
+        rule.waitForIdle()
+        repeat(6) {
+            rule.onRoot().performKeyInput { pressKey(Key.Tab) }
+            rule.onRoot().performKeyInput { pressKey(Key.Enter) }
+        }
+        rule.waitForIdle()
+        assertEquals(0, hostClicks)
+    }
+
+    @Test
+    @Config(qualifiers = "w240dp-h160dp")
+    fun aTallCardScrollsByDragAtLargeFontScaleAndItsPrimaryButtonIsReachable() {
+        val source = FakeSource(fixtureDecision("force_update.json"))
+        rule.setContent {
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density, 2f),
+            ) {
+                VersionFloorGate(source, Modifier, VersionFloorTheme(), null, null, null) { BasicText("host content") }
+            }
+        }
+        val label = source.decision.value.update!!.let { it.primaryLabel ?: it.title }
+        val button = androidx.compose.ui.test.hasText(label) and androidx.compose.ui.test.hasClickAction()
+        rule.onNodeWithTag(SCRIM_TAG).performTouchInput {
+            swipe(androidx.compose.ui.geometry.Offset(centerX, height * 0.8f), androidx.compose.ui.geometry.Offset(centerX, height * 0.2f))
+        }
+        rule.waitForIdle()
+        rule.onNode(button).assertIsDisplayed().performTouchInput { click() }
+        rule.waitForIdle()
+        assertEquals(1, source.stores)
+        rule.onNodeWithTag(SCRIM_TAG).performTouchInput { click(androidx.compose.ui.geometry.Offset(2f, 2f)) }
+        rule.waitForIdle()
+        assertEquals(1, source.stores)
+        assertEquals(0, source.dismissals)
+    }
+
+    @Test
+    fun aDragOnTheScrimDoesNotReachAnOuterDraggableWhenTheGateIsNotAtTheRoot() {
+        var dragged = 0f
+        val source = FakeSource(fixtureDecision("force_update.json"))
+        rule.setContent {
+            Box(
+                Modifier.fillMaxSize().draggable(
+                    androidx.compose.foundation.gestures.rememberDraggableState { dragged += it },
+                    androidx.compose.foundation.gestures.Orientation.Vertical,
+                ),
+            ) { VersionFloorGate(source, Modifier, VersionFloorTheme(), null, null, null) { BasicText("host content") } }
+        }
+        rule.onNodeWithTag(SCRIM_TAG).performTouchInput {
+            swipe(androidx.compose.ui.geometry.Offset(4f, height * 0.1f), androidx.compose.ui.geometry.Offset(4f, height * 0.6f))
+        }
+        rule.waitForIdle()
+        assertEquals(0f, dragged, 0f)
+    }
+
+    @Test
+    fun theGateBackHandlerBeatsAHostBackHandlerForForceUpdate() {
+        var hostBacks = 0
+        val source = FakeSource(fixtureDecision("force_update.json"))
+        gate(source) { BackHandler(true) { hostBacks++ } }
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        assertEquals(0, hostBacks)
+        assertEquals(0, source.dismissals)
+    }
+
+    @Test
+    fun backActsAsTheSecondaryActionOfASoftUpdateEvenWithAHostBackHandler() {
+        var hostBacks = 0
+        val source = FakeSource(fixtureDecision("soft_update.json"))
+        gate(source) { BackHandler(true) { hostBacks++ } }
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        assertEquals(0, hostBacks)
+        assertEquals(1, source.dismissals)
+    }
+
+    @Test
+    fun aForceUpdateArrivingLaterStillTakesBackFromTheHost() {
+        var hostBacks = 0
+        val source = FakeSource()
+        gate(source) { BackHandler(true) { hostBacks++ } }
+        source.decision.value = fixtureDecision("force_update.json")
+        rule.waitForIdle()
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        assertEquals(0, hostBacks)
     }
 
     @Test

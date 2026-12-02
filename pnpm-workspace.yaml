@@ -10,3 +10,6 @@ overrides:
   image-size: 2.0.3
   postcss: 8.5.34
   tar: 8.0.5
+patchedDependencies:
+  metro@0.81.5: patches/metro@0.81.5.patch
+  metro@0.83.3: patches/metro@0.83.3.patch

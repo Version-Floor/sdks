@@ -4,6 +4,9 @@ import android.app.Application
 import android.content.pm.PackageInfo
 import android.os.Build
 import android.os.Looper
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
 import androidx.test.core.app.ApplicationProvider
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
@@ -162,6 +165,29 @@ class AndroidTest {
         waitFor { VersionFloor.decision.value.status == DecisionStatus.FORCE_UPDATE }
         assertTrue(threads.isNotEmpty())
         assertFalse(threads.any { it === Looper.getMainLooper().thread })
+    }
+
+    @Test
+    fun aHeadlessAppChecksOnEveryForegroundTransition() {
+        lateinit var registry: LifecycleRegistry
+        val owner = object : LifecycleOwner {
+            override val lifecycle: Lifecycle get() = registry
+        }
+        registry = LifecycleRegistry.createUnsafe(owner)
+        registry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+        registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
+        val transport = ScriptedTransport(fixture("force_update.json"), fixture("maintenance.json"))
+        val deps = Dependencies(
+            transport = transport, storage = MemoryStorage(), environment = TestEnvironment(),
+            io = pool.asCoroutineDispatcher(), poster = directPoster, lifecycle = registry,
+        )
+        VersionFloor.configure(app, TEST_APP_KEY, VersionFloorOptions.Builder().autoCheck(false).build(), deps)
+        pool.submit {}.get(5, TimeUnit.SECONDS)
+        assertEquals(0, transport.calls.size)
+        registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+        registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
+        waitFor { VersionFloor.decision.value.status == DecisionStatus.FORCE_UPDATE }
+        assertEquals(1, transport.calls.size)
     }
 
     @Test

@@ -1,0 +1,34 @@
+diff --git a/src/Assets.js b/src/Assets.js
+index 0870a4c..66c9eb0 100644
+--- a/src/Assets.js
++++ b/src/Assets.js
+@@ -14,7 +14,12 @@ var AssetPaths = _interopRequireWildcard(
+ );
+ var _crypto = _interopRequireDefault(require("crypto"));
+ var _fs = _interopRequireDefault(require("fs"));
+-var _imageSize = _interopRequireDefault(require("image-size"));
++var _imageSize = {
++  default: (input) =>
++    require("image-size").imageSize(
++      typeof input === "string" ? require("fs").readFileSync(input) : input
++    ),
++};
+ var _path = _interopRequireDefault(require("path"));
+ function _interopRequireDefault(e) {
+   return e && e.__esModule ? e : { default: e };
+diff --git a/src/Assets.js.flow b/src/Assets.js.flow
+index 3abcf7e..2b1afcc 100644
+--- a/src/Assets.js.flow
++++ b/src/Assets.js.flow
+@@ -15,7 +15,10 @@ import {normalizePathSeparatorsToPosix} from './lib/pathUtils';
+ import * as AssetPaths from './node-haste/lib/AssetPaths';
+ import crypto from 'crypto';
+ import fs from 'fs';
+-import getImageSize from 'image-size';
++const getImageSize = (input: string | Buffer) =>
++  require('image-size').imageSize(
++    typeof input === 'string' ? require('fs').readFileSync(input) : input,
++  );
+ import path from 'path';
+ 
+ export type AssetInfo = {

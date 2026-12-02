@@ -4,7 +4,6 @@ import dev.versionfloor.Decision
 import dev.versionfloor.VersionFloorInternalApi
 import dev.versionfloor.ui.DefaultVersionFloorActions
 import dev.versionfloor.ui.VersionFloorActions
-import dev.versionfloor.ui.VersionFloorPresenter
 import kotlinx.coroutines.flow.StateFlow
 import dev.versionfloor.VersionFloor as Sdk
 
@@ -18,9 +17,6 @@ internal interface GateSource {
     fun cacheTtlSeconds(): Long?
 
     suspend fun check(force: Boolean)
-
-    /** Runs [block] on every process start; main thread only. Returns the function that stops it. */
-    fun onProcessStart(block: Runnable): () -> Unit
 }
 
 @OptIn(VersionFloorInternalApi::class)
@@ -35,6 +31,4 @@ internal object SdkGateSource : GateSource {
     override suspend fun check(force: Boolean) {
         Sdk.check(force)
     }
-
-    override fun onProcessStart(block: Runnable): () -> Unit = VersionFloorPresenter.onProcessStart(block).let { handle -> { handle.remove() } }
 }
