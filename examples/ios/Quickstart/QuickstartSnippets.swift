@@ -1,5 +1,5 @@
 // Quickstart snippets shown in the docs. Regions are checked by apps/site/scripts/check-snippets.ts.
-// This file is not part of the Xcode target.
+// Built by the QuickstartSnippets target of the example Xcode project.
 // region configure
 import SwiftUI
 import VersionFloor

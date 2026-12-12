@@ -14,6 +14,9 @@
 		79E850D9869BF395FC09486A /* SmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 057204C49825A36E05315113 /* SmokeTests.swift */; };
 		B53AD58202252DBA615C886C /* VersionFloor in Frameworks */ = {isa = PBXBuildFile; productRef = A15160EA373DFB985D8F7A6D /* VersionFloor */; };
 		E54DA02B6C143A743130EE7D /* PresenterSceneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 664FE3FF775B48EF60B02F0D /* PresenterSceneTests.swift */; };
+		AA00000000000000000000A2 /* QuickstartSnippets.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000000A1 /* QuickstartSnippets.swift */; };
+		AA00000000000000000000C2 /* ContentViewStub.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000000C1 /* ContentViewStub.swift */; };
+		AA00000000000000000000A3 /* VersionFloor in Frameworks */ = {isa = PBXBuildFile; productRef = AA00000000000000000000B3 /* VersionFloor */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -31,6 +34,13 @@
 			remoteGlobalIDString = 3D4C91345015A4DD0A099400;
 			remoteInfo = VersionFloorExample;
 		};
+		AA00000000000000000000B5 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AA00000000000000000000A6;
+			remoteInfo = QuickstartSnippets;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
@@ -43,6 +53,9 @@
 		E6601C4C9F9AD1CB691FA9E1 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		E7E7CA9F4DF8A3E05631F826 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F3EC5AA98EF6CA466F2F8930 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		AA00000000000000000000A1 /* QuickstartSnippets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickstartSnippets.swift; sourceTree = "<group>"; };
+		AA00000000000000000000C1 /* ContentViewStub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentViewStub.swift; sourceTree = "<group>"; };
+		AA00000000000000000000A4 /* libQuickstartSnippets.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libQuickstartSnippets.a; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -70,6 +83,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA00000000000000000000A8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA00000000000000000000A3 /* VersionFloor in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -78,6 +99,7 @@
 			children = (
 				81918909E83595C8F4212CCC /* VersionFloorExample.app */,
 				858E33F033846B57054E0712 /* VersionFloorExampleTests.xctest */,
+				AA00000000000000000000A4 /* libQuickstartSnippets.a */,
 				00DE89280DB7D2FB7F2A2F36 /* VersionFloorExampleUITests.xctest */,
 			);
 			name = Products;
@@ -124,6 +146,7 @@
 				1BADDC1D73C1A20F347483E1 /* Products */,
 				7FDEF055A10F0036A0F1A8AB /* Frameworks */,
 				1F8F26082B7DDEC6661505D7 /* VersionFloorExampleUITests */,
+				AA00000000000000000000A5 /* Quickstart */,
 			);
 			sourceTree = "<group>";
 		};
@@ -135,6 +158,15 @@
 				E7E7CA9F4DF8A3E05631F826 /* Info.plist */,
 			);
 			path = VersionFloorExample;
+			sourceTree = "<group>";
+		};
+		AA00000000000000000000A5 /* Quickstart */ = {
+			isa = PBXGroup;
+			children = (
+				AA00000000000000000000A1 /* QuickstartSnippets.swift */,
+				AA00000000000000000000C1 /* ContentViewStub.swift */,
+			);
+			path = Quickstart;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -169,6 +201,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				AA00000000000000000000B4 /* PBXTargetDependency */,
 			);
 			name = VersionFloorExample;
 			packageProductDependencies = (
@@ -199,6 +232,25 @@
 			productReference = 858E33F033846B57054E0712 /* VersionFloorExampleTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		AA00000000000000000000A6 /* QuickstartSnippets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA00000000000000000000A9 /* Build configuration list for PBXNativeTarget "QuickstartSnippets" */;
+			buildPhases = (
+				AA00000000000000000000A7 /* Sources */,
+				AA00000000000000000000A8 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = QuickstartSnippets;
+			packageProductDependencies = (
+				AA00000000000000000000B3 /* VersionFloor */,
+			);
+			productName = QuickstartSnippets;
+			productReference = AA00000000000000000000A4 /* libQuickstartSnippets.a */;
+			productType = "com.apple.product-type.library.static";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -228,6 +280,7 @@
 				3D4C91345015A4DD0A099400 /* VersionFloorExample */,
 				DFEE19449146DDDB4DD78AD1 /* VersionFloorExampleTests */,
 				3B67E3385DCD1F0C3696D061 /* VersionFloorExampleUITests */,
+				AA00000000000000000000A6 /* QuickstartSnippets */,
 			);
 		};
 /* End PBXProject section */
@@ -282,6 +335,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA00000000000000000000A7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA00000000000000000000A2 /* QuickstartSnippets.swift in Sources */,
+				AA00000000000000000000C2 /* ContentViewStub.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -295,6 +357,11 @@
 			name = VersionFloorExample;
 			target = 3D4C91345015A4DD0A099400 /* VersionFloorExample */;
 			targetProxy = 1B5CDE3507F21B943EFD45C5 /* PBXContainerItemProxy */;
+		};
+		AA00000000000000000000B4 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AA00000000000000000000A6 /* QuickstartSnippets */;
+			targetProxy = AA00000000000000000000B5 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -432,6 +499,24 @@
 			};
 			name = Release;
 		};
+		AA00000000000000000000B1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+			};
+			name = Debug;
+		};
+		AA00000000000000000000B2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -471,6 +556,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		AA00000000000000000000A9 /* Build configuration list for PBXNativeTarget "QuickstartSnippets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA00000000000000000000B1 /* Debug */,
+				AA00000000000000000000B2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -486,6 +580,10 @@
 			productName = VersionFloor;
 		};
 		CFBF9C8B11F0062B73E0BD63 /* VersionFloor */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = VersionFloor;
+		};
+		AA00000000000000000000B3 /* VersionFloor */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = VersionFloor;
 		};
