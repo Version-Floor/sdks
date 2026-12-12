@@ -49,7 +49,7 @@ Pass them as `VfOptions` to `VersionFloor.configure(appKey, options: ...)`.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `baseUrl` | production decision host | Decision API host. |
+| `baseUrl` | production decision host | Decision API host. An empty string uses the default. |
 | `appVersion` | read from the platform | Overrides the app version. |
 | `buildNumber` | read from the platform | Overrides the build number. |
 | `locale` | device locale | Overrides the locale sent with the request. |

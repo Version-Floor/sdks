@@ -3,6 +3,15 @@
   "version": "0.1.0",
   "description": "VersionFloor force update, soft update and maintenance mode for React Native and Expo.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/versionfloor/sdks.git",
+    "directory": "react-native"
+  },
+  "homepage": "https://github.com/versionfloor/sdks/tree/main/react-native#readme",
+  "bugs": {
+    "url": "https://github.com/versionfloor/sdks/issues"
+  },
   "main": "./lib/commonjs/index.js",
   "module": "./lib/module/index.js",
   "types": "./lib/typescript/commonjs/src/index.d.ts",

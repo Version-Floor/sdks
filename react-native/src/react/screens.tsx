@@ -21,6 +21,8 @@ const MIN_TARGET = Platform.OS === 'ios' ? 44 : 48;
 // The translucent Android status bar draws over the modal, so content starts below it.
 // Largest iPhone safe inset (top 62 pt, sides 62 pt in landscape), rounded up.
 const IOS_INSET = 64;
+// The Modal draws behind a 3-button navigation bar (48 dp): bottom in portrait, sides in landscape.
+const ANDROID_NAV_INSET = 48;
 const STATUS_BAR = Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0;
 const ORIENTATIONS: ModalProps['supportedOrientations'] = [
   'portrait',
@@ -48,7 +50,7 @@ function useMetrics(): Metrics {
   const scrimPad = large ? 12 : 24;
   const cardPad = large ? 16 : 24;
   const buttonPad = large ? 8 : 16;
-  const sides = Platform.OS === 'ios' && width > height ? 2 * IOS_INSET : 0;
+  const sides = width > height ? 2 * (Platform.OS === 'ios' ? IOS_INSET : ANDROID_NAV_INSET) : 0;
   const card = Math.min(400, width - 2 * scrimPad - sides);
   return { large, scrimPad, cardPad, buttonPad, inner: card - 2 * cardPad };
 }
@@ -156,16 +158,19 @@ function Content({ theme, title, message, children }: FrameProps) {
   );
 }
 
-/** Dim layer. On iOS a fixed inset keeps the card clear of the notch and home indicator (no SafeAreaView). */
+/** Dim layer. A fixed inset keeps the card clear of the notch, home indicator and Android navigation bar. */
 function Scrim({ children }: { children: ReactNode }) {
   const { width, height } = useWindowDimensions();
   const metrics = useMetrics();
+  const landscape = width > height;
   const inset =
-    Platform.OS !== 'ios'
-      ? null
-      : width > height
+    Platform.OS === 'ios'
+      ? landscape
         ? { paddingLeft: IOS_INSET, paddingRight: IOS_INSET }
-        : { paddingTop: IOS_INSET, paddingBottom: IOS_INSET };
+        : { paddingTop: IOS_INSET, paddingBottom: IOS_INSET }
+      : landscape
+        ? { paddingLeft: ANDROID_NAV_INSET, paddingRight: ANDROID_NAV_INSET }
+        : { paddingBottom: ANDROID_NAV_INSET };
   return (
     <View accessibilityViewIsModal style={styles.dim} testID="vf-scrim">
       <View
@@ -182,6 +187,46 @@ function Scrim({ children }: { children: ReactNode }) {
   );
 }
 
+/** Transparent full-screen Modal that hosts a default card or a custom presentation. */
+function PresentationModal({
+  onRequestClose,
+  children,
+}: {
+  onRequestClose: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Modal
+      visible
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      navigationBarTranslucent
+      supportedOrientations={ORIENTATIONS}
+      onRequestClose={onRequestClose}
+    >
+      {children}
+    </Modal>
+  );
+}
+
+/** A custom builder replaces the whole presentation: no scrim and no card are drawn around it. */
+function CustomModal({
+  onRequestClose,
+  children,
+}: {
+  onRequestClose: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <PresentationModal onRequestClose={onRequestClose}>
+      <View accessibilityViewIsModal style={styles.fill} testID="vf-custom">
+        {children}
+      </View>
+    </PresentationModal>
+  );
+}
+
 interface CardModalProps {
   theme: ResolvedTheme;
   onRequestClose: () => void;
@@ -193,15 +238,7 @@ interface CardModalProps {
 function CardModal({ theme, onRequestClose, label, children }: CardModalProps) {
   const { cardPad } = useMetrics();
   return (
-    <Modal
-      visible
-      transparent
-      animationType="fade"
-      statusBarTranslucent
-      navigationBarTranslucent
-      supportedOrientations={ORIENTATIONS}
-      onRequestClose={onRequestClose}
-    >
+    <PresentationModal onRequestClose={onRequestClose}>
       <Scrim>
         <View
           accessibilityLabel={label}
@@ -216,7 +253,7 @@ function CardModal({ theme, onRequestClose, label, children }: CardModalProps) {
           </ScrollView>
         </View>
       </Scrim>
-    </Modal>
+    </PresentationModal>
   );
 }
 
@@ -250,7 +287,7 @@ export function ForceUpdateBlock({
   const [failed, setFailed] = useState(false);
   const mounted = useMounted();
   const update = decision.update;
-  if (render) return <Blocking theme={theme}>{render(decision, actions)}</Blocking>;
+  if (render) return <CustomModal onRequestClose={noop}>{render(decision, actions)}</CustomModal>;
   if (!update) return null;
   const open = () => {
     void actions
@@ -291,7 +328,7 @@ export function MaintenanceBlock({
   render?: (decision: Decision, actions: VfActions) => ReactNode;
 }) {
   const maintenance = decision.maintenance;
-  if (render) return <Blocking theme={theme}>{render(decision, actions)}</Blocking>;
+  if (render) return <CustomModal onRequestClose={noop}>{render(decision, actions)}</CustomModal>;
   if (!maintenance) return null;
   const { endsAt, link } = maintenance;
   const bodyFont = theme.fonts.body ? { fontFamily: theme.fonts.body } : null;
@@ -329,25 +366,22 @@ export function SoftUpdateDialog({
   onBack: () => void;
 }) {
   const update = decision.update;
-  if (!render && !update) return null;
+  if (render) return <CustomModal onRequestClose={onBack}>{render(decision, actions)}</CustomModal>;
+  if (!update) return null;
   return (
-    <CardModal theme={theme} label={update?.title} onRequestClose={onBack}>
-      {render ? (
-        render(decision, actions)
-      ) : update ? (
-        <Content theme={theme} title={update.title} message={update.message}>
-          <Button
-            label={update.primaryLabel ?? update.title}
-            onPress={() => {
-              void actions.openStore();
-            }}
-            theme={theme}
-          />
-          {update.secondaryLabel ? (
-            <Button label={update.secondaryLabel} onPress={onBack} theme={theme} primary={false} />
-          ) : null}
-        </Content>
-      ) : null}
+    <CardModal theme={theme} label={update.title} onRequestClose={onBack}>
+      <Content theme={theme} title={update.title} message={update.message}>
+        <Button
+          label={update.primaryLabel ?? update.title}
+          onPress={() => {
+            void actions.openStore();
+          }}
+          theme={theme}
+        />
+        {update.secondaryLabel ? (
+          <Button label={update.secondaryLabel} onPress={onBack} theme={theme} primary={false} />
+        ) : null}
+      </Content>
     </CardModal>
   );
 }
@@ -368,6 +402,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   buttonText: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
+  fill: { flex: 1 },
   dim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.54)' },
   scrim: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   card: { width: '100%', maxWidth: 400, maxHeight: '100%', borderRadius: 16, overflow: 'hidden' },

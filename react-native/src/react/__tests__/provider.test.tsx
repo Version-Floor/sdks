@@ -140,14 +140,23 @@ describe('safe area handling', () => {
     expect(padStyle()).toMatchObject({ paddingLeft: 64, paddingRight: 64 });
   });
 
-  it('adds no iOS inset on Android', async () => {
+  it('adds a bottom inset for the navigation bar on Android in portrait', async () => {
     Platform.OS = 'android';
     jest
       .spyOn(Dimensions, 'get')
       .mockReturnValue({ width: 400, height: 800, scale: 2, fontScale: 1 });
     await showForce();
-    expect(padStyle()).toMatchObject({ padding: 24 });
-    expect(padStyle().paddingBottom).toBeUndefined();
+    expect(padStyle()).toMatchObject({ padding: 24, paddingBottom: 48 });
+    expect(padStyle().paddingLeft).toBeUndefined();
+  });
+
+  it('adds side insets for the navigation bar on Android in landscape', async () => {
+    Platform.OS = 'android';
+    jest
+      .spyOn(Dimensions, 'get')
+      .mockReturnValue({ width: 800, height: 400, scale: 2, fontScale: 1 });
+    await showForce();
+    expect(padStyle()).toMatchObject({ paddingLeft: 48, paddingRight: 48 });
   });
 
   it('tightens the padding and caps title growth at large text sizes', async () => {
@@ -164,7 +173,7 @@ describe('safe area handling', () => {
 });
 
 describe('render props', () => {
-  it('replaces each screen and passes the decision and actions', async () => {
+  it('replaces each presentation and passes the decision and actions', async () => {
     const { transport, opener } = boot();
     const seen: unknown[] = [];
     mount(HOST, {
@@ -197,6 +206,42 @@ describe('render props', () => {
     transport.script = [ok(200, 'maintenance.json')];
     await check();
     expect(screen.getByText('custom maintenance Down for maintenance')).toBeTruthy();
+  });
+
+  it.each([
+    ['force_update.json', 'renderForceUpdate'],
+    ['maintenance.json', 'renderMaintenance'],
+    ['soft_update.json', 'renderSoftUpdate'],
+  ] as const)('draws the custom output of %s with no scrim and no card', async (fixture, prop) => {
+    const { transport } = boot();
+    mount(HOST, { [prop]: () => <Text>custom output</Text> });
+    transport.script = [ok(200, fixture)];
+    await check();
+    expect(screen.getByText('custom output')).toBeTruthy();
+    expect(screen.queryByTestId('vf-scrim')).toBeNull();
+    expect(screen.queryByTestId('vf-scrim-pad')).toBeNull();
+    const custom = screen.getByTestId('vf-custom') as { props: { accessibilityViewIsModal?: boolean } };
+    expect(custom.props.accessibilityViewIsModal).toBe(true);
+    const modal = screen.UNSAFE_getByType(Modal as never);
+    expect(modal.props).toMatchObject({ transparent: true, visible: true });
+  });
+
+  it('keeps back blocked on custom blocking screens and maps it to a dismissal on the soft one', async () => {
+    const { transport } = boot();
+    mount(HOST, {
+      renderForceUpdate: () => <Text>custom force</Text>,
+      renderSoftUpdate: () => <Text>custom soft</Text>,
+    });
+    transport.script = [ok(200, 'force_update.json')];
+    await check();
+    backRequest();
+    expect(screen.getByText('custom force')).toBeTruthy();
+    transport.script = [ok(200, 'soft_update.json')];
+    await check();
+    await act(async () => {
+      backRequest();
+    });
+    expect(screen.queryByText('custom soft')).toBeNull();
   });
 });
 

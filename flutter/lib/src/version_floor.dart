@@ -12,6 +12,7 @@ import 'platform/shared_preferences_storage.dart';
 import 'platform/url_launcher_opener.dart';
 import 'response.dart';
 import 'state_machine.dart';
+import 'version.dart';
 
 /// Entry point of the SDK. Public methods never throw.
 class VersionFloor {
@@ -76,7 +77,7 @@ class VersionFloor {
         client: VfDecisionClient(
           transport: deps.transport ?? HttpVfTransport(),
           clock: clock,
-          baseUrl: options.baseUrl,
+          baseUrl: options.baseUrl.isEmpty ? vfDefaultBaseUrl : options.baseUrl,
           timeout: options.requestTimeout,
         ),
         reporter: _reporter,

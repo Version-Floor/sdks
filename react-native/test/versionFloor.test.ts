@@ -9,6 +9,7 @@ import type {
 import type { Decision } from '../src/core/models';
 import { storageKeyFor } from '../src/core/record';
 import { VersionFloor, internals } from '../src/VersionFloor';
+import { DEFAULT_BASE_URL } from '../src/version';
 import { APP_KEY, ScriptedTransport, VirtualClock, ok } from './support/fakes';
 
 const ENV: Environment = {
@@ -322,7 +323,36 @@ describe('never throws into host code', () => {
 describe('stores options', () => {
   it('keeps holdUntilFirstDecision for the provider', () => {
     setup({ holdUntilFirstDecision: true });
-    expect(VersionFloor.holdUntilFirstDecision).toBe(true);
+    expect(internals.holdUntilFirstDecision()).toBe(true);
+  });
+
+  it('uses the default host for an empty or missing baseUrl and the given one otherwise', async () => {
+    const hosts: string[] = [];
+    for (const options of [{}, { baseUrl: '' }, { baseUrl: 'https://example.test/' }]) {
+      const { transport } = setup(options);
+      transport.script = [ok()];
+      await VersionFloor.check();
+      hosts.push(new URL(transport.requests[0]!.url).origin);
+      internals.resetForTesting();
+    }
+    expect(hosts[0]).toBe(new URL(DEFAULT_BASE_URL).origin);
+    expect(hosts[1]).toBe(hosts[0]);
+    expect(hosts[2]).toBe('https://example.test');
+  });
+});
+
+describe('public surface', () => {
+  it('exposes only the methods of the shared API; provider wiring stays internal', () => {
+    expect(Object.keys(VersionFloor).sort()).toEqual([
+      'check',
+      'configure',
+      'dismissSoftUpdate',
+      'getDecision',
+      'openMaintenanceLink',
+      'openStore',
+      'reset',
+      'subscribe',
+    ]);
   });
 });
 
@@ -363,9 +393,9 @@ describe('foreground trigger and first resolution', () => {
 
   it('reports firstResolved after the first check only', async () => {
     const { transport } = setup();
-    expect(VersionFloor.firstResolved).toBe(false);
+    expect(internals.firstResolved()).toBe(false);
     transport.script = [ok()];
     await VersionFloor.check();
-    expect(VersionFloor.firstResolved).toBe(true);
+    expect(internals.firstResolved()).toBe(true);
   });
 });

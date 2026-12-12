@@ -53,6 +53,14 @@ void main() {
     }
   });
 
+  test('a hostile maintenance link is dropped but the maintenance status stays', () {
+    final parsed = VfResponse.tryParseBody(
+      File('${dir.path}/maintenance_hostile_link.json').readAsBytesSync(),
+    );
+    expect(parsed?.status, VfStatus.maintenance);
+    expect(parsed?.maintenance?.link, isNull);
+  });
+
   test('a response body of exactly 65,536 bytes is valid, one more is not', () {
     String padded(int total) {
       final base = jsonEncode({

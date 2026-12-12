@@ -8,6 +8,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 import 'package:versionfloor/src/platform/environment.dart';
 import 'package:versionfloor/src/platform/shared_preferences_storage.dart';
 import 'package:versionfloor/src/response.dart';
+import 'package:versionfloor/src/version.dart';
 import 'package:versionfloor/versionfloor.dart';
 
 import 'support/fakes.dart';
@@ -57,6 +58,21 @@ class Rig {
 
 void main() {
   tearDown(VersionFloor.resetForTesting);
+
+  test('an empty baseUrl uses the default host and a given one is kept', () async {
+    for (final (base, host) in [
+      ('', Uri.parse(vfDefaultBaseUrl).host),
+      ('https://check.example.test', 'check.example.test'),
+    ]) {
+      final rig = Rig(
+        options: VfOptions(baseUrl: base, autoCheck: false, logLevel: VfLogLevel.none),
+      );
+      rig.transport.script.add(respond(200, fixture('ok.json')));
+      await VersionFloor.instance.check();
+      expect(rig.transport.requests.single.uri.host, host);
+      VersionFloor.resetForTesting();
+    }
+  });
 
   test('the public API never throws before configure', () async {
     final gate = VersionFloor.instance;

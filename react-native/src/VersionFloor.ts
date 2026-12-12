@@ -58,7 +58,7 @@ class Core {
         client: new DecisionClient(
           deps.transport ?? new FetchTransport(),
           clock,
-          options.baseUrl ?? DEFAULT_BASE_URL,
+          options.baseUrl === undefined || options.baseUrl === '' ? DEFAULT_BASE_URL : options.baseUrl,
           options.requestTimeout ?? DEFAULT_TIMEOUT_MS,
         ),
         reporter,
@@ -258,18 +258,6 @@ export const VersionFloor = {
   reset(): Promise<void> {
     return core.reset();
   },
-  /** True once the first check has finished, whatever its outcome. */
-  get firstResolved(): boolean {
-    return core.firstResolved;
-  },
-  /** Whether the provider should hold host content until the first decision. */
-  get holdUntilFirstDecision(): boolean {
-    return core.holdUntilFirstDecision;
-  },
-  /** TTL of the last response in the decision; undefined before the first one. */
-  get cacheTtlSeconds(): number | undefined {
-    return core.cacheTtlSeconds;
-  },
 };
 
 /** @internal Tests and the provider wiring only; not part of the public surface. */
@@ -282,5 +270,17 @@ export const internals = {
   },
   isConfigured(): boolean {
     return core.isConfigured;
+  },
+  /** True once the first check has finished, whatever its outcome. */
+  firstResolved(): boolean {
+    return core.firstResolved;
+  },
+  /** Whether the provider should hold host content until the first decision. */
+  holdUntilFirstDecision(): boolean {
+    return core.holdUntilFirstDecision;
+  },
+  /** TTL of the last response in the decision; undefined before the first one. */
+  cacheTtlSeconds(): number | undefined {
+    return core.cacheTtlSeconds;
   },
 };

@@ -55,7 +55,7 @@ export function VersionFloorProvider({
   const resolved = useResolvedTheme(theme);
   const background = useBackgrounded();
   const [holding, setHolding] = useState(
-    () => VersionFloor.holdUntilFirstDecision && !VersionFloor.firstResolved,
+    () => internals.holdUntilFirstDecision() && !internals.firstResolved(),
   );
   const dismissing = useRef(false);
   const mounted = useRef(true);
@@ -74,7 +74,7 @@ export function VersionFloorProvider({
     };
     const timer = setTimeout(release, HOLD_CAP_MS);
     const unsubscribe = VersionFloor.subscribe(release);
-    if (VersionFloor.firstResolved) release();
+    if (internals.firstResolved()) release();
     return () => {
       clearTimeout(timer);
       unsubscribe();
@@ -85,7 +85,7 @@ export function VersionFloorProvider({
   const maintenanceVisible = decision.status === 'maintenance' && decision.maintenance !== undefined;
   const softVisible =
     decision.status === 'softUpdate' && decision.shouldPrompt && decision.update !== undefined;
-  const ttl = VersionFloor.cacheTtlSeconds;
+  const ttl = internals.cacheTtlSeconds();
   const polling = maintenanceVisible && !background && ttl !== undefined && ttl > 0;
 
   useEffect(() => {

@@ -29,6 +29,9 @@ jobs:
             echo "Tag ${TAG} does not match package version ${pkg_version}" >&2
             exit 1
           fi
+      - name: Package names this repository (npm trusted publishing checks it)
+        run: |
+          node -e "const r = require('./react-native/package.json').repository; if (!r || r.type !== 'git' || r.directory !== 'react-native' || !/github\.com\/versionfloor\/sdks(\.git)?\$/.test(r.url)) { console.error('package.json repository must point to versionfloor/sdks with directory react-native'); process.exit(1); }"
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @versionfloor/react-native run lint
       - run: pnpm --filter @versionfloor/react-native run typecheck

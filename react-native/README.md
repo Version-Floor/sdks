@@ -36,7 +36,7 @@ function Debug() {
 }
 ```
 
-The provider configures the SDK, draws the blocking and soft update screens above your content and accepts `theme` and per-state render props (`VfTheme`, `VfRenderScreen`). All three screens are a centered card over a dim scrim, with your app visible behind. The blocking ones (force update, maintenance) have no close control and ignore the Android back button and taps on the scrim.
+The provider configures the SDK, draws the blocking and soft update screens above your content and accepts `theme` and per-state render props (`VfTheme`, `VfRenderScreen`). A render prop replaces the whole presentation: your output is drawn alone in a transparent full-screen modal, with no card or scrim around it, so you handle insets and layout yourself. Back is still ignored on the blocking screens and dismisses the soft update. All three default screens are a centered card over a dim scrim, with your app visible behind. The blocking ones (force update, maintenance) have no close control and ignore the Android back button and taps on the scrim.
 
 ## Imperative API
 
@@ -52,7 +52,7 @@ const stop = VersionFloor.subscribe((d) => console.log(d.status));
 
 | Option | Meaning |
 | --- | --- |
-| `baseUrl` | Decision host. Empty uses the default |
+| `baseUrl` | Decision host. Missing or an empty string uses the default |
 | `appVersion`, `buildNumber`, `locale` | Override what the adapters detect |
 | `requestTimeout` | Milliseconds, default 5000 |
 | `autoCheck` | Check on configure, default true. The foreground check always runs |
