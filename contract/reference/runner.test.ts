@@ -96,6 +96,31 @@ describe('response fixtures', () => {
     expect(loadFixture('oversized_strings.json').byteLength).toBeGreaterThan(MAX_BODY_BYTES);
   });
 
+  // A client generated from the published document must agree with the SDKs (D-93).
+  it.each(manifest.fixtures)('$file: openapi.json 200 schema gives $client_result', (entry) => {
+    const openapi = readJson(join(root, 'openapi.json')) as {
+      paths: Record<string, { get: { responses: Record<string, unknown> } }>;
+    };
+    const response = openapi.paths['/v1/apps/{appKey}/decision']?.get.responses['200'] as {
+      content: { 'application/json': { schema: object } };
+    };
+    const validate = ajv.compile(response.content['application/json'].schema);
+    const bytes = loadFixture(entry.file);
+    let result = 'failure';
+    if (bytes.byteLength > 0 && bytes.byteLength <= MAX_BODY_BYTES) {
+      try {
+        const doc = JSON.parse(new TextDecoder().decode(bytes)) as { status: string };
+        if (validate(doc)) {
+          const known = ['soft_update', 'force_update', 'maintenance'];
+          result = known.includes(doc.status) ? doc.status : 'ok';
+        }
+      } catch {
+        result = 'failure';
+      }
+    }
+    expect(result).toBe(entry.client_result);
+  });
+
   it('drops a hostile maintenance link and keeps a valid one', () => {
     const link = (file: string) => parseResponse(loadFixture(file))?.link ?? null;
     expect(link('maintenance_hostile_link.json')).toBeNull();
