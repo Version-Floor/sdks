@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.svg">
+  <img alt="VersionFloor" src="assets/header-light.svg" width="360">
+</picture>
+
 # VersionFloor SDKs
 
 The product name is VersionFloor. Package names, the npm scope and the Maven group below are not registered yet.
@@ -7,7 +12,7 @@ The product name is VersionFloor. Package names, the npm scope and the Maven gro
 | Flutter | `versionfloor` | pub.dev | Flutter 3.38, Dart 3.10, iOS and Android | `flutter/` | unreleased |
 | React Native and Expo | `@versionfloor/react-native` | npm | React Native 0.77, Expo SDK 54 | `react-native/` | unreleased |
 | Native iOS | `VersionFloor` | Swift Package Manager (git tags) | iOS 15 | `ios/`, `Package.swift` | unreleased |
-| Native Android | `dev.versionfloor:versionfloor`, `dev.versionfloor:versionfloor-compose` | Maven Central | minSdk 23 | `android/` | unreleased |
+| Native Android | `com.versionfloor:versionfloor`, `com.versionfloor:versionfloor-compose` | Maven Central | minSdk 23 | `android/` | unreleased |
 
 ## Contract kit
 

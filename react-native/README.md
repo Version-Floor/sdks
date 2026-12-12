@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/header-dark.svg">
+  <img alt="VersionFloor" src="../assets/header-light.svg" width="360">
+</picture>
+
 # VersionFloor for React Native and Expo
 
 Force update, soft update and maintenance mode for React Native apps. TypeScript only, no native code: it runs in bare apps, Expo development builds and Expo Go. The package name `@versionfloor/react-native` is a placeholder until the npm scope is registered, and nothing is published yet.

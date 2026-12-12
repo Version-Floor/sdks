@@ -273,7 +273,7 @@
 					"-ObjC",
 					"-lc++",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = dev.versionfloor.example.bare;
+				PRODUCT_BUNDLE_IDENTIFIER = com.versionfloor.example.bare;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				PRODUCT_NAME = VersionFloorBare;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -301,7 +301,7 @@
 					"-ObjC",
 					"-lc++",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = dev.versionfloor.example.bare;
+				PRODUCT_BUNDLE_IDENTIFIER = com.versionfloor.example.bare;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				PRODUCT_NAME = VersionFloorBare;
 				SWIFT_VERSION = 5.0;

@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/header-dark.svg">
+  <img alt="VersionFloor" src="../assets/header-light.svg" width="360">
+</picture>
+
 # VersionFloor for iOS
 
 Force update, soft update and maintenance screens for iOS apps, driven by a hosted policy. The SDK sends the app version to the decision API and shows what the server decides. It contains no rule logic and has no third-party dependency.

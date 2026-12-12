@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.versionfloor.compose"
+    namespace = "com.versionfloor.compose"
     compileSdk = 36
     resourcePrefix = "vf_"
 

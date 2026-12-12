@@ -10,7 +10,7 @@ plugins {
 }
 
 apiValidation {
-    nonPublicMarkers.add("dev.versionfloor.VersionFloorInternalApi")
+    nonPublicMarkers.add("com.versionfloor.VersionFloorInternalApi")
 }
 
 val groupId = providers.gradleProperty("GROUP").get()

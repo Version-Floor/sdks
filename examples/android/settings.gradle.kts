@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     repositories {
         if (useMavenLocal) {
             mavenLocal {
-                content { includeGroup("dev.versionfloor") }
+                content { includeGroup("com.versionfloor") }
             }
         }
         google()
@@ -34,8 +34,8 @@ include(":app")
 if (!useMavenLocal) {
     includeBuild("../../android") {
         dependencySubstitution {
-            substitute(module("dev.versionfloor:versionfloor")).using(project(":versionfloor"))
-            substitute(module("dev.versionfloor:versionfloor-compose")).using(project(":versionfloor-compose"))
+            substitute(module("com.versionfloor:versionfloor")).using(project(":versionfloor"))
+            substitute(module("com.versionfloor:versionfloor-compose")).using(project(":versionfloor-compose"))
         }
     }
 }

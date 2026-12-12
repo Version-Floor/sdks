@@ -1,16 +1,21 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/header-dark.svg">
+  <img alt="VersionFloor" src="../assets/header-light.svg" width="360">
+</picture>
+
 # VersionFloor for Android
 
 Force update, soft update and maintenance screens for Android apps. The server decides; the SDK never compares versions. Kotlin, `minSdk` 23.
 
-The SDK is not published yet. The group `dev.versionfloor` is a placeholder until the domain decision, and the host below is a placeholder too.
+The SDK is not published yet. The group `com.versionfloor` is the reversed domain `versionfloor.com` (D-90), and the host below is a placeholder.
 
 ## Install
 
 ```kotlin
 dependencies {
-    implementation("dev.versionfloor:versionfloor:0.1.0")
+    implementation("com.versionfloor:versionfloor:0.1.0")
     // Only for Jetpack Compose apps that want the `VersionFloor { }` gate:
-    implementation("dev.versionfloor:versionfloor-compose:0.1.0")
+    implementation("com.versionfloor:versionfloor-compose:0.1.0")
 }
 ```
 

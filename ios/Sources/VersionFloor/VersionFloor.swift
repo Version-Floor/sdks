@@ -319,7 +319,7 @@ public final class VersionFloor: @unchecked Sendable {
     }
 }
 
-private let logger = Logger(subsystem: "dev.versionfloor", category: "sdk")
+private let logger = Logger(subsystem: "com.versionfloor", category: "sdk")
 
 private func log(_ configured: VersionFloorLogLevel, _ level: VersionFloorLogLevel, _ message: String) {
     guard configured >= level, level != .none else { return }

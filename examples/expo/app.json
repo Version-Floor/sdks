@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
-    "ios": { "bundleIdentifier": "dev.versionfloor.example.expo", "buildNumber": "1" },
-    "android": { "package": "dev.versionfloor.example.expo", "versionCode": 1 }
+    "ios": { "bundleIdentifier": "com.versionfloor.example.expo", "buildNumber": "1" },
+    "android": { "package": "com.versionfloor.example.expo", "versionCode": 1 }
   }
 }

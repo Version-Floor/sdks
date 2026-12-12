@@ -1,5 +1,5 @@
 # Run through scripts/smoke.sh. Env: DEV_LINK, STUB_URL, PLATFORM (android or ios).
-appId: dev.versionfloor.example.expo
+appId: com.versionfloor.example.expo
 env:
   FIXTURE: ok
 ---

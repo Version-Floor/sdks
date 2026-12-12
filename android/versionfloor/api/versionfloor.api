@@ -1,91 +1,91 @@
-public final class dev/versionfloor/Decision {
-	public static final field Companion Ldev/versionfloor/Decision$Companion;
-	public static final field FALLBACK Ldev/versionfloor/Decision;
-	public fun <init> (Ldev/versionfloor/DecisionStatus;Ldev/versionfloor/DecisionSource;Z)V
-	public fun <init> (Ldev/versionfloor/DecisionStatus;Ldev/versionfloor/DecisionSource;ZLdev/versionfloor/UpdateInfo;)V
-	public fun <init> (Ldev/versionfloor/DecisionStatus;Ldev/versionfloor/DecisionSource;ZLdev/versionfloor/UpdateInfo;Ldev/versionfloor/MaintenanceInfo;)V
-	public fun <init> (Ldev/versionfloor/DecisionStatus;Ldev/versionfloor/DecisionSource;ZLdev/versionfloor/UpdateInfo;Ldev/versionfloor/MaintenanceInfo;Ljava/lang/Long;)V
-	public fun <init> (Ldev/versionfloor/DecisionStatus;Ldev/versionfloor/DecisionSource;ZLdev/versionfloor/UpdateInfo;Ldev/versionfloor/MaintenanceInfo;Ljava/lang/Long;Ljava/lang/String;)V
-	public fun <init> (Ldev/versionfloor/DecisionStatus;Ldev/versionfloor/DecisionSource;ZLdev/versionfloor/UpdateInfo;Ldev/versionfloor/MaintenanceInfo;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/Long;)V
-	public synthetic fun <init> (Ldev/versionfloor/DecisionStatus;Ldev/versionfloor/DecisionSource;ZLdev/versionfloor/UpdateInfo;Ldev/versionfloor/MaintenanceInfo;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+public final class com/versionfloor/Decision {
+	public static final field Companion Lcom/versionfloor/Decision$Companion;
+	public static final field FALLBACK Lcom/versionfloor/Decision;
+	public fun <init> (Lcom/versionfloor/DecisionStatus;Lcom/versionfloor/DecisionSource;Z)V
+	public fun <init> (Lcom/versionfloor/DecisionStatus;Lcom/versionfloor/DecisionSource;ZLcom/versionfloor/UpdateInfo;)V
+	public fun <init> (Lcom/versionfloor/DecisionStatus;Lcom/versionfloor/DecisionSource;ZLcom/versionfloor/UpdateInfo;Lcom/versionfloor/MaintenanceInfo;)V
+	public fun <init> (Lcom/versionfloor/DecisionStatus;Lcom/versionfloor/DecisionSource;ZLcom/versionfloor/UpdateInfo;Lcom/versionfloor/MaintenanceInfo;Ljava/lang/Long;)V
+	public fun <init> (Lcom/versionfloor/DecisionStatus;Lcom/versionfloor/DecisionSource;ZLcom/versionfloor/UpdateInfo;Lcom/versionfloor/MaintenanceInfo;Ljava/lang/Long;Ljava/lang/String;)V
+	public fun <init> (Lcom/versionfloor/DecisionStatus;Lcom/versionfloor/DecisionSource;ZLcom/versionfloor/UpdateInfo;Lcom/versionfloor/MaintenanceInfo;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/Long;)V
+	public synthetic fun <init> (Lcom/versionfloor/DecisionStatus;Lcom/versionfloor/DecisionSource;ZLcom/versionfloor/UpdateInfo;Lcom/versionfloor/MaintenanceInfo;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFetchedAt ()Ljava/lang/Long;
-	public final fun getMaintenance ()Ldev/versionfloor/MaintenanceInfo;
+	public final fun getMaintenance ()Lcom/versionfloor/MaintenanceInfo;
 	public final fun getRevision ()Ljava/lang/Long;
 	public final fun getRuleId ()Ljava/lang/String;
 	public final fun getShouldPrompt ()Z
-	public final fun getSource ()Ldev/versionfloor/DecisionSource;
-	public final fun getStatus ()Ldev/versionfloor/DecisionStatus;
-	public final fun getUpdate ()Ldev/versionfloor/UpdateInfo;
+	public final fun getSource ()Lcom/versionfloor/DecisionSource;
+	public final fun getStatus ()Lcom/versionfloor/DecisionStatus;
+	public final fun getUpdate ()Lcom/versionfloor/UpdateInfo;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/versionfloor/Decision$Companion {
+public final class com/versionfloor/Decision$Companion {
 }
 
-public abstract interface class dev/versionfloor/DecisionCallback {
-	public abstract fun onDecision (Ldev/versionfloor/Decision;)V
+public abstract interface class com/versionfloor/DecisionCallback {
+	public abstract fun onDecision (Lcom/versionfloor/Decision;)V
 }
 
-public abstract interface class dev/versionfloor/DecisionListener {
-	public abstract fun onDecisionChanged (Ldev/versionfloor/Decision;)V
+public abstract interface class com/versionfloor/DecisionListener {
+	public abstract fun onDecisionChanged (Lcom/versionfloor/Decision;)V
 }
 
-public final class dev/versionfloor/DecisionSource : java/lang/Enum {
-	public static final field CACHE Ldev/versionfloor/DecisionSource;
-	public static final field FALLBACK Ldev/versionfloor/DecisionSource;
-	public static final field NETWORK Ldev/versionfloor/DecisionSource;
-	public static final field STALE_CACHE Ldev/versionfloor/DecisionSource;
+public final class com/versionfloor/DecisionSource : java/lang/Enum {
+	public static final field CACHE Lcom/versionfloor/DecisionSource;
+	public static final field FALLBACK Lcom/versionfloor/DecisionSource;
+	public static final field NETWORK Lcom/versionfloor/DecisionSource;
+	public static final field STALE_CACHE Lcom/versionfloor/DecisionSource;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ldev/versionfloor/DecisionSource;
-	public static fun values ()[Ldev/versionfloor/DecisionSource;
+	public static fun valueOf (Ljava/lang/String;)Lcom/versionfloor/DecisionSource;
+	public static fun values ()[Lcom/versionfloor/DecisionSource;
 }
 
-public final class dev/versionfloor/DecisionStatus : java/lang/Enum {
-	public static final field FORCE_UPDATE Ldev/versionfloor/DecisionStatus;
-	public static final field MAINTENANCE Ldev/versionfloor/DecisionStatus;
-	public static final field OK Ldev/versionfloor/DecisionStatus;
-	public static final field SOFT_UPDATE Ldev/versionfloor/DecisionStatus;
+public final class com/versionfloor/DecisionStatus : java/lang/Enum {
+	public static final field FORCE_UPDATE Lcom/versionfloor/DecisionStatus;
+	public static final field MAINTENANCE Lcom/versionfloor/DecisionStatus;
+	public static final field OK Lcom/versionfloor/DecisionStatus;
+	public static final field SOFT_UPDATE Lcom/versionfloor/DecisionStatus;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ldev/versionfloor/DecisionStatus;
-	public static fun values ()[Ldev/versionfloor/DecisionStatus;
+	public static fun valueOf (Ljava/lang/String;)Lcom/versionfloor/DecisionStatus;
+	public static fun values ()[Lcom/versionfloor/DecisionStatus;
 }
 
-public abstract interface class dev/versionfloor/ErrorHandler {
+public abstract interface class com/versionfloor/ErrorHandler {
 	public abstract fun onError (Ljava/lang/Throwable;)V
 }
 
-public final class dev/versionfloor/ListenerHandle {
+public final class com/versionfloor/ListenerHandle {
 	public final fun remove ()V
 }
 
-public final class dev/versionfloor/LogLevel : java/lang/Enum {
-	public static final field DEBUG Ldev/versionfloor/LogLevel;
-	public static final field ERROR Ldev/versionfloor/LogLevel;
-	public static final field INFO Ldev/versionfloor/LogLevel;
-	public static final field NONE Ldev/versionfloor/LogLevel;
-	public static final field WARNING Ldev/versionfloor/LogLevel;
+public final class com/versionfloor/LogLevel : java/lang/Enum {
+	public static final field DEBUG Lcom/versionfloor/LogLevel;
+	public static final field ERROR Lcom/versionfloor/LogLevel;
+	public static final field INFO Lcom/versionfloor/LogLevel;
+	public static final field NONE Lcom/versionfloor/LogLevel;
+	public static final field WARNING Lcom/versionfloor/LogLevel;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ldev/versionfloor/LogLevel;
-	public static fun values ()[Ldev/versionfloor/LogLevel;
+	public static fun valueOf (Ljava/lang/String;)Lcom/versionfloor/LogLevel;
+	public static fun values ()[Lcom/versionfloor/LogLevel;
 }
 
-public final class dev/versionfloor/MaintenanceInfo {
+public final class com/versionfloor/MaintenanceInfo {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;)V
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ldev/versionfloor/MaintenanceLink;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Ldev/versionfloor/MaintenanceLink;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Lcom/versionfloor/MaintenanceLink;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Lcom/versionfloor/MaintenanceLink;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getEndsAt ()Ljava/lang/Long;
-	public final fun getLink ()Ldev/versionfloor/MaintenanceLink;
+	public final fun getLink ()Lcom/versionfloor/MaintenanceLink;
 	public final fun getMessage ()Ljava/lang/String;
 	public final fun getTitle ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/versionfloor/MaintenanceLink {
+public final class com/versionfloor/MaintenanceLink {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getLabel ()Ljava/lang/String;
@@ -94,7 +94,7 @@ public final class dev/versionfloor/MaintenanceLink {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/versionfloor/UpdateInfo {
+public final class com/versionfloor/UpdateInfo {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
@@ -113,16 +113,16 @@ public final class dev/versionfloor/UpdateInfo {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/versionfloor/VersionFloor {
-	public static final field INSTANCE Ldev/versionfloor/VersionFloor;
-	public static final fun addDecisionListener (Ldev/versionfloor/DecisionListener;)Ldev/versionfloor/ListenerHandle;
-	public static final fun check (Ldev/versionfloor/DecisionCallback;)V
-	public static final fun check (ZLdev/versionfloor/DecisionCallback;)V
+public final class com/versionfloor/VersionFloor {
+	public static final field INSTANCE Lcom/versionfloor/VersionFloor;
+	public static final fun addDecisionListener (Lcom/versionfloor/DecisionListener;)Lcom/versionfloor/ListenerHandle;
+	public static final fun check (Lcom/versionfloor/DecisionCallback;)V
+	public static final fun check (ZLcom/versionfloor/DecisionCallback;)V
 	public static final fun check (ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun check$default (ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static final fun configure (Landroid/content/Context;Ljava/lang/String;)V
-	public static final fun configure (Landroid/content/Context;Ljava/lang/String;Ldev/versionfloor/VersionFloorOptions;)V
-	public static synthetic fun configure$default (Landroid/content/Context;Ljava/lang/String;Ldev/versionfloor/VersionFloorOptions;ILjava/lang/Object;)V
+	public static final fun configure (Landroid/content/Context;Ljava/lang/String;Lcom/versionfloor/VersionFloorOptions;)V
+	public static synthetic fun configure$default (Landroid/content/Context;Ljava/lang/String;Lcom/versionfloor/VersionFloorOptions;ILjava/lang/Object;)V
 	public static final fun dismissSoftUpdate ()V
 	public static final fun getDecision ()Lkotlinx/coroutines/flow/StateFlow;
 	public static final fun openMaintenanceLink ()Z
@@ -130,16 +130,16 @@ public final class dev/versionfloor/VersionFloor {
 	public static final fun reset ()V
 }
 
-public final class dev/versionfloor/VersionFloorException : java/lang/Exception {
+public final class com/versionfloor/VersionFloorException : java/lang/Exception {
 	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 }
 
-public abstract interface annotation class dev/versionfloor/VersionFloorInternalApi : java/lang/annotation/Annotation {
+public abstract interface annotation class com/versionfloor/VersionFloorInternalApi : java/lang/annotation/Annotation {
 }
 
-public final class dev/versionfloor/VersionFloorOptions {
-	public synthetic fun <init> (Ldev/versionfloor/VersionFloorOptions$Builder;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+public final class com/versionfloor/VersionFloorOptions {
+	public synthetic fun <init> (Lcom/versionfloor/VersionFloorOptions$Builder;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAppVersion ()Ljava/lang/String;
 	public final fun getAutoCheck ()Z
 	public final fun getBaseUrl ()Ljava/lang/String;
@@ -147,34 +147,34 @@ public final class dev/versionfloor/VersionFloorOptions {
 	public final fun getEnabled ()Z
 	public final fun getHoldUntilFirstDecision ()Z
 	public final fun getLocale ()Ljava/lang/String;
-	public final fun getLogLevel ()Ldev/versionfloor/LogLevel;
-	public final fun getOnError ()Ldev/versionfloor/ErrorHandler;
+	public final fun getLogLevel ()Lcom/versionfloor/LogLevel;
+	public final fun getOnError ()Lcom/versionfloor/ErrorHandler;
 	public final fun getRequestTimeoutMillis ()J
 }
 
-public final class dev/versionfloor/VersionFloorOptions$Builder {
+public final class com/versionfloor/VersionFloorOptions$Builder {
 	public fun <init> ()V
-	public final fun appVersion (Ljava/lang/String;)Ldev/versionfloor/VersionFloorOptions$Builder;
-	public final fun autoCheck (Z)Ldev/versionfloor/VersionFloorOptions$Builder;
-	public final fun baseUrl (Ljava/lang/String;)Ldev/versionfloor/VersionFloorOptions$Builder;
-	public final fun build ()Ldev/versionfloor/VersionFloorOptions;
-	public final fun buildNumber (Ljava/lang/String;)Ldev/versionfloor/VersionFloorOptions$Builder;
-	public final fun enabled (Z)Ldev/versionfloor/VersionFloorOptions$Builder;
-	public final fun holdUntilFirstDecision (Z)Ldev/versionfloor/VersionFloorOptions$Builder;
-	public final fun locale (Ljava/lang/String;)Ldev/versionfloor/VersionFloorOptions$Builder;
-	public final fun logLevel (Ldev/versionfloor/LogLevel;)Ldev/versionfloor/VersionFloorOptions$Builder;
-	public final fun onError (Ldev/versionfloor/ErrorHandler;)Ldev/versionfloor/VersionFloorOptions$Builder;
-	public final fun requestTimeoutMillis (J)Ldev/versionfloor/VersionFloorOptions$Builder;
+	public final fun appVersion (Ljava/lang/String;)Lcom/versionfloor/VersionFloorOptions$Builder;
+	public final fun autoCheck (Z)Lcom/versionfloor/VersionFloorOptions$Builder;
+	public final fun baseUrl (Ljava/lang/String;)Lcom/versionfloor/VersionFloorOptions$Builder;
+	public final fun build ()Lcom/versionfloor/VersionFloorOptions;
+	public final fun buildNumber (Ljava/lang/String;)Lcom/versionfloor/VersionFloorOptions$Builder;
+	public final fun enabled (Z)Lcom/versionfloor/VersionFloorOptions$Builder;
+	public final fun holdUntilFirstDecision (Z)Lcom/versionfloor/VersionFloorOptions$Builder;
+	public final fun locale (Ljava/lang/String;)Lcom/versionfloor/VersionFloorOptions$Builder;
+	public final fun logLevel (Lcom/versionfloor/LogLevel;)Lcom/versionfloor/VersionFloorOptions$Builder;
+	public final fun onError (Lcom/versionfloor/ErrorHandler;)Lcom/versionfloor/VersionFloorOptions$Builder;
+	public final fun requestTimeoutMillis (J)Lcom/versionfloor/VersionFloorOptions$Builder;
 }
 
-public final class dev/versionfloor/ui/DefaultVersionFloorActions : dev/versionfloor/ui/VersionFloorActions {
-	public static final field INSTANCE Ldev/versionfloor/ui/DefaultVersionFloorActions;
+public final class com/versionfloor/ui/DefaultVersionFloorActions : com/versionfloor/ui/VersionFloorActions {
+	public static final field INSTANCE Lcom/versionfloor/ui/DefaultVersionFloorActions;
 	public fun dismissSoftUpdate ()V
 	public fun openMaintenanceLink ()Z
 	public fun openStore ()Z
 }
 
-public final class dev/versionfloor/ui/ResolvedVersionFloorTheme {
+public final class com/versionfloor/ui/ResolvedVersionFloorTheme {
 	public final fun getAccentColor ()I
 	public final fun getBackgroundColor ()I
 	public final fun getLogo ()Landroid/graphics/drawable/Drawable;
@@ -182,20 +182,20 @@ public final class dev/versionfloor/ui/ResolvedVersionFloorTheme {
 	public final fun getTextColor ()I
 }
 
-public abstract interface class dev/versionfloor/ui/VersionFloorActions {
+public abstract interface class com/versionfloor/ui/VersionFloorActions {
 	public abstract fun dismissSoftUpdate ()V
 	public abstract fun openMaintenanceLink ()Z
 	public abstract fun openStore ()Z
 }
 
-public final class dev/versionfloor/ui/VersionFloorPresenter {
-	public static final field INSTANCE Ldev/versionfloor/ui/VersionFloorPresenter;
+public final class com/versionfloor/ui/VersionFloorPresenter {
+	public static final field INSTANCE Lcom/versionfloor/ui/VersionFloorPresenter;
 	public static final fun attach (Landroid/app/Application;)V
-	public static final fun attach (Landroid/app/Application;Ldev/versionfloor/ui/VersionFloorUi;)V
-	public static synthetic fun attach$default (Landroid/app/Application;Ldev/versionfloor/ui/VersionFloorUi;ILjava/lang/Object;)V
+	public static final fun attach (Landroid/app/Application;Lcom/versionfloor/ui/VersionFloorUi;)V
+	public static synthetic fun attach$default (Landroid/app/Application;Lcom/versionfloor/ui/VersionFloorUi;ILjava/lang/Object;)V
 }
 
-public final class dev/versionfloor/ui/VersionFloorTheme {
+public final class com/versionfloor/ui/VersionFloorTheme {
 	public fun <init> ()V
 	public fun <init> (Landroid/graphics/drawable/Drawable;)V
 	public fun <init> (Landroid/graphics/drawable/Drawable;Ljava/lang/Integer;)V
@@ -208,28 +208,28 @@ public final class dev/versionfloor/ui/VersionFloorTheme {
 	public final fun getLogo ()Landroid/graphics/drawable/Drawable;
 	public final fun getOnAccentColor ()Ljava/lang/Integer;
 	public final fun getTextColor ()Ljava/lang/Integer;
-	public final fun resolve (Landroid/content/Context;)Ldev/versionfloor/ui/ResolvedVersionFloorTheme;
+	public final fun resolve (Landroid/content/Context;)Lcom/versionfloor/ui/ResolvedVersionFloorTheme;
 }
 
-public final class dev/versionfloor/ui/VersionFloorUi {
+public final class com/versionfloor/ui/VersionFloorUi {
 	public fun <init> ()V
-	public synthetic fun <init> (Ldev/versionfloor/ui/VersionFloorUi$Builder;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getForceUpdateFactory ()Ldev/versionfloor/ui/VersionFloorViewFactory;
-	public final fun getMaintenanceFactory ()Ldev/versionfloor/ui/VersionFloorViewFactory;
-	public final fun getSoftUpdateFactory ()Ldev/versionfloor/ui/VersionFloorViewFactory;
-	public final fun getTheme ()Ldev/versionfloor/ui/VersionFloorTheme;
+	public synthetic fun <init> (Lcom/versionfloor/ui/VersionFloorUi$Builder;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getForceUpdateFactory ()Lcom/versionfloor/ui/VersionFloorViewFactory;
+	public final fun getMaintenanceFactory ()Lcom/versionfloor/ui/VersionFloorViewFactory;
+	public final fun getSoftUpdateFactory ()Lcom/versionfloor/ui/VersionFloorViewFactory;
+	public final fun getTheme ()Lcom/versionfloor/ui/VersionFloorTheme;
 }
 
-public final class dev/versionfloor/ui/VersionFloorUi$Builder {
+public final class com/versionfloor/ui/VersionFloorUi$Builder {
 	public fun <init> ()V
-	public final fun build ()Ldev/versionfloor/ui/VersionFloorUi;
-	public final fun forceUpdate (Ldev/versionfloor/ui/VersionFloorViewFactory;)Ldev/versionfloor/ui/VersionFloorUi$Builder;
-	public final fun maintenance (Ldev/versionfloor/ui/VersionFloorViewFactory;)Ldev/versionfloor/ui/VersionFloorUi$Builder;
-	public final fun softUpdate (Ldev/versionfloor/ui/VersionFloorViewFactory;)Ldev/versionfloor/ui/VersionFloorUi$Builder;
-	public final fun theme (Ldev/versionfloor/ui/VersionFloorTheme;)Ldev/versionfloor/ui/VersionFloorUi$Builder;
+	public final fun build ()Lcom/versionfloor/ui/VersionFloorUi;
+	public final fun forceUpdate (Lcom/versionfloor/ui/VersionFloorViewFactory;)Lcom/versionfloor/ui/VersionFloorUi$Builder;
+	public final fun maintenance (Lcom/versionfloor/ui/VersionFloorViewFactory;)Lcom/versionfloor/ui/VersionFloorUi$Builder;
+	public final fun softUpdate (Lcom/versionfloor/ui/VersionFloorViewFactory;)Lcom/versionfloor/ui/VersionFloorUi$Builder;
+	public final fun theme (Lcom/versionfloor/ui/VersionFloorTheme;)Lcom/versionfloor/ui/VersionFloorUi$Builder;
 }
 
-public abstract interface class dev/versionfloor/ui/VersionFloorViewFactory {
-	public abstract fun create (Landroid/app/Activity;Ldev/versionfloor/Decision;Ldev/versionfloor/ui/VersionFloorActions;)Landroid/view/View;
+public abstract interface class com/versionfloor/ui/VersionFloorViewFactory {
+	public abstract fun create (Landroid/app/Activity;Lcom/versionfloor/Decision;Lcom/versionfloor/ui/VersionFloorActions;)Landroid/view/View;
 }
 

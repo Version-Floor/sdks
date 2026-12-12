@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.versionfloor"
+    namespace = "com.versionfloor"
     compileSdk = 36
     resourcePrefix = "vf_"
 
@@ -106,7 +106,7 @@ val checkAarSize = tasks.register("checkAarSize") {
 
 // The SDK header constant must equal the published version.
 val verifySdkVersion = tasks.register("verifySdkVersion") {
-    val source = layout.projectDirectory.file("src/main/kotlin/dev/versionfloor/Version.kt")
+    val source = layout.projectDirectory.file("src/main/kotlin/com/versionfloor/Version.kt")
     val expected = providers.gradleProperty("VERSION_NAME")
     doLast {
         val text = source.asFile.readText()

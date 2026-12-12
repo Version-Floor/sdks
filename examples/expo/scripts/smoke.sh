@@ -9,7 +9,7 @@ case "$PLATFORM" in android | ios) ;; *) echo "usage: $0 <android|ios>" >&2; exi
 
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-APP_ID=dev.versionfloor.example.expo
+APP_ID=com.versionfloor.example.expo
 SCHEME=exp+versionfloor-expo-example
 APP_KEY=vf_pub_abcdefghijklmnopqrstuvwx
 

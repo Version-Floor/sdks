@@ -15,11 +15,11 @@ val sdkVersion = Properties().apply { file("../../../android/gradle.properties")
     .getProperty("VERSION_NAME")
 
 android {
-    namespace = "dev.versionfloor.example"
+    namespace = "com.versionfloor.example"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "dev.versionfloor.example"
+        applicationId = "com.versionfloor.example"
         minSdk = 23
         targetSdk = 35
         versionCode = 1
@@ -62,8 +62,8 @@ kotlin {
 }
 
 dependencies {
-    implementation("dev.versionfloor:versionfloor:$sdkVersion")
-    implementation("dev.versionfloor:versionfloor-compose:$sdkVersion")
+    implementation("com.versionfloor:versionfloor:$sdkVersion")
+    implementation("com.versionfloor:versionfloor-compose:$sdkVersion")
     implementation(libs.activity.compose)
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
