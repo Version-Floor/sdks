@@ -109,33 +109,100 @@ private final class MemoryStorage: Storage, @unchecked Sendable {
         XCTAssertTrue(hidden, "a host window shown after attach stays reachable")
         host.isHidden = true
     }
+
+    func testBlockingScreenResignsHostFirstResponder() async throws {
+        let sdk = try await engine("force_update.json")
+        let scene = try scene()
+        let host = UIWindow(windowScene: scene)
+        host.rootViewController = UIViewController()
+        let field = UITextField()
+        host.rootViewController?.view.addSubview(field)
+        host.makeKeyAndVisible()
+        defer { host.isHidden = true }
+        XCTAssertTrue(field.becomeFirstResponder())
+        let presenter = VersionFloorPresenter.attach(to: scene, model: PresentationModel(engine: sdk, hold: false))
+        defer { presenter.detach() }
+        XCTAssertTrue(field.isFirstResponder)
+        _ = await sdk.check()
+        let resigned = await waitUntil { !field.isFirstResponder }
+        XCTAssertTrue(resigned, "a host field keeps the keyboard under a blocking screen")
+    }
+
+    func testSoftUpdateLeavesHostFirstResponder() async throws {
+        let sdk = try await engine("soft_update.json")
+        let scene = try scene()
+        let host = UIWindow(windowScene: scene)
+        host.rootViewController = UIViewController()
+        let field = UITextField()
+        host.rootViewController?.view.addSubview(field)
+        host.makeKeyAndVisible()
+        defer { host.isHidden = true }
+        XCTAssertTrue(field.becomeFirstResponder())
+        let presenter = VersionFloorPresenter.attach(to: scene, model: PresentationModel(engine: sdk, hold: false))
+        defer { presenter.detach() }
+        let overlay = try XCTUnwrap(presenter.overlayWindow)
+        _ = await sdk.check()
+        let shown = await waitUntil { !overlay.isHidden }
+        XCTAssertTrue(shown)
+        XCTAssertTrue(field.isFirstResponder)
+    }
 }
 
-private final class EnabledProbe { var enabled: Bool? }
+@MainActor private final class SheetProbe: ObservableObject {
+    @Published var open = true
+    var enabled: Bool?
+    var fieldView: UITextField?
+}
+
+private struct FocusField: UIViewRepresentable {
+    let probe: SheetProbe
+    func makeUIView(context: Context) -> UITextField {
+        let field = UITextField()
+        probe.fieldView = field
+        return field
+    }
+    func updateUIView(_ view: UITextField, context: Context) {}
+}
 
 private struct ProbeContent: View {
-    let probe: EnabledProbe
+    @ObservedObject var probe: SheetProbe
     @SwiftUI.Environment(\.isEnabled) private var isEnabled
     var body: some View {
         probe.enabled = isEnabled
-        return Color.red.ignoresSafeArea()
+        return ZStack {
+            Color.red.ignoresSafeArea()
+            VStack {
+                FocusField(probe: probe).frame(width: 200, height: 40)
+                Button("Close") { probe.open = false }
+            }
+        }
     }
 }
 
 private struct SheetHost: View {
     let cover: Bool
-    let probe: EnabledProbe
+    @ObservedObject var probe: SheetProbe
     @State private var shown = false
     var body: some View {
         Color.green.onAppear { shown = true }
-            .fullScreenCover(isPresented: .constant(cover && shown)) { ProbeContent(probe: probe) }
-            .sheet(isPresented: .constant(!cover && shown)) { ProbeContent(probe: probe) }
+            .fullScreenCover(isPresented: .constant(cover && shown && probe.open)) { ProbeContent(probe: probe) }
+            .sheet(isPresented: .constant(!cover && shown && probe.open)) { ProbeContent(probe: probe) }
     }
 }
 
-/// Where the dialog of `VersionFloorView` sits when the host has a sheet or cover open.
+/// Where the dialog of `VersionFloorView` sits when the host has a sheet or cover open, and what the host keeps.
 @MainActor final class HostSheetTests: XCTestCase {
-    private func run(_ fixture: String, cover: Bool) async throws -> (enabled: Bool?, sheetOnTop: Bool) {
+    private struct Result {
+        let probe: SheetProbe
+        let host: UIHostingController<VersionFloorView<SheetHost>>
+        let window: UIWindow
+        var sheetOnTop: Bool {
+            let hit = window.hitTest(CGPoint(x: window.bounds.midX, y: window.bounds.midY), with: nil)
+            return host.presentedViewController.map { p in hit.map { $0.isDescendant(of: p.view) } ?? false } ?? false
+        }
+    }
+
+    private func run(_ fixture: String, cover: Bool, focusFirst: Bool = false) async throws -> Result {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
@@ -147,7 +214,7 @@ private struct SheetHost: View {
         env.appInfo = { ("2.0.0", "57", "en-US") }
         let sdk = VersionFloor()
         sdk.configure(appKey: "vf_pub_a1B2c3D4e5F6g7H8i9J0k1L2", options: VersionFloorOptions(autoCheck: false), environment: env)
-        let probe = EnabledProbe()
+        let probe = SheetProbe()
         let view = VersionFloorView(
             model: PresentationModel(engine: sdk, hold: false), theme: VersionFloorTheme(), forceUpdate: nil,
             softUpdate: nil, maintenance: nil, content: SheetHost(cover: cover, probe: probe))
@@ -155,25 +222,48 @@ private struct SheetHost: View {
         let host = UIHostingController(rootView: view)
         window.rootViewController = host
         window.makeKeyAndVisible()
-        defer { window.isHidden = true }
         try await Task.sleep(nanoseconds: 1_500_000_000)
+        if focusFirst { probe.fieldView?.becomeFirstResponder() }
         _ = await sdk.check()
         try await Task.sleep(nanoseconds: 1_500_000_000)
-        let hit = window.hitTest(CGPoint(x: window.bounds.midX, y: window.bounds.midY), with: nil)
-        let onTop = host.presentedViewController.map { p in hit.map { $0.isDescendant(of: p.view) } ?? false } ?? false
-        return (probe.enabled, onTop)
+        return Result(probe: probe, host: host, window: window)
     }
 
-    func testSoftUpdateLeavesHostSheetEnabled() async throws {
-        let sheet = try await run("soft_update.json", cover: false)
-        XCTAssertEqual(sheet.enabled, true)
-        let cover = try await run("soft_update.json", cover: true)
-        XCTAssertEqual(cover.enabled, true)
+    func testNoScreenDisablesAHostSheetOrCover() async throws {
+        for fixture in ["soft_update.json", "force_update.json"] {
+            for cover in [false, true] {
+                let result = try await run(fixture, cover: cover)
+                defer { result.window.isHidden = true }
+                XCTAssertEqual(result.probe.enabled, true, "\(fixture) cover=\(cover)")
+            }
+        }
     }
 
-    func testBlockingScreenStillDisablesHostSheet() async throws {
-        let sheet = try await run("force_update.json", cover: false)
-        XCTAssertEqual(sheet.enabled, false)
+    /// The host can still close its own modal under a blocking screen, so the dialog is not stuck behind it.
+    func testHostModalCanBeClosedUnderABlockingScreen() async throws {
+        for cover in [false, true] {
+            let result = try await run("force_update.json", cover: cover)
+            defer { result.window.isHidden = true }
+            XCTAssertNotNil(result.host.presentedViewController)
+            result.probe.open = false
+            let closed = await waitUntilClosed(result.host)
+            XCTAssertTrue(closed, "cover=\(cover)")
+        }
+    }
+
+    func testBlockingScreenResignsAFieldInAHostSheet() async throws {
+        let result = try await run("force_update.json", cover: false, focusFirst: true)
+        defer { result.window.isHidden = true }
+        let field = try XCTUnwrap(result.probe.fieldView)
+        XCTAssertFalse(field.isFirstResponder)
+    }
+
+    private func waitUntilClosed(_ host: UIViewController) async -> Bool {
+        for _ in 0..<300 {
+            if host.presentedViewController == nil { return true }
+            try? await Task.sleep(nanoseconds: 20_000_000)
+        }
+        return false
     }
 
     /// Measured limitation: an in-tree dialog sits under the host's own sheet or cover, soft or blocking.
@@ -181,6 +271,7 @@ private struct SheetHost: View {
         for fixture in ["soft_update.json", "force_update.json"] {
             for cover in [false, true] {
                 let result = try await run(fixture, cover: cover)
+                defer { result.window.isHidden = true }
                 XCTAssertTrue(result.sheetOnTop, "\(fixture) cover=\(cover)")
             }
         }

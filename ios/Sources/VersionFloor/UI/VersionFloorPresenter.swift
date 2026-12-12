@@ -119,6 +119,7 @@ private struct HiddenHost {
         window.passesTouches = screen == .none
         window.accessibilityViewIsModal = screen != .none
         setHostAccessibilityHidden(screen != .none)
+        if screen.isBlocking { endHostEditing() }
         if screen == .none {
             window.isHidden = true
             window.rootViewController = nil
@@ -128,6 +129,11 @@ private struct HiddenHost {
             window.isHidden = false
             UIAccessibility.post(notification: .screenChanged, argument: window.rootViewController?.view)
         }
+    }
+
+    /// A blocking screen takes keyboard focus from the host: no field keeps first responder under it.
+    private func endHostEditing() {
+        resignTextInput(in: (scene?.windows ?? []).filter { $0 !== window })
     }
 
     /// The app's own windows are not siblings of the overlay, so hide them from VoiceOver while a screen is up.

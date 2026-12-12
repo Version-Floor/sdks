@@ -45,7 +45,9 @@ UIKit apps attach a presenter to each window scene instead:
 VersionFloorPresenter.attach(to: windowScene, theme: VersionFloorTheme())
 ```
 
-The `.versionFloor()` modifier shows the blocking dialog under a sheet or alert your app already presents, and it appears when that modal closes. If the block must sit on top of your own modals, use the UIKit presenter.
+The `.versionFloor()` modifier shows the blocking dialog under a sheet or alert your app already presents, and it appears when that modal closes. Your own sheet or cover stays operable meanwhile, so it can still be closed. If the block must sit on top of your own modals, use the UIKit presenter. A force update or maintenance screen also ends keyboard focus in the host (a focused text field loses the keyboard) in both the modifier and the presenter.
+
+For previews and tests you can build a `Decision` yourself with `Decision(status:source:shouldPrompt:update:maintenance:revision:ruleId:fetchedAt:)`, together with `UpdateInfo`, `MaintenanceInfo` and `MaintenanceLink`, and pass it to a custom screen builder or a preview.
 
 Headless use, with your own UI:
 
@@ -89,7 +91,7 @@ The same in all four SDKs ([plan 05, section 12](../../docs/plan/05-SECURITY-AND
 
 ## Privacy
 
-The SDK stores no identifier and tracks nothing. The package ships a privacy manifest declaring no tracking, no collected data and no required-reason API use. What a check sends and what the server keeps is in [PRIVACY.md](../PRIVACY.md).
+The SDK stores no identifier and tracks nothing. The package ships a privacy manifest declaring no tracking, no required-reason API use and two collected data types (Other Diagnostic Data and Product Interaction, not linked to identity, purposes App Functionality and Analytics). What a check sends and what the server keeps is in [PRIVACY.md](../PRIVACY.md).
 
 ## Development
 
@@ -100,7 +102,7 @@ swift build -Xswiftc -warnings-as-errors
 swift test
 xcodebuild docbuild -scheme VersionFloor -destination 'generic/platform=iOS'
 ios/scripts/undocumented-symbols.sh    # public symbols without a doc comment
-examples/ios/scripts/ui-smoke.sh   # XCUITest smoke on a throwaway simulator
+examples/ios/scripts/ci-tests.sh   # example hosted tests and XCUITest smoke on a throwaway simulator
 ```
 
 UI sources live in `Sources/VersionFloor/UI` inside `#if canImport(UIKit)`; the platform-independent presentation model is `Sources/VersionFloor/Presentation.swift`. The example app is in [../examples/ios](../examples/ios). Releases are plain semver tags (`0.1.0`); notes come from [CHANGELOG.md](CHANGELOG.md).

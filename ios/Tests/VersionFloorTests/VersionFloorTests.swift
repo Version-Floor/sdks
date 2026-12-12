@@ -66,6 +66,22 @@ func makeSDK(
         #expect(!labels.contains { $0.lowercased().contains("os") })
     }
 
+    @Test func hostsCanBuildANonOkDecisionForPreviewsAndTests() throws {
+        let store = try #require(URL(string: "https://apps.apple.com/app/id1"))
+        let update = UpdateInfo(storeURL: store, title: "Update required", message: "Please update.")
+        let forced = Decision(status: .forceUpdate, update: update)
+        #expect(forced.status == .forceUpdate && forced.source == .network && !forced.shouldPrompt)
+        #expect(forced.update == update && forced.maintenance == nil)
+        #expect(Decision(status: .softUpdate, update: update).shouldPrompt)
+        #expect(!Decision(status: .softUpdate, shouldPrompt: false, update: update).shouldPrompt)
+        let link = MaintenanceLink(label: "Status", url: store)
+        let info = MaintenanceInfo(title: "Maintenance", message: "Back soon.", link: link)
+        let down = Decision(status: .maintenance, source: .cache, maintenance: info, revision: 3, ruleId: "r1")
+        #expect(down.maintenance?.link == link && down.revision == 3 && down.ruleId == "r1")
+        #expect(VersionFloorScreen(forced) == .forceUpdate && VersionFloorScreen(down) == .maintenance)
+        #expect(Decision(status: .ok, source: .fallback) == .fallback)
+    }
+
     @Test func decisionIsOkFallbackBeforeConfigureAndCheckNeverThrows() async {
         let sdk = VersionFloor()
         #expect(sdk.decision == .fallback)

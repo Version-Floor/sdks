@@ -70,6 +70,9 @@ let holdCap: TimeInterval = 2
     }
 
     var screen: VersionFloorScreen { VersionFloorScreen(decision) }
+
+    /// Called after a decision that shows a blocking screen is applied.
+    var onBlockingScreen: (@MainActor () -> Void)?
     var isPolling: Bool { poller != nil }
 
     var actions: VersionFloorActions {
@@ -126,6 +129,7 @@ let holdCap: TimeInterval = 2
 
     private func apply(_ value: Decision) {
         decision = value
+        if screen.isBlocking { onBlockingScreen?() }
         if isHolding, value.status != .ok { release() }
         syncPolling()
     }

@@ -3,6 +3,7 @@ import VersionFloor
 
 struct ContentView: View {
     @State private var decision = VersionFloor.shared.decision
+    @State private var note = ""
     @SwiftUI.Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -20,6 +21,9 @@ struct ContentView: View {
                 .accessibilityIdentifier("mode")
             Text("status: \(String(describing: decision.status)), source: \(String(describing: decision.source))")
                 .accessibilityIdentifier("status")
+            TextField("Type here", text: $note)
+                .textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("note")
             Button("Check now") { Task { await VersionFloor.shared.check(force: true) } }
             Button("Reset") { Task { await VersionFloor.shared.reset() } }
         }

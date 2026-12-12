@@ -40,6 +40,20 @@ public struct UpdateInfo: Sendable, Codable, Equatable {
     public let secondaryLabel: String?
     /// Seconds before a dismissed soft update shows again.
     public let repromptAfterSeconds: Int?
+
+    /// Creates update texts. The SDK builds these from the server response; this exists for previews and tests.
+    public init(
+        storeURL: URL, latestVersion: String? = nil, title: String, message: String,
+        primaryLabel: String? = nil, secondaryLabel: String? = nil, repromptAfterSeconds: Int? = nil
+    ) {
+        self.storeURL = storeURL
+        self.latestVersion = latestVersion
+        self.title = title
+        self.message = message
+        self.primaryLabel = primaryLabel
+        self.secondaryLabel = secondaryLabel
+        self.repromptAfterSeconds = repromptAfterSeconds
+    }
 }
 
 /// A support or status link shown on the maintenance screen.
@@ -48,6 +62,12 @@ public struct MaintenanceLink: Sendable, Codable, Equatable {
     public let label: String
     /// Link target. Only allowed schemes are opened.
     public let url: URL
+
+    /// Creates a link. The SDK builds these from the server response; this exists for previews and tests.
+    public init(label: String, url: URL) {
+        self.label = label
+        self.url = url
+    }
 }
 
 /// Texts, optional end time and optional support link of a maintenance window.
@@ -60,6 +80,14 @@ public struct MaintenanceInfo: Sendable, Codable, Equatable {
     public let endsAt: Date?
     /// Optional support link.
     public let link: MaintenanceLink?
+
+    /// Creates maintenance texts. The SDK builds these from the server response; this exists for previews and tests.
+    public init(title: String, message: String, endsAt: Date? = nil, link: MaintenanceLink? = nil) {
+        self.title = title
+        self.message = message
+        self.endsAt = endsAt
+        self.link = link
+    }
 }
 
 /// The resolved state the app should present. Read it from `VersionFloor.decision`.
@@ -80,6 +108,23 @@ public struct Decision: Sendable, Equatable {
     public let ruleId: String?
     /// When the underlying response was fetched.
     public let fetchedAt: Date?
+
+    /// Creates a decision. The SDK builds these itself; this exists for previews and tests.
+    /// `shouldPrompt` defaults to true for `softUpdate`, so a preview of the card shows it.
+    public init(
+        status: DecisionStatus, source: DecisionSource = .network, shouldPrompt: Bool? = nil,
+        update: UpdateInfo? = nil, maintenance: MaintenanceInfo? = nil, revision: Int? = nil,
+        ruleId: String? = nil, fetchedAt: Date? = nil
+    ) {
+        self.status = status
+        self.source = source
+        self.shouldPrompt = shouldPrompt ?? (status == .softUpdate)
+        self.update = update
+        self.maintenance = maintenance
+        self.revision = revision
+        self.ruleId = ruleId
+        self.fetchedAt = fetchedAt
+    }
 
     /// `ok` with source `fallback`: the value before the first resolution and after any failure.
     public static let fallback = Decision(

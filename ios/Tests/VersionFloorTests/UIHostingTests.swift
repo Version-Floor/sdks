@@ -97,9 +97,9 @@ private struct EnabledContent: View {
         #expect(window.hitTest(CGPoint(x: 50, y: 50), with: nil) != nil)
     }
 
-    @Test func softUpdateLeavesHostEnabledAndBlockingDisablesIt() async throws {
+    @Test func noScreenDisablesTheHost() async throws {
         #expect(try await hostEnabledAfterScreen("soft_update.json") == true)
-        #expect(try await hostEnabledAfterScreen("force_update.json") == false)
+        #expect(try await hostEnabledAfterScreen("force_update.json") == true)
     }
 
     private func hostEnabledAfterScreen(_ fixture: String) async throws -> Bool? {

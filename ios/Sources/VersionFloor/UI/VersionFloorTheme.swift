@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// Look of the default screens. Every value left nil follows the host environment.
-public struct VersionFloorTheme {
+public struct VersionFloorTheme: Sendable {
     /// Image shown above the title.
     public var logo: Image?
     /// Screen background.

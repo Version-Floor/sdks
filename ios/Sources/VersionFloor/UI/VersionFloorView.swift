@@ -107,18 +107,20 @@ public struct VersionFloorView<Content: View>: View {
                 Color(UIColor.systemBackground).ignoresSafeArea()
             } else {
                 let inert = model.screen != .none
-                // Soft update must not disable the host: a sheet the host has open would lock, and the dialog is under it.
-                let blocking = model.screen.isBlocking
+                // The host is not disabled: a sheet or cover the host has open keeps working and can be closed.
                 ZStack {
                     content
                         .allowsHitTesting(!inert)
-                        .disabled(blocking)
                         .accessibilityHidden(inert)
                     VersionFloorOverlay(model: model, config: config)
                 }
             }
         }
-        .onAppear { model.start() }
+        .onAppear {
+            model.onBlockingScreen = { endHostEditing() }
+            model.start()
+            if model.screen.isBlocking { endHostEditing() }
+        }
         .onDisappear { model.stop() }
         .onChange(of: scenePhase) { phase in
             switch phase {
@@ -128,6 +130,23 @@ public struct VersionFloorView<Content: View>: View {
             }
         }
     }
+}
+
+/// Takes keyboard focus from the host while a blocking screen is up.
+@MainActor func endHostEditing() {
+    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+}
+
+/// Resigns only text input responders, so the hosting view keeps its own first responder state.
+@MainActor func resignTextInput(in windows: [UIWindow]) {
+    func visit(_ view: UIView) {
+        if view.isFirstResponder, view is UIKeyInput {
+            view.resignFirstResponder()
+            return
+        }
+        view.subviews.forEach(visit)
+    }
+    for window in windows { visit(window) }
 }
 
 extension View {

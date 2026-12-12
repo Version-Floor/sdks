@@ -21,3 +21,5 @@ Switch the screen with `curl 'http://127.0.0.1:8799/__set?fixture=maintenance_wi
 `xcodebuild test -project examples/ios/VersionFloorExample.xcodeproj -scheme VersionFloorExample -destination 'platform=iOS Simulator,name=<iPhone simulator>'` runs the presenter tests, which need a real window scene and therefore run inside this app.
 
 `scripts/ui-smoke.sh` runs the XCUITest smoke (`VersionFloorExampleUITests`) against `tools/stub-server.mjs` on a free port and a throwaway simulator, and removes both when it ends. It uses its own scheme, `VersionFloorExampleUITests`, so the unit test command above does not need a stub.
+
+`scripts/ci-tests.sh` runs both the hosted tests and the UI smoke on one throwaway simulator; the iOS CI job calls it.
