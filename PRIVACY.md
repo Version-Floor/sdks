@@ -20,7 +20,7 @@ The last decision record (request key, last response, fetch time) and the soft u
 
 ## ePrivacy note
 
-The check call and the stored decision record fall under Article 5(3) of the ePrivacy Directive on the publisher's side (EDPB Guidelines 2/2023). That the "strictly necessary" exemption covers them is plausible and not established. Publishers decide with their own counsel.
+The check call and the stored decision record fall under Article 5(3) of the ePrivacy Directive on the publisher's side (EDPB Guidelines 2/2023). That the "strictly necessary" exemption covers them is plausible and not established. Each publisher makes that assessment for its own app.
 
 ## Per SDK
 
