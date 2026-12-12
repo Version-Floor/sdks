@@ -31,6 +31,14 @@ runs:
         TARGET: ${{ inputs.target }}
       run: |
         case "${TARGET}" in native | flutter | expo) ;; *) echo "unknown target ${TARGET}" >&2; exit 1 ;; esac
+    - name: Free runner disk space
+      shell: bash
+      run: |
+        df -h /
+        # Unused preinstalled toolchains; the Android SDK, Java and Node stay (the emulator and builds need them).
+        sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /opt/ghc /usr/local/share/boost /usr/share/swift /opt/hostedtoolcache/CodeQL
+        sudo docker image prune --all --force > /dev/null 2>&1 || true
+        df -h /
     - name: Enable KVM
       shell: bash
       run: |
@@ -103,7 +111,7 @@ runs:
         emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
         disable-animations: false
         script: echo "Generated the virtual device snapshot for caching."
-    - name: Native example, instrumented tests
+    - name: Native example, instrumented tests (debug)
       if: inputs.target == 'native'
       uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
       with:
@@ -116,8 +124,21 @@ runs:
         disable-animations: true
         working-directory: ${{ inputs.sdks-root }}
         script: |
-          bash examples/android/scripts/smoke.sh
-          bash examples/android/scripts/smoke.sh --minified
+          bash examples/android/scripts/smoke.sh || { "${ANDROID_HOME}/platform-tools/adb" logcat -d -v threadtime > "${RUNNER_TEMP}/logcat-native-debug.txt"; exit 1; }
+    - name: Native example, instrumented tests (minified)
+      if: ${{ !cancelled() && inputs.target == 'native' }}
+      uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+      with:
+        api-level: ${{ inputs.api-level }}
+        arch: x86_64
+        target: google_apis
+        profile: pixel_6
+        force-avd-creation: false
+        emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+        disable-animations: true
+        working-directory: ${{ inputs.sdks-root }}
+        script: |
+          bash examples/android/scripts/smoke.sh --minified || { "${ANDROID_HOME}/platform-tools/adb" logcat -d -v threadtime > "${RUNNER_TEMP}/logcat-native-minified.txt"; exit 1; }
     - name: Flutter example, integration_test
       if: inputs.target == 'flutter'
       uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
@@ -130,7 +151,7 @@ runs:
         emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
         disable-animations: true
         working-directory: ${{ inputs.sdks-root }}/examples/flutter
-        script: flutter test integration_test -d emulator-5554
+        script: flutter test integration_test -d emulator-5554 || { "${ANDROID_HOME}/platform-tools/adb" logcat -d -v threadtime > "${RUNNER_TEMP}/logcat-flutter.txt"; exit 1; }
     - name: Expo example, Maestro flow
       if: inputs.target == 'expo'
       uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
@@ -143,12 +164,7 @@ runs:
         emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
         disable-animations: true
         working-directory: ${{ inputs.sdks-root }}/examples/expo
-        script: env ANDROID_SERIAL=emulator-5554 ANDROID_ABI=x86_64 bash scripts/smoke.sh android
-    - name: Shut down the emulator
-      if: always()
-      shell: bash
-      run: |
-        "${ANDROID_HOME}/platform-tools/adb" -s emulator-5554 emu kill || true
+        script: env ANDROID_SERIAL=emulator-5554 ANDROID_ABI=x86_64 bash scripts/smoke.sh android || { "${ANDROID_HOME}/platform-tools/adb" logcat -d -v threadtime > "${RUNNER_TEMP}/logcat-expo.txt"; exit 1; }
     - name: Upload reports on failure
       if: failure()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -158,5 +174,6 @@ runs:
           ${{ inputs.sdks-root }}/examples/android/app/build/reports
           ${{ inputs.sdks-root }}/examples/android/app/build/outputs/androidTest-results
           ${{ inputs.sdks-root }}/examples/expo/.maestro/**/*.png
+          ${{ runner.temp }}/logcat-*.txt
         if-no-files-found: ignore
         retention-days: 7

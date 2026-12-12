@@ -48,6 +48,8 @@ At least one scenario per group of 06 section 6.2: `normal`, `version_boundary`,
 
 ## Checks
 
+These commands run in the private monorepo only: the lint and TypeScript configuration, the dependency catalog and `packages/contract` live outside `sdks/`. In the public mirror the kit is data for the SDK suites (`fixtures/`, `scenarios/`, `schemas/`, `openapi.json`); the `reference/` tests are not runnable there.
+
 ```sh
 pnpm contract:generate   # rewrite openapi.json
 pnpm --filter @versionfloor/sdk-contract test

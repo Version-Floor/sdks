@@ -85,7 +85,7 @@ Build them with `VersionFloorOptions.Builder` and pass them to `configure`.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `baseUrl` | production host (placeholder) | Decision API host |
+| `baseUrl` | production host (placeholder) | Decision API host. An empty string uses the default |
 | `appVersion` | `versionName` of the package | Version sent to the server |
 | `buildNumber` | `versionCode` of the package | Build sent to the server |
 | `locale` | device locale | Locale sent to the server |

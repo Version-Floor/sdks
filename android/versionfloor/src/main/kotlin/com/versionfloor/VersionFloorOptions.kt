@@ -18,8 +18,8 @@ public class VersionFloorException(message: String, cause: Throwable? = null) :
 
 /** The ten options of 06 section 3. Build with [Builder]. */
 public class VersionFloorOptions private constructor(builder: Builder) {
-    /** Decision host, no trailing path. */
-    public val baseUrl: String = builder.baseUrl
+    /** Decision host, no trailing path. An empty value uses the default host. */
+    public val baseUrl: String = builder.baseUrl.ifEmpty { DEFAULT_BASE_URL }
     /** App version sent with a check, null to read it from the package. */
     public val appVersion: String? = builder.appVersion
     /** Build number sent with a check, null to read it from the package. */
