@@ -36,6 +36,7 @@ Cell values: `todo`, `done` or `n/a` with a reason. An SDK is at parity when eve
 | Decision field revision | done | done | done | done |
 | Decision field ruleId | done | done | done | done |
 | Decision field fetchedAt | done | done | done | done |
+| Host can construct Decision, update, maintenance and link models (previews and tests, D-102) | done (`const` constructors, test `public_models_test.dart`) | done (exported types, test `publicModels.test.ts`) | done (public initializers, 3d1d30c) | done (public constructors in the `apiCheck` dump; built from another module in Compose `GateTest`) |
 
 ## Rules (06 sections 4 and 5)
 
