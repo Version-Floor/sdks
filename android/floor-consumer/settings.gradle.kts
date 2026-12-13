@@ -1,4 +1,4 @@
-// A consumer on the lowest supported Kotlin (D-111). Run publishToMavenLocal in the parent build first.
+// A consumer on the lowest supported Kotlin. Run publishToMavenLocal in the parent build first.
 pluginManagement {
     repositories {
         google()

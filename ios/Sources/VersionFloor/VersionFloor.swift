@@ -24,8 +24,8 @@ public enum VersionFloorLogLevel: Int, Sendable, Comparable {
 
 /// Settings passed to `configure`. Every value has a default.
 public struct VersionFloorOptions: Sendable {
-    /// The one constant holding the production decision host (placeholder until the domain decision).
-    public static let defaultBaseURL = URL(string: "https://check.versionfloor.invalid")!
+    /// The one constant holding the production decision host.
+    public static let defaultBaseURL = URL(string: "https://check.versionfloor.com")!
 
     /// Decision API host.
     public var baseURL: URL
@@ -161,7 +161,7 @@ public final class VersionFloor: @unchecked Sendable {
         if trimmedKey.isEmpty {
             Task { await reporter.report(.invalidConfiguration("empty app key")) }
         }
-        // 06 section 4: every transition to foreground checks, with or without a UI layer.
+        // Every transition to foreground checks, with or without a UI layer.
         if let name = env.foregroundName {
             let token = env.foregroundCenter.addObserver(forName: name, object: nil, queue: nil) { [weak self] _ in
                 Task { _ = await self?.check() }

@@ -6,7 +6,7 @@ import 'decision_client.dart';
 import 'interfaces.dart';
 import 'models.dart';
 
-/// The client state machine of 06 section 4, behind injectable clock, transport and storage.
+/// The client state machine, behind injectable clock, transport and storage.
 class VfStateMachine {
   VfStateMachine({
     required this.appKey,
@@ -195,7 +195,7 @@ class VfStateMachine {
         if (clearMismatch) await storage.remove(_storageKey);
         return null;
       }
-      // A dismissal dated after now (clock moved back) is untrusted and deleted (D-67).
+      // A dismissal dated after now (clock moved back) is untrusted and deleted.
       final now = clock.nowMs();
       final before = rec.dismissals.length;
       rec.dismissals.removeWhere((_, at) => at > now);

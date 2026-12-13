@@ -30,7 +30,7 @@ public class JavaApiTest {
     @Test
     public void optionsBuilderAndDefaults() {
         VersionFloorOptions defaults = new VersionFloorOptions.Builder().build();
-        assertEquals("https://check.versionfloor.invalid", defaults.getBaseUrl());
+        assertEquals("https://check.versionfloor.com", defaults.getBaseUrl());
         assertEquals(5000L, defaults.getRequestTimeoutMillis());
         assertTrue(defaults.getAutoCheck());
         assertTrue(defaults.getEnabled());

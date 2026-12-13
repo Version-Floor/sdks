@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://versionfloor.invalid/sdks/contract/manifest.schema.json",
+  "$id": "https://versionfloor.com/sdks/contract/manifest.schema.json",
   "title": "VersionFloor response fixture manifest",
   "type": "object",
   "additionalProperties": false,

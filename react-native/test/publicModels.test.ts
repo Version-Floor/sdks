@@ -1,4 +1,4 @@
-// Hosts may build model types for previews and tests (06 section 3).
+// Hosts may build model types for previews and tests.
 import type { Decision, Maintenance, MaintenanceLink, Update } from '../src';
 
 describe('public model types', () => {

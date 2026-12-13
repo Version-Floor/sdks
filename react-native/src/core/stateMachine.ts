@@ -23,7 +23,7 @@ export interface StateMachineInit {
   osVersion?: string;
 }
 
-/** The client state machine of 06 section 4, behind injectable clock, transport and storage. */
+/** The client state machine, behind injectable clock, transport and storage. */
 export class StateMachine {
   readonly appKey: string;
   /** Undefined means no IO: unsupported platform or detection failed. */
@@ -227,7 +227,7 @@ export class StateMachine {
         if (clearMismatch) await this.storage.remove(this.storageKey);
         return null;
       }
-      // A dismissal dated after now (clock moved back) is untrusted and deleted (D-67).
+      // A dismissal dated after now (clock moved back) is untrusted and deleted.
       const now = this.clock.now();
       const kept = Object.entries(rec.dismissals).filter(([, at]) => at <= now);
       if (kept.length !== Object.keys(rec.dismissals).length) {

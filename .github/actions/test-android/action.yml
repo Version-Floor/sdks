@@ -26,7 +26,7 @@ runs:
       shell: bash
       working-directory: ${{ inputs.sdks-root }}/examples/android
       run: ./gradlew assembleDebug -PuseMavenLocal=true
-    # D-111: a dependency bump that raises the consumer's Kotlin floor fails here.
+    # A dependency bump that raises the consumer's Kotlin floor fails here.
     - name: Compile a consumer with the floor Kotlin version
       shell: bash
       working-directory: ${{ inputs.sdks-root }}/android/floor-consumer

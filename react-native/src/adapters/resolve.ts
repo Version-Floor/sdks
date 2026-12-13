@@ -3,7 +3,7 @@ import type { Environment } from '../core/interfaces';
 import type { Options } from '../core/models';
 import { deviceInfo, expoInfo, intlLocale, mergeInfo, optionsInfo } from './appInfo';
 
-/** Platform OS version from React Native core (06 section 4), as a raw string. */
+/** Platform OS version from React Native core, as a raw string. */
 export function readOsVersion(): string | undefined {
   try {
     if (Platform.OS === 'ios') {

@@ -95,7 +95,7 @@ class VersionFloor {
     }
   }
 
-  /// Checks on every transition to foreground (06 section 4), with or without the scope widget.
+  /// Checks on every transition to foreground, with or without the scope widget.
   void _listenForResume(VfStateMachine machine) {
     if (!identical(_machine, machine) || _lifecycle != null) return;
     try {

@@ -25,7 +25,7 @@ subprojects {
             if (hasSigningKey) signAllPublications()
             coordinates(groupId, project.name, versionName)
             pom {
-                url.set("https://example.invalid/versionfloor")
+                url.set("https://versionfloor.com")
                 licenses {
                     license {
                         name.set("MIT License")
@@ -37,13 +37,13 @@ subprojects {
                     developer {
                         id.set("versionfloor")
                         name.set("VersionFloor")
-                        url.set("https://example.invalid/versionfloor")
+                        url.set("https://versionfloor.com")
                     }
                 }
                 scm {
-                    url.set("https://example.invalid/versionfloor/sdks")
-                    connection.set("scm:git:git://example.invalid/versionfloor/sdks.git")
-                    developerConnection.set("scm:git:ssh://git@example.invalid/versionfloor/sdks.git")
+                    url.set("https://github.com/Version-Floor/sdks")
+                    connection.set("scm:git:git://github.com/Version-Floor/sdks.git")
+                    developerConnection.set("scm:git:ssh://git@github.com/Version-Floor/sdks.git")
                 }
             }
         }

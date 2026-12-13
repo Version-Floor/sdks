@@ -27,7 +27,7 @@ internal data class RequestKey(
 /** Outcome of one fetch: a valid response, or the error that ended it. */
 internal class FetchOutcome(val response: ParsedResponse?, val error: Throwable?)
 
-/** Trims, cuts to 32 characters and omits an empty value (06 section 4). */
+/** Trims, cuts to 32 characters and omits an empty value. */
 internal fun normalizeOsVersion(raw: String?): String? {
     var value = (raw ?: "").trim()
     if (value.length > MAX_OS_VERSION_LENGTH) {

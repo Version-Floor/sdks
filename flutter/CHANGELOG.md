@@ -2,7 +2,8 @@
 
 ## 0.1.0
 
-- First release: `VersionFloor.configure`, `VersionFloor.instance.check` and `decision`, the `VersionFloorScope` gate widget with default force update, soft update and maintenance screens, theming and per-state custom builders.
+- First public pre-release (0.x). The default decision host is `https://check.versionfloor.com`.
+- `VersionFloor.configure`, `VersionFloor.instance.check` and `decision`, the `VersionFloorScope` gate widget with default force update, soft update and maintenance screens, theming and per-state custom builders.
 - All three default screens are dialogs over the dimmed app; force update and maintenance stay non-dismissible.
 - An empty `baseUrl` uses the default decision host.
 - Decisions come from the server; the package contains no rule logic and never compares versions.

@@ -11,7 +11,7 @@ function isObj(value: unknown): value is Obj {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** True when the string starts with an allowed scheme (the 06 section 4 rule). */
+/** True when the string starts with an allowed scheme. */
 export function hasAllowedScheme(url: unknown): url is string {
   if (typeof url !== 'string') return false;
   const match = SCHEME_PATTERN.exec(url);

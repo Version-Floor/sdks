@@ -1,4 +1,4 @@
-// Reference client state machine (06 section 4, 05 section 12.1). It proves the scenarios are
+// Reference client state machine (SDK state machine and failure rules). It proves the scenarios are
 // self-consistent; no SDK may copy it. It imports nothing from packages/*.
 
 export type Status = 'ok' | 'soft_update' | 'force_update' | 'maintenance';
@@ -92,7 +92,7 @@ function schemeOk(url: unknown): boolean {
   return match !== null && ALLOWED_SCHEMES.has((match[1] ?? '').toLowerCase());
 }
 
-/** The validity rule of 06 section 4 plus the body size cap and the cache numbers. */
+/** The decision validity rule plus the body size cap and the cache numbers. */
 export function parseResponse(body: Uint8Array): Parsed | null {
   if (body.byteLength === 0 || body.byteLength > MAX_BODY_BYTES) return null;
   let doc: unknown;
@@ -248,7 +248,7 @@ export class ReferenceClient {
     if (blob === null) return null;
     try {
       const rec = JSON.parse(blob) as CacheRecord;
-      // A dismissal dated after now (clock moved back) is untrusted and deleted (D-67).
+      // A dismissal dated after now (clock moved back) is untrusted and deleted.
       if (!this.deps.mutation?.keepFutureDismissals) {
         const now = this.deps.clock.now();
         let pruned = false;

@@ -7,7 +7,7 @@
 
 The product name is VersionFloor. Package names, the npm scope and the Maven group below are not registered yet.
 
-| SDK | Package (placeholder) | Registry | Platform floors | Directory | Status |
+| SDK | Package | Registry | Platform floors | Directory | Status |
 | --- | --- | --- | --- | --- | --- |
 | Flutter | `versionfloor` | pub.dev | Flutter 3.38, Dart 3.10, iOS and Android | `flutter/` | unreleased |
 | React Native and Expo | `@versionfloor/react-native` | npm | React Native 0.77, Expo SDK 54 | `react-native/` | unreleased |
@@ -26,7 +26,7 @@ The product name is VersionFloor. Package names, the npm scope and the Maven gro
 | React Native | `pnpm --dir sdks install --frozen-lockfile`, then `pnpm --dir sdks --filter @versionfloor/react-native run lint`, `run typecheck`, `run test`, `run build`, `node react-native/scripts/check-size.mjs` |
 | iOS | `swift build --package-path . -Xswiftc -warnings-as-errors && swift test --package-path . && xcodebuild test -scheme VersionFloor -destination 'platform=iOS Simulator,name=<iPhone simulator>' && examples/ios/scripts/ui-smoke.sh` (macOS with Xcode, run from `sdks/`; the example app has its own project in `examples/ios`; the smoke script creates and deletes its own simulator) |
 | Android | `cd android && ./gradlew test lint apiCheck check`, then `cd examples/android && ./gradlew assembleDebug`; the instrumented smoke is `examples/android/scripts/smoke.sh` on an emulator you started |
-| Stub server | `node --test tools/` |
+| Stub server | `node --test tools/*.test.mjs` |
 
 `tools/stub-server.mjs` serves a fixture for smoke tests: `node tools/stub-server.mjs --port 8787 --fixture ok [--print-headers]`. `GET /__set?fixture=<name>` or `?http=<status>` switches the answer, `?ttl=<seconds>` (or `--ttl`) overrides `cache.ttl_seconds` and `?ttl=` clears it, `GET /__requests` returns the decision request count. `--print-headers` also prints the query string of each decision request.
 
@@ -36,7 +36,7 @@ Shared logic lives in composite actions under `.github/actions/` (`test-flutter`
 
 ## Parity and privacy
 
-[PARITY.md](PARITY.md) defines "done" for every SDK. [PRIVACY.md](PRIVACY.md) states what a check sends and stores. The hosted service is governed by the Terms (https://example.invalid/terms, placeholder URL).
+[PARITY.md](PARITY.md) defines "done" for every SDK. [PRIVACY.md](PRIVACY.md) states what a check sends and stores. The hosted service is governed by the Terms (https://versionfloor.com/legal/terms).
 
 ## Mirror model
 

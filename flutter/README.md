@@ -1,11 +1,11 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../assets/header-dark.svg">
-  <img alt="VersionFloor" src="../assets/header-light.svg" width="360">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Version-Floor/sdks/main/assets/header-dark.svg">
+  <img alt="VersionFloor" src="https://raw.githubusercontent.com/Version-Floor/sdks/main/assets/header-light.svg" width="360">
 </picture>
 
 # VersionFloor for Flutter
 
-Force update, soft update and maintenance mode for Flutter apps. The VersionFloor service decides; this package asks it, caches the answer and shows the screen. The package name `versionfloor` is a placeholder until the brand decision.
+Force update, soft update and maintenance mode for Flutter apps. The VersionFloor service decides; this package asks it, caches the answer and shows the screen.
 
 - Pure Dart, no platform code. iOS and Android.
 - Requires Flutter 3.38 and Dart 3.10.

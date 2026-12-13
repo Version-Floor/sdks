@@ -20,7 +20,7 @@ env:
     visible: 'Update required'
     timeout: 120000
 - assertVisible: 'Update'
-# A tap on the scrim, outside the card, leaves the dialog up (D-83).
+# A tap on the scrim, outside the card, leaves the dialog up.
 - tapOn:
     point: '5%,8%'
 - assertVisible: 'Update required'

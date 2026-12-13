@@ -10,7 +10,7 @@ const _maxSeconds = 3153600000; // 100 years, keeps millisecond math far from ov
 
 final _schemePattern = RegExp(r'^([A-Za-z][A-Za-z0-9+.-]*):');
 
-/// True when the string starts with an allowed scheme (the 06 section 4 rule).
+/// True when the string starts with an allowed scheme.
 bool hasAllowedScheme(Object? url) {
   if (url is! String) return false;
   final match = _schemePattern.firstMatch(url);

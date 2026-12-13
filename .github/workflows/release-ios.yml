@@ -1,4 +1,4 @@
-# Runs only in the public mirror. The GitHub Release step stays off until SDK_PUBLISH_ENABLED is "true" (TASK-073).
+# Runs only in the public mirror. The GitHub Release step stays off until SDK_PUBLISH_ENABLED is "true".
 name: Release iOS SDK
 
 on:

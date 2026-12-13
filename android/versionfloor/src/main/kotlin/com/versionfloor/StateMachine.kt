@@ -16,7 +16,7 @@ import kotlinx.coroutines.sync.withLock
 /** What a request is built from. Null from the provider means no IO (unsupported or failed detection). */
 internal class RequestContext(val key: RequestKey, val locale: String?, val osVersion: String?)
 
-/** The client state machine of 06 section 4, behind injectable clock, transport and storage. */
+/** The client state machine, behind injectable clock, transport and storage. */
 internal class StateMachine(
     private val clock: Clock,
     private val store: CacheStore,

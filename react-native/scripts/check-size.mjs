@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Bundles src/index.ts minified and fails above the 30 KB budget (06 section 8).
+// Bundles src/index.ts minified and fails above the 30 KB budget.
 import { build } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';

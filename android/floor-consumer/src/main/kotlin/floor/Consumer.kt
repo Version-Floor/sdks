@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.first
 class ConsumerApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        val options = VersionFloorOptions.Builder().baseUrl("https://example.invalid").build()
+        val options = VersionFloorOptions.Builder().baseUrl("https://check.versionfloor.com").build()
         VersionFloor.configure(this, "app-key", options)
         VersionFloorPresenter.attach(this)
         VersionFloor.check { decision -> println(decision.status) }

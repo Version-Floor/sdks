@@ -53,7 +53,7 @@ android {
 
 kotlin {
     explicitApi()
-    // Consumers need Kotlin 2.1 or later (D-111); ../floor-consumer proves it in CI.
+    // Consumers need Kotlin 2.1 or later; ../floor-consumer proves it in CI.
     coreLibrariesVersion = "2.2.21"
     compilerOptions {
         languageVersion.set(KotlinVersion.KOTLIN_2_2)
@@ -98,7 +98,7 @@ val verifyRuntimeClasspath = tasks.register("verifyRuntimeClasspath") {
 
 tasks.matching { it.name == "test" }.configureEach { dependsOn(verifyRuntimeClasspath) }
 
-// Release AAR budget of 06 section 8: 150 KB = 153,600 bytes.
+// Release AAR budget: 150 KB = 153,600 bytes.
 val checkAarSize = tasks.register("checkAarSize") {
     val aar = layout.buildDirectory.file("outputs/aar/versionfloor-release.aar")
     val limit = providers.gradleProperty("aarSizeLimit").map(String::toLong).orElse(153_600L)

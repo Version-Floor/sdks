@@ -96,7 +96,7 @@ describe('response fixtures', () => {
     expect(loadFixture('oversized_strings.json').byteLength).toBeGreaterThan(MAX_BODY_BYTES);
   });
 
-  // A client generated from the published document must agree with the SDKs (D-93).
+  // A client generated from the published document must agree with the SDKs.
   it.each(manifest.fixtures)('$file: openapi.json 200 schema gives $client_result', (entry) => {
     const openapi = readJson(join(root, 'openapi.json')) as {
       paths: Record<string, { get: { responses: Record<string, unknown> } }>;
@@ -130,7 +130,7 @@ describe('response fixtures', () => {
     });
   });
 
-  it('keeps valid fixtures inside the TTL caps of 04 section 5.2', () => {
+  it('keeps valid fixtures inside the TTL caps of the decision API', () => {
     for (const entry of manifest.fixtures.filter((e) => e.client_result !== 'failure')) {
       const doc = JSON.parse(new TextDecoder().decode(loadFixture(entry.file))) as {
         status: string;

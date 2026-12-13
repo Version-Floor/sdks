@@ -1,4 +1,4 @@
-# Runs only in the public mirror. Real publishing stays off until SDK_PUBLISH_ENABLED is "true" (TASK-073).
+# Runs only in the public mirror. Real publishing stays off until SDK_PUBLISH_ENABLED is "true".
 name: Publish React Native SDK
 
 on:
@@ -31,7 +31,7 @@ jobs:
           fi
       - name: Package names this repository (npm trusted publishing checks it)
         run: |
-          node -e "const r = require('./react-native/package.json').repository; if (!r || r.type !== 'git' || r.directory !== 'react-native' || !/github\.com\/versionfloor\/sdks(\.git)?\$/.test(r.url)) { console.error('package.json repository must point to versionfloor/sdks with directory react-native'); process.exit(1); }"
+          node -e "const r = require('./react-native/package.json').repository; if (!r || r.type !== 'git' || r.directory !== 'react-native' || !/github\.com\/Version-Floor\/sdks(\.git)?\$/.test(r.url)) { console.error('package.json repository must point to Version-Floor/sdks with directory react-native'); process.exit(1); }"
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @versionfloor/react-native run lint
       - run: pnpm --filter @versionfloor/react-native run typecheck

@@ -30,7 +30,7 @@ private final class Decided {
     }
 }
 
-/// Resolves the decision exactly as 06 section 4. No version comparison happens here.
+/// Resolves the decision from the server response. No version comparison happens here.
 actor StateMachine {
     typealias Publish = @Sendable @MainActor (Decision) -> Void
 

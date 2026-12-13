@@ -1,6 +1,6 @@
 # Device checklist
 
-The manual pass before each minor SDK release ([06 section 6.3](../docs/plan/06-SDK-ARCHITECTURE.md#parity-testing), TASK-072). One section per example app. A cell holds pass, fail (with a note) or "needs owner approval" for a physical device check.
+The manual pass before each minor SDK release (parity testing). One section per example app. A cell holds pass, fail (with a note) or "needs owner approval" for a physical device check.
 
 Checks: (1) force dialog blocks and survives back press and scrim tap; (2) maintenance appears, polls and recovers; (3) soft update dismissal survives restart; (4) store redirect opens the right page; (5) start with no network and no cache is not blocked; (6) start with no network and a cached force update stays blocked inside the stale window; (7) largest text size; (8) screen reader labels (TalkBack, VoiceOver or Accessibility Inspector); (9) right-to-left; (10) cold start timing.
 

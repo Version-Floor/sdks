@@ -1,4 +1,4 @@
-// Hosts may build model types for previews and tests (06 section 3).
+// Hosts may build model types for previews and tests.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:versionfloor/versionfloor.dart';
 

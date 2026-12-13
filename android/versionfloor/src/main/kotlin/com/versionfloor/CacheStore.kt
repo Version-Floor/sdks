@@ -84,7 +84,7 @@ internal class CacheStore(
 
     /**
      * Loads the record of [key]. A record of another key is dropped (and cleared when
-     * [clearMismatch]). Dismissals dated after now are untrusted and deleted (D-67).
+     * [clearMismatch]). Dismissals dated after now are untrusted and deleted.
      */
     fun load(key: RequestKey, clearMismatch: Boolean = false): CacheRecord? {
         return try {

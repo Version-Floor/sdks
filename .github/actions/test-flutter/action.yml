@@ -49,7 +49,7 @@ runs:
         if [ -f tool/check_package.dart ]; then
           dart run tool/check_package.dart
         else
-          echo "::notice::tool/check_package.dart does not exist yet (TASK-061), package shape check skipped"
+          echo "::notice::tool/check_package.dart does not exist yet, package shape check skipped"
         fi
     - name: Pub points (pana)
       shell: bash
@@ -61,7 +61,7 @@ runs:
           dart pub global activate pana "${PANA_VERSION}"
           dart pub global run pana --exit-code-threshold 0 .
         else
-          echo "::notice::TASK-061 files do not exist yet, pana skipped"
+          echo "::notice::the package shape tool does not exist yet, pana skipped"
         fi
     - name: Install the Flutter floor
       uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0

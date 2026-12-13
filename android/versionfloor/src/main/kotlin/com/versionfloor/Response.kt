@@ -16,7 +16,7 @@ private val SCHEME = Regex("^([A-Za-z][A-Za-z0-9+.-]*):")
 private val ISO_DATE =
     Regex("^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d{1,9}))?(Z|[+-]\\d{2}:?\\d{2})$")
 
-/** True when [url] starts with an allowed scheme (06 section 4). */
+/** True when [url] starts with an allowed scheme. */
 internal fun hasAllowedScheme(url: Any?): Boolean {
     if (url !is String) return false
     val match = SCHEME.find(url) ?: return false

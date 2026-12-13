@@ -5,12 +5,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/versionfloor/sdks.git",
+    "url": "git+https://github.com/Version-Floor/sdks.git",
     "directory": "react-native"
   },
-  "homepage": "https://github.com/versionfloor/sdks/tree/main/react-native#readme",
+  "homepage": "https://github.com/Version-Floor/sdks/tree/main/react-native#readme",
   "bugs": {
-    "url": "https://github.com/versionfloor/sdks/issues"
+    "url": "https://github.com/Version-Floor/sdks/issues"
   },
   "main": "./lib/commonjs/index.js",
   "module": "./lib/module/index.js",

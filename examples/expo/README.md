@@ -63,7 +63,7 @@ own copies. pnpm's default linker works; `node-linker=hoisted` is not needed.
 
 `pnpm exec tsc --noEmit` type-checks the app.
 
-## Device run (TASK-063, 2026-12-02)
+## Device run (2026-12-02)
 
 Expo Go 54 on an Android API 35 emulator (`google_apis_playstore`, arm64) and an iOS 26.0 simulator
 (iPhone 17), against `stub-server.mjs` behind a logging proxy. The apps were opened with

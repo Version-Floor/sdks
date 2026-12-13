@@ -14,7 +14,7 @@ Requirements: iOS 15 or later. `Package.swift` also declares macOS 12, only so `
 Swift Package Manager, in Xcode (File > Add Package Dependencies) or in `Package.swift`:
 
 ```swift
-.package(url: "https://example.invalid/versionfloor-ios.git", from: "0.1.0")  // placeholder URL
+.package(url: "https://github.com/Version-Floor/sdks.git", from: "0.1.0")
 ```
 
 Then add the `VersionFloor` product to your app target.
@@ -80,7 +80,7 @@ Actions: `openStore()`, `openMaintenanceLink()`, `dismissSoftUpdate()`, `reset()
 
 ## Failure behavior
 
-The same in all four SDKs ([plan 05, section 12](../../docs/plan/05-SECURITY-AND-RELIABILITY.md#failure-behavior)):
+The same in all four SDKs:
 
 - Fresh cache: used, no request. Cache is bound to app key, platform, version and build.
 - No cache and the request fails: `ok`. The app keeps working.

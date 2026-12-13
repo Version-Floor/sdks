@@ -1,7 +1,7 @@
 package com.versionfloor
 
-/** Default decision host, one constant (placeholder until the domain decision, TASK-073). */
-internal const val DEFAULT_BASE_URL: String = "https://check.versionfloor.invalid"
+/** Default decision host, one constant. */
+internal const val DEFAULT_BASE_URL: String = "https://check.versionfloor.com"
 
 /** How much the SDK logs. */
 public enum class LogLevel { NONE, ERROR, WARNING, INFO, DEBUG }
@@ -16,7 +16,7 @@ public fun interface ErrorHandler {
 public class VersionFloorException(message: String, cause: Throwable? = null) :
     Exception(message, cause)
 
-/** The ten options of 06 section 3. Build with [Builder]. */
+/** The ten options. Build with [Builder]. */
 public class VersionFloorOptions private constructor(builder: Builder) {
     /** Decision host, no trailing path. An empty value uses the default host. */
     public val baseUrl: String = builder.baseUrl.ifEmpty { DEFAULT_BASE_URL }

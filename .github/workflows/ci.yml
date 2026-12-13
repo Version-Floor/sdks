@@ -108,4 +108,4 @@ jobs:
       - name: Every uses reference is a commit SHA or a local path
         run: node tools/check-action-pins.mjs .github
       - name: Tool tests
-        run: node --test tools/
+        run: node --test tools/*.test.mjs

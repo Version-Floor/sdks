@@ -1,7 +1,7 @@
 {
   "id": "normal_force_update_custom_store_host",
   "group": "normal",
-  "description": "An https store URL on a host that is no store is opened like any other (D-37).",
+  "description": "An https store URL on a host that is no store is opened like any other (the SDK has no store host allowlist).",
   "request_key": {
     "app_key": "vf_pub_a1B2c3D4e5F6g7H8i9J0k1L2",
     "platform": "ios",

@@ -2,7 +2,7 @@
 
 ## 0.1.0
 
-First version, not published yet.
+First public pre-release (0.x). The default decision host is `https://check.versionfloor.com`.
 
 - Core: `VersionFloor.configure`, `check`, `decision` as a `StateFlow`, Java callbacks, `reset`, and the state machine from the shared scenarios. Depends on `kotlinx-coroutines` and `lifecycle-process` only.
 - Default View UI through `VersionFloorPresenter.attach` with theming and custom view factories.

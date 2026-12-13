@@ -16,7 +16,7 @@ class VfFetchOutcome {
   final Object? error;
 }
 
-/// Trims, cuts to 32 characters and omits an empty value (06 section 4).
+/// Trims, cuts to 32 characters and omits an empty value.
 String? normalizeOsVersion(String? raw) {
   var value = (raw ?? '').trim();
   if (value.length > _maxOsVersionLength) {

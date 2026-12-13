@@ -18,7 +18,7 @@ void configureWithOptions() {
 }
 
 /// Placeholder; use the decision host of your account.
-const String vfExampleBaseUrl = 'https://check.versionfloor.invalid';
+const String vfExampleBaseUrl = 'https://check.versionfloor.com';
 
 /// Reads the decision without the gate widget.
 void listenHeadless() {

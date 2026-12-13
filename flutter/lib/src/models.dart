@@ -66,7 +66,7 @@ class VfException implements Exception {
   String toString() => 'VfException: $message';
 }
 
-/// The ten options of 06 section 3.
+/// The ten options.
 class VfOptions {
   /// Creates the options; every value has a default.
   const VfOptions({

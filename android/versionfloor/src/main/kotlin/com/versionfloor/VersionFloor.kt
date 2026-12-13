@@ -134,7 +134,7 @@ public object VersionFloor {
         if (options.autoCheck) created.scope.launch { created.machine.check() }
     }
 
-    /** Checks on every process transition to foreground (06 section 4), with or without a UI module. */
+    /** Checks on every process transition to foreground, with or without a UI module. */
     private fun watchForeground(created: Instance, override: Lifecycle?) {
         try {
             if (instance !== created) return

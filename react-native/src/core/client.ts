@@ -11,7 +11,7 @@ export type FetchOutcome =
   | { response: ParsedResponse; error?: undefined }
   | { response?: undefined; error: unknown };
 
-/** Trims, cuts to 32 characters and omits an empty or non-string value (06 section 4). */
+/** Trims, cuts to 32 characters and omits an empty or non-string value. */
 export function normalizeOsVersion(raw: unknown): string | undefined {
   if (typeof raw !== 'string') return undefined;
   let value = raw.trim();

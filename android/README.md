@@ -7,7 +7,7 @@
 
 Force update, soft update and maintenance screens for Android apps. The server decides; the SDK never compares versions. Kotlin 2.1 or later, `minSdk` 23.
 
-The SDK is not published yet. The group `com.versionfloor` is the reversed domain `versionfloor.com` (D-90), and the host below is a placeholder.
+The SDK is not published yet. The group `com.versionfloor` is the reversed domain `versionfloor.com`.
 
 ## Install
 
@@ -85,7 +85,7 @@ Build them with `VersionFloorOptions.Builder` and pass them to `configure`.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `baseUrl` | production host (placeholder) | Decision API host. An empty string uses the default |
+| `baseUrl` | production host (`https://check.versionfloor.com`) | Decision API host. An empty string uses the default |
 | `appVersion` | `versionName` of the package | Version sent to the server |
 | `buildNumber` | `versionCode` of the package | Build sent to the server |
 | `locale` | device locale | Locale sent to the server |
@@ -98,7 +98,7 @@ Build them with `VersionFloorOptions.Builder` and pass them to `configure`.
 
 ## Failure behavior
 
-The same in all four SDKs ([plan 05, section 12](../../docs/plan/05-SECURITY-AND-RELIABILITY.md#failure-behavior)):
+The same in all four SDKs:
 
 - Fresh cache: used, no request. The cache is bound to app key, platform, version and build.
 - No cache and the request fails: `ok`. The app keeps working.
@@ -126,5 +126,5 @@ The library needs no consumer rules. `examples/android` builds a release variant
 
 - `check` includes `checkAarSize`: the release AAR of `:versionfloor` must stay at or below 153,600 bytes (150 KB). It prints the size.
 - The scenario runner reads `../contract/scenarios` and `../contract/fixtures` (system property `versionfloor.contract.dir`).
-- Publishing uses `com.vanniktech.maven.publish` against the Central Portal. Signing is applied only when `signingInMemoryKey` is set, so local builds need no key. Uploading is TASK-073 and runs from `.github/workflows/publish-android.yml` only.
+- Publishing uses `com.vanniktech.maven.publish` against the Central Portal. Signing is applied only when `signingInMemoryKey` is set, so local builds need no key. Uploading runs from `.github/workflows/publish-android.yml` only.
 - The example app is in `../examples/android`; `scripts/smoke.sh` runs its instrumented smoke on an emulator.

@@ -17,7 +17,7 @@ func safeURL(_ raw: String) -> URL? {
 }
 
 enum ResponseParser {
-    /// The validity rule of 06 section 4 plus the body size cap and the cache numbers.
+    /// The response validity rule plus the body size cap and the cache numbers.
     static func parse(_ body: Data) -> ParsedResponse? {
         guard !body.isEmpty, body.count <= maxBodyBytes,
             let doc = try? JSONDecoder().decode(JSONValue.self, from: body),

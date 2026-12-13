@@ -53,7 +53,7 @@ android {
 
 kotlin {
     explicitApi()
-    // Consumers need Kotlin 2.1 or later (D-111); ../floor-consumer proves it in CI.
+    // Consumers need Kotlin 2.1 or later; ../floor-consumer proves it in CI.
     coreLibrariesVersion = "2.2.21"
     compilerOptions {
         languageVersion.set(KotlinVersion.KOTLIN_2_2)

@@ -35,7 +35,7 @@ export interface Decision {
   fetchedAt?: Date;
 }
 
-/** The ten options of 06 section 3. */
+/** The ten options. */
 export interface Options {
   baseUrl?: string;
   appVersion?: string;

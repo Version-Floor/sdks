@@ -56,7 +56,7 @@ func makeSDK(
 @Suite struct VersionFloorTests {
     @Test func defaultsAreTheDocumentedOnes() {
         let o = VersionFloorOptions()
-        #expect(o.baseURL.absoluteString == "https://check.versionfloor.invalid")
+        #expect(o.baseURL.absoluteString == "https://check.versionfloor.com")
         #expect(o.requestTimeout == 5)
         #expect(o.autoCheck && o.enabled && !o.holdUntilFirstDecision)
         #expect(o.logLevel == .warning)
