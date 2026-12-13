@@ -33,6 +33,7 @@ class LocalDevelopmentApp : Application() {
   override fun onCreate() {
     super.onCreate()
     // region local
+    // From an Android emulator, use http://10.0.2.2:8788 instead of localhost.
     VersionFloor.configure(
       this,
       if (BuildConfig.DEBUG) "<YOUR_TESTING_APP_KEY>" else "<YOUR_PRODUCTION_APP_KEY>",
