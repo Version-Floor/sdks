@@ -39,6 +39,8 @@ node "$ROOT/tools/stub-server.mjs" --port "$STUB_PORT" --fixture force_update --
 PIDS+=($!)
 
 cd "$HERE"
+# The app imports the built package and lib/ is not committed.
+pnpm --filter @versionfloor/react-native build
 if [ "$PLATFORM" = android ]; then
   : "${ANDROID_SERIAL:?set ANDROID_SERIAL to the emulator serial this session owns}"
   ADB=(adb -s "$ANDROID_SERIAL")
