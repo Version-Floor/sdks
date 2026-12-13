@@ -1,12 +1,17 @@
 package com.versionfloor.example
 
+import android.app.Activity
+import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import java.net.URL
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -41,6 +46,30 @@ class SmokeTest {
     private fun waitFor(timeout: Long = 15_000, text: String) =
         device.wait(Until.hasObject(By.text(text)), timeout)
 
+    // A resume without a stop is no foreground transition, and a slow emulator stops late: wait for it.
+    private fun pressHomeAndAwaitStop() {
+        val stopped = CountDownLatch(1)
+        val app = context.applicationContext as Application
+        val callbacks = object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityStopped(activity: Activity) = stopped.countDown()
+            override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
+            override fun onActivityStarted(activity: Activity) = Unit
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        }
+        app.registerActivityLifecycleCallbacks(callbacks)
+        try {
+            device.pressHome()
+            assertTrue("activity stopped", stopped.await(30, TimeUnit.SECONDS))
+        } finally {
+            app.unregisterActivityLifecycleCallbacks(callbacks)
+        }
+        // The process lifecycle reports the stop 700 ms after the last pause.
+        Thread.sleep(1_500)
+    }
+
     private fun forceUpdateCase(activity: String, home: String) {
         start(activity, Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         assertTrue("title", waitFor(text = "Update required"))
@@ -57,9 +86,7 @@ class SmokeTest {
         assertTrue("button stays after back", device.hasObject(By.text("Update")))
 
         setFixture("ok")
-        device.pressHome()
-        // Let the process lifecycle report the stop before coming back (it waits 700 ms).
-        Thread.sleep(1_500)
+        pressHomeAndAwaitStop()
         start(activity, Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
         assertTrue("screen gone", device.wait(Until.gone(By.text("Update required")), 15_000))
         assertTrue("home content", device.wait(Until.hasObject(By.textContains(home)), 15_000))
