@@ -5,7 +5,7 @@
 
 # VersionFloor for Android
 
-Force update, soft update and maintenance screens for Android apps. The server decides; the SDK never compares versions. Kotlin, `minSdk` 23.
+Force update, soft update and maintenance screens for Android apps. The server decides; the SDK never compares versions. Kotlin 2.1 or later, `minSdk` 23.
 
 The SDK is not published yet. The group `com.versionfloor` is the reversed domain `versionfloor.com` (D-90), and the host below is a placeholder.
 

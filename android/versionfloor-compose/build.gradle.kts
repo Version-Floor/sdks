@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
@@ -51,7 +53,11 @@ android {
 
 kotlin {
     explicitApi()
+    // Consumers need Kotlin 2.1 or later (D-111); ../floor-consumer proves it in CI.
+    coreLibrariesVersion = "2.2.21"
     compilerOptions {
+        languageVersion.set(KotlinVersion.KOTLIN_2_2)
+        apiVersion.set(KotlinVersion.KOTLIN_2_2)
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
     }
 }

@@ -1,5 +1,5 @@
 name: Test Android SDK
-description: Unit tests, lint, API check, Dokka and AAR size, then a local publish and a build of the example against it. Needs a checked-out repository.
+description: Unit tests, lint, API check, Dokka and AAR size, then a local publish, then builds of the example and the Kotlin floor consumer. Needs a checked-out repository.
 inputs:
   sdks-root:
     description: Directory of the SDK tree, "." in the mirror and "sdks" in the monorepo.
@@ -26,3 +26,8 @@ runs:
       shell: bash
       working-directory: ${{ inputs.sdks-root }}/examples/android
       run: ./gradlew assembleDebug -PuseMavenLocal=true
+    # D-111: a dependency bump that raises the consumer's Kotlin floor fails here.
+    - name: Compile a consumer with the floor Kotlin version
+      shell: bash
+      working-directory: ${{ inputs.sdks-root }}/android/floor-consumer
+      run: ./gradlew assembleDebug
