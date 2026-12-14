@@ -12,7 +12,8 @@ This text is guidance on the behavior of the SDKs, not legal advice. The declara
 
 - Platform, version, build, locale, SDK name and version, in an analytics data point without IP address or identifier, then in daily aggregates. Retention: 3 months in the analytics store, 90 days aggregated.
 - The IP address and `User-Agent` are processed in memory by Cloudflare's network and by the decision Worker (the IP as a rate limiter key). Our code writes neither to logs, analytics, KV or the database. What Cloudflare's network and WAF keep about a request is not established.
-- `os_version` is neither evaluated, stored nor logged in V1.
+- Cloudflare's Workers Logs attach the request URL to every stored log event and offer no setting to drop it. On the decision Worker that URL holds the public app key and the request parameters (platform, version, build, locale, `os_version`), kept for up to 7 days. No IP address, user agent, cookie, token or mail address was found in stored events (staging check, 2026-12-14).
+- `os_version` is not evaluated in V1, and our code neither stores it nor writes it to a log line.
 
 ## What the SDK stores on the device
 
