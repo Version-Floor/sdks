@@ -5,6 +5,8 @@
 
 # VersionFloor SDKs
 
+Force update, soft update and maintenance mode for Flutter, React Native, iOS and Android.
+
 The product name is VersionFloor. Package names, the npm scope and the Maven group below are not registered yet.
 
 | SDK | Package | Registry | Platform floors | Directory | Status |
@@ -13,6 +15,19 @@ The product name is VersionFloor. Package names, the npm scope and the Maven gro
 | React Native and Expo | `@versionfloor/react-native` | npm | React Native 0.77, Expo SDK 54 | `react-native/` | unreleased |
 | Native iOS | `VersionFloor` | Swift Package Manager (git tags) | iOS 15 | `ios/`, `Package.swift` | unreleased |
 | Native Android | `com.versionfloor:versionfloor`, `com.versionfloor:versionfloor-compose` | Maven Central | minSdk 23 | `android/` | unreleased |
+
+## Install and configure
+
+Every SDK takes both public app keys of your app, one for Testing and one for Production, and picks one by build mode. The keys are public identifiers, not secrets, and store builds use Production. The keys are on the Install tab of your app in the dashboard, which also offers a prompt for your coding agent.
+
+| SDK | Install | Build mode switch |
+| --- | --- | --- |
+| Flutter | `flutter pub add versionfloor` | `kDebugMode` |
+| React Native and Expo | `npm install @versionfloor/react-native` | `__DEV__` |
+| Native iOS | `.package(url: "https://github.com/Version-Floor/sdks.git", from: "0.1.0")` | `#if DEBUG` |
+| Native Android | `implementation("com.versionfloor:versionfloor:0.1.0")` | `BuildConfig.DEBUG` |
+
+Each SDK directory has a README with the full steps. Docs: [quickstarts](https://versionfloor.com/docs/quickstart/flutter/) and the [playground](https://versionfloor.com/playground/). Licence: [MIT](LICENSE).
 
 ## Contract kit
 

@@ -65,7 +65,7 @@ kotlin {
 mavenPublishing {
     pom {
         name.set("VersionFloor Android SDK")
-        description.set("Release control SDK for Android: force update, soft update and maintenance screens driven by the VersionFloor decision API.")
+        description.set("Force update, soft update and maintenance mode for Flutter, React Native, iOS and Android.")
         inceptionYear.set("2026")
     }
 }

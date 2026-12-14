@@ -5,13 +5,21 @@
 
 # VersionFloor for Android
 
-Force update, soft update and maintenance screens for Android apps. The server decides; the SDK never compares versions. Kotlin 2.1 or later, `minSdk` 23.
+## What it does
 
-The SDK is not published yet. The group `com.versionfloor` is the reversed domain `versionfloor.com`.
+Force update, soft update and maintenance mode for Flutter, React Native, iOS and Android.
+
+The server decides; the SDK asks it, caches the answer and shows the screen. It never compares versions on the device.
+
+## Requirements
+
+- Kotlin 2.1 or later and `minSdk` 23 or higher.
+- The `INTERNET` permission in your manifest.
+- The Jetpack Compose module needs `compileSdk` 36.
 
 ## Install
 
-```kotlin
+```kotlin install
 dependencies {
     implementation("com.versionfloor:versionfloor:0.1.0")
     // Only for Jetpack Compose apps that want the `VersionFloor { }` gate:
@@ -19,27 +27,119 @@ dependencies {
 }
 ```
 
-The core artifact depends on `kotlinx-coroutines`, `androidx.lifecycle:lifecycle-process` and the Kotlin standard library only. The Compose module needs `compileSdk` 36 (activity-compose 1.12.4). The app needs the `INTERNET` permission.
+The core artifact depends on `kotlinx-coroutines`, `androidx.lifecycle:lifecycle-process` and the Kotlin standard library only.
 
-## Quickstart
+## Configure with your app keys
 
-Configure once, in `Application.onCreate`. This does no disk or network work on the calling thread.
+Configure once, in `Application.onCreate`. This does no disk or network work on the calling thread. The testing key is used in debug builds (`BuildConfig.DEBUG`) and the production key in release builds. `BuildConfig` needs `buildFeatures { buildConfig = true }` in the module build file, and your manifest must name the class (`android:name=".MyApp"` on `<application>`). The app keys are public identifiers, not secrets. Your app has one key for Testing and one for Production, both on the Install tab. Store builds use Production.
 
-```kotlin
-class App : Application() {
-    override fun onCreate() {
-        super.onCreate()
-        VersionFloor.configure(this, "vf_pub_...")
-        VersionFloorPresenter.attach(this) // default screens over View activities
-    }
+```kotlin source="sdks/examples/android/app/src/main/kotlin/com/versionfloor/example/QuickstartSnippets.kt#configure"
+import android.app.Application
+import com.versionfloor.VersionFloor
+import com.versionfloor.ui.VersionFloorPresenter
+
+class MyApp : Application() {
+  override fun onCreate() {
+    super.onCreate()
+    VersionFloor.configure(
+      this,
+      if (BuildConfig.DEBUG) "<YOUR_TESTING_APP_KEY>" else "<YOUR_PRODUCTION_APP_KEY>",
+    )
+    // Draws the default screens over View activities; without it the SDK stays headless.
+    VersionFloorPresenter.attach(this)
+  }
 }
 ```
 
 Without `VersionFloorPresenter.attach` the SDK stays headless: it checks and publishes decisions but draws nothing.
 
+## Add the gate UI
+
 ### Views
 
-`attach` shows the default screens as dialog cards over the dimmed resumed activity. Force update and maintenance cannot be dismissed: back and a tap outside do nothing. Pass a `VersionFloorUi` to change the theme or replace one screen:
+`attach` in the snippet above shows the default screens as dialog cards over the dimmed, resumed activity. Force update and maintenance cannot be dismissed: back and a tap outside do nothing. To change the theme or replace one screen, see "Views theme" below.
+
+### Jetpack Compose
+
+Wrap the app content. The gate draws the screens itself, so the presenter skips that activity.
+
+```kotlin source="sdks/examples/android/app/src/main/kotlin/com/versionfloor/example/QuickstartCompose.kt#compose"
+class MainActivity : ComponentActivity() {
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    setContent {
+      VersionFloor {
+        MyContent()
+      }
+    }
+  }
+}
+```
+
+## Verify the first check
+
+Run a debug build with the testing key. The Install tab of your app changes from "Waiting for the first check" to "First check received" within a few seconds. To see a screen, publish a force update rule that matches your version to Testing.
+
+## Custom UI with the headless API
+
+```kotlin source="sdks/examples/android/app/src/main/kotlin/com/versionfloor/example/QuickstartSnippets.kt#headless"
+val current = VersionFloor.decision.value // StateFlow<Decision>
+val fresh = VersionFloor.check(force = true) // suspend, never throws
+```
+
+From Java, use the callbacks described under "Java callbacks" below. `Decision.status` is `OK`, `SOFT_UPDATE`, `FORCE_UPDATE` or `MAINTENANCE`; `Decision.source` is `NETWORK`, `CACHE`, `STALE_CACHE` or `FALLBACK`. `VersionFloor.openStore()` and `openMaintenanceLink()` open the URLs of the current decision (a Play URL opens `market://` first and falls back to `https`). `dismissSoftUpdate()` hides a soft update and `reset()` clears the stored record.
+
+## Links
+
+- [Quickstart](https://versionfloor.com/docs/quickstart/android/)
+- [Playground](https://versionfloor.com/playground/): try a decision without an app.
+- [Licence](https://github.com/Version-Floor/sdks/blob/main/LICENSE): MIT.
+- [Changelog](https://github.com/Version-Floor/sdks/blob/main/android/CHANGELOG.md)
+- [Privacy](https://github.com/Version-Floor/sdks/blob/main/PRIVACY.md): what a check sends and stores.
+
+## Set up with a coding agent
+
+Paste this prompt into your own coding agent. It installs the SDK and tells you what it changed, and it never needs a secret key.
+Replace both key placeholders with the keys shown on the Install tab of your app, or copy the prompt from the Install tab with your keys already filled in.
+
+```text
+Add VersionFloor force update to this Android app.
+
+Facts about VersionFloor (do not change them):
+- The server decides everything. The app never compares versions and never contains update rules. Do not write any version comparison, parsing or "is outdated" logic. The SDK reads the app version and build itself: do not pass or hardcode a version unless a step below says so. Let the SDK show its own screens.
+- App keys are public identifiers and are safe in the app. Use the two keys below. Never ask me for, write down or search for a key that starts with vf_sec_; the SDK does not need it.
+- The testing key is for debug builds and the production key for store builds, chosen by build mode in the snippet below.
+
+This app in VersionFloor: iOS bundle ID not set, App Store ID not set, Android package not set. If this project's identifiers differ, stop and ask me before changing anything.
+
+Steps:
+1. Read the quickstart for Android: https://versionfloor.com/docs/quickstart/android/ . If you cannot fetch it, use the snippet here and the README inside the installed package. Where the install line below has a <VERSION> placeholder, use the latest version the quickstart lists.
+2. Install:
+implementation("com.versionfloor:versionfloor:<VERSION>")
+3. Initialize exactly as below. Keep both keys; do not merge them into one.
+import android.app.Application
+import com.versionfloor.VersionFloor
+import com.versionfloor.ui.VersionFloorPresenter
+
+class MyApp : Application() {
+  override fun onCreate() {
+    super.onCreate()
+    VersionFloor.configure(
+      this,
+      if (BuildConfig.DEBUG) "<YOUR_TESTING_APP_KEY>" else "<YOUR_PRODUCTION_APP_KEY>",
+    )
+    // Draws the default screens over View activities; without it the SDK stays headless.
+    VersionFloorPresenter.attach(this)
+  }
+}
+4. In a Jetpack Compose app, also add the versionfloor-compose artifact and wrap your content in VersionFloor { ... } (import com.versionfloor.compose.VersionFloor). The gate draws the screens itself and the presenter skips that activity.
+5. Do not call the VersionFloor decision API yourself with these keys, for example with curl. It would register a first check although no app ran.
+6. Verify: run the project's type-check or build and fix errors you caused. Then run the app in a debug build on a simulator or emulator, so the SDK makes its own first check.
+7. Tell me the files you changed, anything you were unsure about, and that the first check shows under Install in the VersionFloor dashboard, as "Testing" (debug builds).
+Leave the changes uncommitted. Work on a new branch only if I ask.
+```
+
+## Views theme
 
 ```kotlin
 VersionFloorPresenter.attach(
@@ -50,34 +150,15 @@ VersionFloorPresenter.attach(
 )
 ```
 
-### Jetpack Compose
+## Java callbacks
 
-Wrap the app content. The gate draws the screens itself, so the presenter skips that activity.
-
-```kotlin
-setContent {
-    VersionFloor {
-        MyApp()
-    }
-}
-```
-
-### Headless
-
-```kotlin
-val decision = VersionFloor.decision.value          // StateFlow<Decision>
-val fresh = VersionFloor.check(force = true)        // suspend, never throws
-```
-
-From Java, use the callbacks, which run on the main thread:
+The callbacks run on the main thread:
 
 ```java
 VersionFloor.check(decision -> { /* ... */ });
 ListenerHandle handle = VersionFloor.addDecisionListener(decision -> { /* ... */ });
 handle.remove();
 ```
-
-`Decision.status` is `OK`, `SOFT_UPDATE`, `FORCE_UPDATE` or `MAINTENANCE`; `Decision.source` is `NETWORK`, `CACHE`, `STALE_CACHE` or `FALLBACK`. `VersionFloor.openStore()` and `openMaintenanceLink()` open the URLs of the current decision (a Play URL opens `market://` first and falls back to `https`). `dismissSoftUpdate()` hides a soft update and `reset()` clears the stored record.
 
 ## Options
 
@@ -109,7 +190,7 @@ The same in all four SDKs:
 
 ## Privacy
 
-A check sends platform, version, build, locale and `os_version` (`Build.VERSION.RELEASE`), plus the header `X-VersionFloor-SDK`. The SDK sets no `User-Agent`, creates no device, user or install identifier, and stores the last decision and the soft update dismissals in `SharedPreferences` (`reset()` removes them). The AAR ships no privacy manifest. Details and the Google Play Data safety guidance: [PRIVACY.md](../PRIVACY.md).
+A check sends platform, version, build, locale and `os_version` (`Build.VERSION.RELEASE`), plus the header `X-VersionFloor-SDK`. The SDK sets no `User-Agent`, creates no device, user or install identifier, and stores the last decision and the soft update dismissals in `SharedPreferences` (`reset()` removes them). The AAR ships no privacy manifest. Details and the Google Play Data safety guidance: [PRIVACY.md](https://github.com/Version-Floor/sdks/blob/main/PRIVACY.md).
 
 ## ProGuard and R8
 

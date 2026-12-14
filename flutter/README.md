@@ -5,43 +5,126 @@
 
 # VersionFloor for Flutter
 
-Force update, soft update and maintenance mode for Flutter apps. The VersionFloor service decides; this package asks it, caches the answer and shows the screen.
+## What it does
 
-- Pure Dart, no platform code. iOS and Android.
-- Requires Flutter 3.38 and Dart 3.10.
-- The server evaluates your rules. The package never parses or compares versions.
+Force update, soft update and maintenance mode for Flutter, React Native, iOS and Android.
+
+The VersionFloor service decides; this package asks it, caches the answer and shows the screen. It never parses or compares versions on the device.
+
+## Requirements
+
+- Flutter 3.38 or later and Dart 3.10 or later.
+- iOS and Android. Pure Dart, no platform code.
+- On Android, the `INTERNET` permission in `android/app/src/main/AndroidManifest.xml`. A new Flutter project declares it only for debug and profile builds, so a release build needs this line.
 
 ## Install
 
-```sh
+```sh command
 flutter pub add versionfloor
 ```
 
-## Use
+## Configure with your app keys
 
-Configure once at start, then put `VersionFloorScope` in the app builder so the dialogs are drawn over the whole app, which stays visible behind a dim scrim:
+Call `VersionFloor.configure` once at start. The testing key is used in debug builds (`kDebugMode`) and the production key in release builds. The app keys are public identifiers, not secrets. Your app has one key for Testing and one for Production, both on the Install tab. Store builds use Production.
 
-```dart
+```dart source="sdks/examples/flutter/lib/quickstart.dart#configure"
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:versionfloor/versionfloor.dart';
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  VersionFloor.configure('vf_pub_your_app_key');
+  VersionFloor.configure(
+    kDebugMode
+      ? '<YOUR_TESTING_APP_KEY>'
+      : '<YOUR_PRODUCTION_APP_KEY>',
+  );
   runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      builder: (context, child) => VersionFloorScope(child: child),
-      home: const Scaffold(body: Center(child: Text('Hello'))),
-    );
-  }
-}
+// In MaterialApp or CupertinoApp:
+//   builder: (context, child) => VersionFloorScope(child: child),
 ```
 
-The app key is a public identifier, not a secret. `CupertinoApp.builder` works the same way.
+## Add the gate UI
+
+Put `VersionFloorScope` in the `builder` of your `MaterialApp` or `CupertinoApp`. The dialogs are drawn over the whole app, which stays visible behind a dim scrim.
+
+```dart source="sdks/examples/flutter/lib/quickstart.dart#gate"
+return MaterialApp(
+  builder: (context, child) => VersionFloorScope(child: child),
+  home: const Scaffold(body: Center(child: Text('Hello'))),
+);
+```
+
+## Verify the first check
+
+Run a debug build with the testing key. The Install tab of your app changes from "Waiting for the first check" to "First check received" within a few seconds. To see a screen, publish a force update rule that matches your version to Testing.
+
+## Custom UI with the headless API
+
+Without the gate widget, listen to the decision and draw your own screens:
+
+```dart source="sdks/examples/flutter/lib/quickstart.dart#headless"
+VersionFloor.instance.decision.addListener(() {
+  final decision = VersionFloor.instance.decision.value;
+  if (decision.status == VfStatus.forceUpdate) {
+    debugPrint('blocked: ${decision.update?.title}');
+  }
+});
+```
+
+`VersionFloor.instance.check()` forces a new check. `openStore()`, `dismissSoftUpdate()`, `openMaintenanceLink()` and `reset()` are available on the instance. To replace one default screen, see "Custom screens and theme" below.
+
+## Links
+
+- [Quickstart](https://versionfloor.com/docs/quickstart/flutter/)
+- [Playground](https://versionfloor.com/playground/): try a decision without an app.
+- [Licence](https://github.com/Version-Floor/sdks/blob/main/LICENSE): MIT.
+- [Changelog](https://github.com/Version-Floor/sdks/blob/main/flutter/CHANGELOG.md)
+- [Privacy](https://github.com/Version-Floor/sdks/blob/main/PRIVACY.md): what a check sends and stores.
+
+## Set up with a coding agent
+
+Paste this prompt into your own coding agent. It installs the SDK and tells you what it changed, and it never needs a secret key.
+Replace both key placeholders with the keys shown on the Install tab of your app, or copy the prompt from the Install tab with your keys already filled in.
+
+```text
+Add VersionFloor force update to this Flutter app.
+
+Facts about VersionFloor (do not change them):
+- The server decides everything. The app never compares versions and never contains update rules. Do not write any version comparison, parsing or "is outdated" logic. The SDK reads the app version and build itself: do not pass or hardcode a version unless a step below says so. Let the SDK show its own screens.
+- App keys are public identifiers and are safe in the app. Use the two keys below. Never ask me for, write down or search for a key that starts with vf_sec_; the SDK does not need it.
+- The testing key is for debug builds and the production key for store builds, chosen by build mode in the snippet below.
+
+This app in VersionFloor: iOS bundle ID not set, App Store ID not set, Android package not set. If this project's identifiers differ, stop and ask me before changing anything.
+
+Steps:
+1. Read the quickstart for Flutter: https://versionfloor.com/docs/quickstart/flutter/ . If you cannot fetch it, use the snippet here and the README inside the installed package. Where the install line below has a <VERSION> placeholder, use the latest version the quickstart lists.
+2. Install:
+flutter pub add versionfloor
+3. Initialize exactly as below. Keep both keys; do not merge them into one.
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:versionfloor/versionfloor.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  VersionFloor.configure(
+    kDebugMode
+      ? '<YOUR_TESTING_APP_KEY>'
+      : '<YOUR_PRODUCTION_APP_KEY>',
+  );
+  runApp(const MyApp());
+}
+
+// In MaterialApp or CupertinoApp:
+//   builder: (context, child) => VersionFloorScope(child: child),
+4. Do not call the VersionFloor decision API yourself with these keys, for example with curl. It would register a first check although no app ran.
+5. Verify: run the project's type-check or build and fix errors you caused. Then run the app in a debug build on a simulator or emulator, so the SDK makes its own first check.
+6. Tell me the files you changed, anything you were unsure about, and that the first check shows under Install in the VersionFloor dashboard, as "Testing" (debug builds).
+Leave the changes uncommitted. Work on a new branch only if I ask.
+```
 
 ## Options
 
@@ -60,39 +143,6 @@ Pass them as `VfOptions` to `VersionFloor.configure(appKey, options: ...)`.
 | `logLevel` | `VfLogLevel.warning` | Log verbosity. |
 | `onError` | none | Receives errors the SDK handled internally. |
 
-```dart
-void configureWithOptions() {
-  VersionFloor.configure(
-    'vf_pub_your_app_key',
-    options: VfOptions(
-      baseUrl: vfExampleBaseUrl,
-      requestTimeout: const Duration(seconds: 5),
-      autoCheck: true,
-      enabled: true,
-      holdUntilFirstDecision: false,
-      logLevel: VfLogLevel.warning,
-      onError: (error, stackTrace) => debugPrint('versionfloor: $error'),
-    ),
-  );
-}
-```
-
-## Headless use
-
-Without the gate widget, listen to the decision and draw your own screens:
-
-```dart
-void listenHeadless() {
-  VersionFloor.instance.decision.addListener(() {
-    final decision = VersionFloor.instance.decision.value;
-    if (decision.status == VfStatus.forceUpdate) {
-      debugPrint('blocked: ${decision.update?.title}');
-    }
-  });
-}
-```
-
-`VersionFloor.instance.check()` forces a new check. `openStore()`, `dismissSoftUpdate()`, `openMaintenanceLink()` and `reset()` are available on the instance.
 
 ## Custom screens and theme
 
@@ -132,4 +182,4 @@ The first check never blocks the first frame unless `holdUntilFirstDecision` is 
 
 ## Privacy
 
-The package sends the platform, app version, build, locale and OS version with the app key, and the header `X-VersionFloor-SDK`. It creates no device, user or install identifier. It stores the last decision and soft update dismissals on the device; `reset()` removes them. Details: [`PRIVACY.md`](../PRIVACY.md).
+The package sends the platform, app version, build, locale and OS version with the app key, and the header `X-VersionFloor-SDK`. It creates no device, user or install identifier. It stores the last decision and soft update dismissals on the device; `reset()` removes them. Details: [`PRIVACY.md`](https://github.com/Version-Floor/sdks/blob/main/PRIVACY.md).

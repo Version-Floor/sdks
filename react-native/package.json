@@ -1,7 +1,14 @@
 {
   "name": "@versionfloor/react-native",
   "version": "0.1.0",
-  "description": "VersionFloor force update, soft update and maintenance mode for React Native and Expo.",
+  "description": "Force update, soft update and maintenance mode for Flutter, React Native, iOS and Android.",
+  "keywords": [
+    "force-update",
+    "soft-update",
+    "maintenance-mode",
+    "app-update",
+    "release-management"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
