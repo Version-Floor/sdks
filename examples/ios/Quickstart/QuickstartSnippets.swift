@@ -36,6 +36,31 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   }
 }
 
+func themedApp() -> some View {
+  // region theme
+  ContentView().versionFloor(
+    theme: VersionFloorTheme(
+      logo: Image("Logo"),
+      backgroundColor: Color(red: 0.06, green: 0.09, blue: 0.16),
+      textColor: .white,
+      accentColor: .purple,
+      onAccentColor: .white,
+      titleFont: .system(size: 24, weight: .bold)
+    )
+  )
+  // endregion theme
+}
+
+func replacedScreenApp() -> some View {
+  // region builder
+  ContentView().versionFloor(
+    maintenance: { decision, _ in
+      AnyView(Text(decision.maintenance?.title ?? "Back soon"))
+    }
+  )
+  // endregion builder
+}
+
 func localDevelopment() {
   // region local
   #if DEBUG

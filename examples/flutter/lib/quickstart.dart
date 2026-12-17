@@ -33,6 +33,49 @@ class MyApp extends StatelessWidget {
   }
 }
 
+class ThemedApp extends StatelessWidget {
+  const ThemedApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    // region theme
+    return MaterialApp(
+      builder: (context, child) => VersionFloorScope(
+        theme: VfTheme(
+          logo: Image.asset('assets/logo.png', height: 48),
+          backgroundColor: const Color(0xFF101828),
+          textColor: Colors.white,
+          accentColor: const Color(0xFF7C5CFF),
+          onAccentColor: Colors.white,
+          titleStyle: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+        ),
+        child: child,
+      ),
+      home: const Scaffold(body: Center(child: Text('Hello'))),
+    );
+    // endregion theme
+  }
+}
+
+class ReplacedScreenApp extends StatelessWidget {
+  const ReplacedScreenApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    // region builder
+    return MaterialApp(
+      builder: (context, child) => VersionFloorScope(
+        maintenanceBuilder: (context, decision, actions) => Scaffold(
+          body: Center(child: Text(decision.maintenance?.title ?? 'Back soon')),
+        ),
+        child: child,
+      ),
+      home: const Scaffold(body: Center(child: Text('Hello'))),
+    );
+    // endregion builder
+  }
+}
+
 void localDevelopment() {
   // region local
   VersionFloor.configure(

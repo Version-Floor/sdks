@@ -11,6 +11,12 @@ implementation("com.versionfloor:versionfloor-compose:<VERSION>")
 // endregion gradle-compose
 */
 
+import android.graphics.Color
+import android.widget.TextView
+import com.versionfloor.ui.VersionFloorTheme
+import com.versionfloor.ui.VersionFloorUi
+import com.versionfloor.ui.VersionFloorViewFactory
+
 // region configure
 import android.app.Application
 import com.versionfloor.VersionFloor
@@ -28,6 +34,42 @@ class MyApp : Application() {
   }
 }
 // endregion configure
+
+class ThemedApp : Application() {
+  override fun onCreate() {
+    super.onCreate()
+    // region theme
+    val ui = VersionFloorUi.Builder()
+      .theme(
+        VersionFloorTheme(
+          // logo = getDrawable(R.drawable.logo),
+          backgroundColor = Color.parseColor("#101828"),
+          textColor = Color.WHITE,
+          accentColor = Color.parseColor("#7C5CFF"),
+          onAccentColor = Color.WHITE,
+        ),
+      )
+      .build()
+    VersionFloorPresenter.attach(this, ui)
+    // endregion theme
+  }
+}
+
+class ReplacedScreenApp : Application() {
+  override fun onCreate() {
+    super.onCreate()
+    // region builder
+    val ui = VersionFloorUi.Builder()
+      .maintenance(
+        VersionFloorViewFactory { activity, decision, _ ->
+          TextView(activity).apply { text = decision.maintenance?.title ?: "Back soon" }
+        },
+      )
+      .build()
+    VersionFloorPresenter.attach(this, ui)
+    // endregion builder
+  }
+}
 
 class LocalDevelopmentApp : Application() {
   override fun onCreate() {
