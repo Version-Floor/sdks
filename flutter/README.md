@@ -100,7 +100,7 @@ Facts about VersionFloor (do not change them):
 This app in VersionFloor: iOS bundle ID not set, App Store ID not set, Android package not set. If this project's identifiers differ, stop and ask me before changing anything.
 
 Steps:
-1. Read the quickstart for Flutter: https://versionfloor.com/docs/quickstart/flutter/ . If you cannot fetch it, use the snippet here and the README inside the installed package. Where the install line below has a <VERSION> placeholder, use the latest version the quickstart lists.
+1. Read the quickstart for Flutter: https://versionfloor.com/docs/quickstart/flutter/ . If you cannot fetch it, use the snippet here and the README inside the installed package.
 2. Install:
 flutter pub add versionfloor
 3. Initialize exactly as below. Keep both keys; do not merge them into one.

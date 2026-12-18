@@ -108,9 +108,9 @@ Facts about VersionFloor (do not change them):
 This app in VersionFloor: iOS bundle ID not set, App Store ID not set, Android package not set. If this project's identifiers differ, stop and ask me before changing anything.
 
 Steps:
-1. Read the quickstart for iOS: https://versionfloor.com/docs/quickstart/ios/ . If you cannot fetch it, use the snippet here and the README inside the installed package. Where the install line below has a <VERSION> placeholder, use the latest version the quickstart lists.
+1. Read the quickstart for iOS: https://versionfloor.com/docs/quickstart/ios/ . If you cannot fetch it, use the snippet here and the README inside the installed package.
 2. Install:
-// Xcode: File > Add Package Dependencies, then add the VersionFloor package to your app target.
+// Xcode: File > Add Package Dependencies, enter https://github.com/Version-Floor/sdks.git, choose Up to Next Major Version from 0.1.0, then add the VersionFloor product to your app target.
 3. Initialize exactly as below. Keep both keys; do not merge them into one.
 import SwiftUI
 import VersionFloor
