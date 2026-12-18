@@ -7,14 +7,14 @@
 
 Force update, soft update and maintenance mode for Flutter, React Native, iOS and Android.
 
-The product name is VersionFloor. Package names, the npm scope and the Maven group below are not registered yet.
+The product name is VersionFloor. All four SDKs are published as 0.1.0 pre-releases.
 
 | SDK | Package | Registry | Platform floors | Directory | Status |
 | --- | --- | --- | --- | --- | --- |
-| Flutter | `versionfloor` | pub.dev | Flutter 3.38, Dart 3.10, iOS and Android | `flutter/` | unreleased |
-| React Native and Expo | `@versionfloor/react-native` | npm | React Native 0.77, Expo SDK 54 | `react-native/` | unreleased |
-| Native iOS | `VersionFloor` | Swift Package Manager (git tags) | iOS 15 | `ios/`, `Package.swift` | unreleased |
-| Native Android | `com.versionfloor:versionfloor`, `com.versionfloor:versionfloor-compose` | Maven Central | minSdk 23 | `android/` | unreleased |
+| Flutter | `versionfloor` | pub.dev | Flutter 3.38, Dart 3.10, iOS and Android | `flutter/` | 0.1.0 |
+| React Native and Expo | `@versionfloor/react-native` | npm | React Native 0.77, Expo SDK 54 | `react-native/` | 0.1.0 |
+| Native iOS | `VersionFloor` | Swift Package Manager (git tags) | iOS 15 | `ios/`, `Package.swift` | 0.1.0 (tag `0.1.0`) |
+| Native Android | `com.versionfloor:versionfloor`, `com.versionfloor:versionfloor-compose` | Maven Central | minSdk 23 | `android/` | 0.1.0 |
 
 ## Install and configure
 
