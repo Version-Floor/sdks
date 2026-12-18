@@ -1,5 +1,5 @@
 /// Package version, sent in the X-VersionFloor-SDK header. Keep equal to pubspec.yaml.
-const String vfSdkVersion = '0.1.0';
+const String vfSdkVersion = '0.1.1';
 
 /// Production decision host.
 const String vfDefaultBaseUrl = 'https://check.versionfloor.com';

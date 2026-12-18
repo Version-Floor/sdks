@@ -176,9 +176,11 @@ class DecisionClientHttpTest {
     }
 
     @Test
-    fun aRedirectIsNotFollowed() {
-        handler = { _, _ -> Reply(302, headers = mapOf("Location" to "${server.baseUrl}/elsewhere")) }
-        assertNull(fetch().response)
-        assertEquals(1, hits.size)
+    fun aRedirectIsFollowed() {
+        handler = { _, n ->
+            if (n == 1) Reply(302, headers = mapOf("Location" to "${server.baseUrl}/elsewhere")) else Reply(200, fixtureBytes("force_update.json"))
+        }
+        assertNotNull(fetch().response)
+        assertEquals(listOf("/v1/apps/$TEST_APP_KEY/decision", "/elsewhere"), hits.map { it.path })
     }
 }

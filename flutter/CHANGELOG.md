@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- `pubspec.yaml` declares `platforms: android, ios`, so pub.dev no longer lists desktop as supported.
+
 ## 0.1.0
 
 - First public pre-release (0.x). The default decision host is `https://check.versionfloor.com`.

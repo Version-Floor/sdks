@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- The core artifact (`versionfloor`) now declares `compileSdk` 34 as its minimum in the AAR metadata (0.1.0 declared 36), so apps that compile against 34 or 35 can add it. `versionfloor-compose` still needs 36.
+- Checks follow HTTP redirects under the platform's `HttpURLConnection` rules, as the iOS, Flutter and React Native SDKs follow theirs (0.1.0 treated a redirect as a failed check).
+
 ## 0.1.0
 
 First public pre-release (0.x). The default decision host is `https://check.versionfloor.com`.

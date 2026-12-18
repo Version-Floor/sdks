@@ -2,7 +2,7 @@
 
 Cell values: `todo`, `done` or `n/a` with a reason. An SDK is at parity when every row is `done` or `n/a` (see the parity rules). Cells still `todo` are waiting for the budget measurements and the device checklist.
 
-Release state: all four SDKs are at version 0.1.0 (`pubspec.yaml`, `react-native/package.json`, `android/gradle.properties`, git tag `0.1.0` for iOS, `SDK_VERSION` and `vfSdkVersion` constants). The default decision host is `https://check.versionfloor.com` in all four.
+Release state: iOS and React Native are at 0.1.0, Flutter and Android at 0.1.1 (`pubspec.yaml`, `react-native/package.json`, `android/gradle.properties`, git tag `0.1.0` for iOS, `SDK_VERSION` and `vfSdkVersion` constants). The default decision host is `https://check.versionfloor.com` in all four.
 
 ## Capabilities
 
@@ -253,7 +253,7 @@ The `User-Agent` values in `PRIVACY.md` for iOS and Android were seen again in t
 
 ### Version alignment and privacy
 
-All four packages are at `0.1.0` (`pubspec.yaml`, `package.json`, `VERSION_NAME` in `android/gradle.properties`, the iOS `sdkVersion` constant) and each header value carries that version. `PRIVACY.md` has four complete rows and both store sections, no `todo` cell, and each README links it.
+The packages are at `0.1.0` (iOS, React Native) and `0.1.1` (Flutter, Android) (`pubspec.yaml`, `package.json`, `VERSION_NAME` in `android/gradle.properties`, the iOS `sdkVersion` constant) and each header value carries that version. `PRIVACY.md` has four complete rows and both store sections, no `todo` cell, and each README links it.
 
 ### Open gaps
 

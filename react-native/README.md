@@ -19,11 +19,20 @@ TypeScript only, no native code: it runs in bare apps, Expo development builds a
 
 ## Install
 
+For a bare React Native app (no Expo), install the SDK with two helpers: `react-native-device-info` (the app version; without a version source no check is sent unless you pass `appVersion` yourself) and AsyncStorage (keeps the cache across restarts). Then link the iOS pods:
+
+```sh command
+npm install @versionfloor/react-native react-native-device-info @react-native-async-storage/async-storage
+cd ios && pod install
+```
+
+In an Expo app, install the SDK first:
+
 ```sh command
 npm install @versionfloor/react-native
 ```
 
-In an Expo app, add the helpers with the Expo installer so the versions match your SDK:
+Then add the helpers with the Expo installer so the versions match your SDK:
 
 ```sh command
 npx expo install expo-application expo-localization @react-native-async-storage/async-storage
@@ -102,7 +111,8 @@ This app in VersionFloor: iOS bundle ID not set, App Store ID not set, Android p
 Steps:
 1. Read the quickstart for React Native: https://versionfloor.com/docs/quickstart/react-native/ . If you cannot fetch it, use the snippet here and the README inside the installed package.
 2. Install:
-npm install @versionfloor/react-native
+npm install @versionfloor/react-native react-native-device-info @react-native-async-storage/async-storage
+cd ios && pod install
 3. Initialize exactly as below. Keep both keys; do not merge them into one.
 import { VersionFloorProvider } from '@versionfloor/react-native';
 

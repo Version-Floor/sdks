@@ -15,15 +15,15 @@ The server decides; the SDK asks it, caches the answer and shows the screen. It 
 
 - Kotlin 2.1 or later and `minSdk` 23 or higher.
 - The `INTERNET` permission in your manifest.
-- The Jetpack Compose module needs `compileSdk` 36.
+- The core artifact needs `compileSdk` 34 or higher. The Jetpack Compose module needs `compileSdk` 36.
 
 ## Install
 
 ```kotlin install
 dependencies {
-    implementation("com.versionfloor:versionfloor:0.1.0")
+    implementation("com.versionfloor:versionfloor:0.1.1")
     // Only for Jetpack Compose apps that want the `VersionFloor { }` gate:
-    implementation("com.versionfloor:versionfloor-compose:0.1.0")
+    implementation("com.versionfloor:versionfloor-compose:0.1.1")
 }
 ```
 
@@ -115,7 +115,7 @@ This app in VersionFloor: iOS bundle ID not set, App Store ID not set, Android p
 Steps:
 1. Read the quickstart for Android: https://versionfloor.com/docs/quickstart/android/ . If you cannot fetch it, use the snippet here and the README inside the installed package.
 2. Install:
-implementation("com.versionfloor:versionfloor:0.1.0")
+implementation("com.versionfloor:versionfloor:0.1.1")
 3. Initialize exactly as below. Keep both keys; do not merge them into one.
 import android.app.Application
 import com.versionfloor.VersionFloor
@@ -132,7 +132,7 @@ class MyApp : Application() {
     VersionFloorPresenter.attach(this)
   }
 }
-4. In a Jetpack Compose app, also add com.versionfloor:versionfloor-compose:0.1.0 and wrap your content in VersionFloor { ... } (import com.versionfloor.compose.VersionFloor). The gate draws the screens itself and the presenter skips that activity.
+4. In a Jetpack Compose app, also add com.versionfloor:versionfloor-compose:0.1.1 and wrap your content in VersionFloor { ... } (import com.versionfloor.compose.VersionFloor). The gate draws the screens itself and the presenter skips that activity.
 5. Do not call the VersionFloor decision API yourself with these keys, for example with curl. It would register a first check although no app ran.
 6. Verify: run the project's type-check or build and fix errors you caused. Then run the app in a debug build on a simulator or emulator, so the SDK makes its own first check.
 7. Tell me the files you changed, anything you were unsure about, and that the first check shows under Install in the VersionFloor dashboard, as "Testing" (debug builds).

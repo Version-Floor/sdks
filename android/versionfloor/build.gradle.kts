@@ -15,6 +15,8 @@ android {
     defaultConfig {
         minSdk = 23
         testOptions.targetSdk = 35
+        // lifecycle-process 2.9.4 needs compileSdk 34; without this AGP writes the module's own 36.
+        aarMetadata { minCompileSdk = 34 }
     }
 
     compileOptions {

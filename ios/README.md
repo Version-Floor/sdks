@@ -24,7 +24,7 @@ Swift Package Manager, in Xcode (File > Add Package Dependencies) or in `Package
 .package(url: "https://github.com/Version-Floor/sdks.git", from: "0.1.0")
 ```
 
-Then add the `VersionFloor` product to your app target.
+Then add the `VersionFloor` product to your app target. In a `Package.swift`, write `.product(name: "VersionFloor", package: "sdks")` in the target dependencies, because the package identity is `sdks`.
 
 ## Configure with your app keys
 

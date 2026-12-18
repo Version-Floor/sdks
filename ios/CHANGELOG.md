@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.1.0] - unreleased
+## 0.1.0
 
 - Default decision host `https://check.versionfloor.com`; the first tag is `0.1.0`.
 - Core: decision client, cache, state machine and soft update dismissals, with no third-party dependency.

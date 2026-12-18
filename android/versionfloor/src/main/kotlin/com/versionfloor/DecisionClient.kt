@@ -94,7 +94,7 @@ internal class DecisionClient(
     private fun encode(value: String) = URLEncoder.encode(value, "UTF-8").replace("+", "%20")
 }
 
-/** `HttpURLConnection` transport: no HTTP cache, no redirects, one custom header. */
+/** `HttpURLConnection` transport: no HTTP cache, redirects followed by the platform rules, one custom header. */
 internal class HttpUrlConnectionTransport : Transport {
     override fun get(request: Request): TransportResult {
         val timeout = request.timeoutMillis.coerceIn(1, Int.MAX_VALUE.toLong()).toInt()
@@ -125,7 +125,7 @@ internal class HttpUrlConnectionTransport : Transport {
             holder.set(connection)
             connection.requestMethod = "GET"
             connection.useCaches = false
-            connection.instanceFollowRedirects = false
+            connection.instanceFollowRedirects = true
             connection.connectTimeout = timeout
             connection.readTimeout = timeout
             request.headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }

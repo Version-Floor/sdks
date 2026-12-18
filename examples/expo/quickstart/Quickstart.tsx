@@ -23,6 +23,7 @@ function RootNavigator() {
 export function LocalDevelopment() {
   // region local
   return (
+    // From an Android emulator, use http://10.0.2.2:8788 instead of localhost.
     <VersionFloorProvider
       appKey={__DEV__ ? '<YOUR_TESTING_APP_KEY>' : '<YOUR_PRODUCTION_APP_KEY>'}
       options={{ baseUrl: 'http://localhost:8788' }}

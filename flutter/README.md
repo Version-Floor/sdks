@@ -74,7 +74,7 @@ VersionFloor.instance.decision.addListener(() {
 });
 ```
 
-`VersionFloor.instance.check()` forces a new check. `openStore()`, `dismissSoftUpdate()`, `openMaintenanceLink()` and `reset()` are available on the instance. To replace one default screen, see "Custom screens and theme" below.
+`VersionFloor.instance.check(force: true)` asks the server now, while `check()` answers from a fresh cache without a request. `openStore()`, `dismissSoftUpdate()`, `openMaintenanceLink()` and `reset()` are available on the instance. To replace one default screen, see "Custom screens and theme" below.
 
 ## Links
 

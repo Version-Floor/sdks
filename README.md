@@ -7,14 +7,14 @@
 
 Force update, soft update and maintenance mode for Flutter, React Native, iOS and Android.
 
-The product name is VersionFloor. All four SDKs are published as 0.1.0 pre-releases.
+The product name is VersionFloor. The SDKs are published as 0.1.x pre-releases (Flutter and Android 0.1.1, iOS and React Native 0.1.0).
 
 | SDK | Package | Registry | Platform floors | Directory | Status |
 | --- | --- | --- | --- | --- | --- |
-| Flutter | `versionfloor` | pub.dev | Flutter 3.38, Dart 3.10, iOS and Android | `flutter/` | 0.1.0 |
+| Flutter | `versionfloor` | pub.dev | Flutter 3.38, Dart 3.10, iOS and Android | `flutter/` | 0.1.1 |
 | React Native and Expo | `@versionfloor/react-native` | npm | React Native 0.77, Expo SDK 54 | `react-native/` | 0.1.0 |
 | Native iOS | `VersionFloor` | Swift Package Manager (git tags) | iOS 15 | `ios/`, `Package.swift` | 0.1.0 (tag `0.1.0`) |
-| Native Android | `com.versionfloor:versionfloor`, `com.versionfloor:versionfloor-compose` | Maven Central | minSdk 23 | `android/` | 0.1.0 |
+| Native Android | `com.versionfloor:versionfloor`, `com.versionfloor:versionfloor-compose` | Maven Central | minSdk 23 | `android/` | 0.1.1 |
 
 ## Install and configure
 
@@ -25,7 +25,7 @@ Every SDK takes both public app keys of your app, one for Testing and one for Pr
 | Flutter | `flutter pub add versionfloor` | `kDebugMode` |
 | React Native and Expo | `npm install @versionfloor/react-native` | `__DEV__` |
 | Native iOS | `.package(url: "https://github.com/Version-Floor/sdks.git", from: "0.1.0")` | `#if DEBUG` |
-| Native Android | `implementation("com.versionfloor:versionfloor:0.1.0")` | `BuildConfig.DEBUG` |
+| Native Android | `implementation("com.versionfloor:versionfloor:0.1.1")` | `BuildConfig.DEBUG` |
 
 Each SDK directory has a README with the full steps. Docs: [quickstarts](https://versionfloor.com/docs/quickstart/flutter/) and the [playground](https://versionfloor.com/playground/). Licence: [MIT](LICENSE).
 

@@ -1,6 +1,6 @@
 name: versionfloor
 description: Force update, soft update and maintenance mode for Flutter, React Native, iOS and Android.
-version: 0.1.0
+version: 0.1.1
 repository: https://github.com/Version-Floor/sdks/tree/main/flutter
 issue_tracker: https://github.com/Version-Floor/sdks/issues
 topics:
@@ -9,6 +9,10 @@ topics:
   - maintenance-mode
   - app-update
   - release-management
+
+platforms:
+  android:
+  ios:
 
 environment:
   sdk: ">=3.10.0 <4.0.0"

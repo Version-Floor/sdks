@@ -78,6 +78,7 @@ class ReplacedScreenApp extends StatelessWidget {
 
 void localDevelopment() {
   // region local
+  // From an Android emulator, use http://10.0.2.2:8788 instead of localhost.
   VersionFloor.configure(
     kDebugMode ? '<YOUR_TESTING_APP_KEY>' : '<YOUR_PRODUCTION_APP_KEY>',
     options: VfOptions(baseUrl: 'http://localhost:8788'),
