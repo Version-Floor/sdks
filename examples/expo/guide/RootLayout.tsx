@@ -1,32 +1,26 @@
-// Snippets of the Expo force update guide on the site. They edit app/_layout.tsx of a fresh
-// create-expo-app project (SDK 54), so this folder is excluded from the example's type check.
+// Snippets of the Expo force update guide on the site. They edit src/app/_layout.tsx of a fresh
+// create-expo-app project (SDK 58), so this folder is excluded from the example's type check.
 // region layout
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
+import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { useColorScheme } from 'react-native';
 import { VersionFloorProvider } from '@versionfloor/react-native';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import AppTabs from '@/components/app-tabs';
 
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
+SplashScreen.preventAutoHideAsync();
 
-export default function RootLayout() {
+export default function TabLayout() {
   const colorScheme = useColorScheme();
-
   return (
     <VersionFloorProvider
       appKey="<YOUR_TESTING_APP_KEY>"
       options={{ appVersion: '1.0.0', buildNumber: '1' }}
     >
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <Stack>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-        </Stack>
-        <StatusBar style="auto" />
+        <AnimatedSplashOverlay />
+        <AppTabs />
       </ThemeProvider>
     </VersionFloorProvider>
   );
@@ -40,7 +34,7 @@ export function DevelopmentBuild() {
       appKey={__DEV__ ? '<YOUR_TESTING_APP_KEY>' : '<YOUR_PRODUCTION_APP_KEY>'}
       // endregion dev-build
     >
-      <Stack />
+      <AppTabs />
     </VersionFloorProvider>
   );
 }
