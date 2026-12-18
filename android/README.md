@@ -132,7 +132,7 @@ class MyApp : Application() {
     VersionFloorPresenter.attach(this)
   }
 }
-4. In a Jetpack Compose app, also add com.versionfloor:versionfloor-compose:0.1.1 and wrap your content in VersionFloor { ... } (import com.versionfloor.compose.VersionFloor). The gate draws the screens itself and the presenter skips that activity.
+4. BuildConfig needs buildFeatures { buildConfig = true } in the module build file, and your manifest must name the class (android:name=".MyApp" on <application>). In a Jetpack Compose app, also add com.versionfloor:versionfloor-compose:0.1.1 and wrap your content in VersionFloor { ... } (import com.versionfloor.compose.VersionFloor). The gate draws the screens itself and the presenter skips that activity.
 5. Do not call the VersionFloor decision API yourself with these keys, for example with curl. It would register a first check although no app ran.
 6. Verify: run the project's type-check or build and fix errors you caused. Then run the app in a debug build on a simulator or emulator, so the SDK makes its own first check.
 7. Tell me the files you changed, anything you were unsure about, and that the first check shows under Install in the VersionFloor dashboard, as "Testing" (debug builds).

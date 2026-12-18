@@ -120,9 +120,10 @@ void main() {
 
 // In MaterialApp or CupertinoApp:
 //   builder: (context, child) => VersionFloorScope(child: child),
-4. Do not call the VersionFloor decision API yourself with these keys, for example with curl. It would register a first check although no app ran.
-5. Verify: run the project's type-check or build and fix errors you caused. Then run the app in a debug build on a simulator or emulator, so the SDK makes its own first check.
-6. Tell me the files you changed, anything you were unsure about, and that the first check shows under Install in the VersionFloor dashboard, as "Testing" (debug builds).
+4. On Android, add <uses-permission android:name="android.permission.INTERNET"/> to android/app/src/main/AndroidManifest.xml. A new Flutter project declares it only for debug and profile builds, so without it a release build gets no decision and behaves as ok.
+5. Do not call the VersionFloor decision API yourself with these keys, for example with curl. It would register a first check although no app ran.
+6. Verify: run the project's type-check or build and fix errors you caused. Then run the app in a debug build on a simulator or emulator, so the SDK makes its own first check.
+7. Tell me the files you changed, anything you were unsure about, and that the first check shows under Install in the VersionFloor dashboard, as "Testing" (debug builds).
 Leave the changes uncommitted. Work on a new branch only if I ask.
 ```
 
